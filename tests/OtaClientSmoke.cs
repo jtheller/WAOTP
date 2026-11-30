@@ -35,7 +35,7 @@ namespace JTWorks.CodeStrip
             var feed = online ? new OtaFeed(cache) : new OtaFeed(new LocalAssets(args[1]), cache, OtaRelease.PublicKey());
             var target = new OtaInstall(Application.ExecutablePath);
             if (!target.Supported) { Console.Error.WriteLine("Expected a writable, non-elevated test copy."); return 1; }
-            var strips = new StripStack(_ => { throw new Exception("The test must not copy."); });
+            var strips = new StripStack(() => BannerPalette.SystemHighlight, _ => { throw new Exception("The test must not copy."); });
             bool waiting = false, initialChecked = false, veto = false, accepted = false;
             var held = new Stopwatch(); var timeout = Stopwatch.StartNew();
             using (var context = new ApplicationContext())

@@ -20,11 +20,13 @@ namespace JTWorks.CodeStrip
 
         // In arrival order. A slot stays occupied until its outgoing strip has closed.
         private readonly List<Slot> slots = new List<Slot>();
+        private readonly Func<BannerPalette> readPalette;
         private readonly Action<DataObject> writeClipboard;
         internal bool HasActive { get { return slots.Count != 0; } }
 
-        internal StripStack() : this(data => Clipboard.SetDataObject(data, true, 4, 50)) { }
-        internal StripStack(Action<DataObject> writeClipboard) { this.writeClipboard = writeClipboard; }
+        internal StripStack(Func<BannerPalette> readPalette) : this(readPalette, data => Clipboard.SetDataObject(data, true, 4, 50)) { }
+        internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard)
+        { this.readPalette = readPalette; this.writeClipboard = writeClipboard; }
 
         internal void Show(string code)
         {
@@ -46,7 +48,7 @@ namespace JTWorks.CodeStrip
 
         private void Present(Slot slot, string code)
         {
-            var strip = new CopyStrip(code, slot.Screen, slot.Index, writeClipboard);
+            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard);
             slot.Current = strip;
             strip.FormClosed += delegate {
                 string next = slot.NextCode;
@@ -70,6 +72,13 @@ namespace JTWorks.CodeStrip
         {
             foreach (var slot in slots) slot.Current.RefreshLanguage();
         }
+
+        internal void RefreshColors()
+        {
+            if (!HasActive) return;
+            var palette = readPalette();
+            foreach (var slot in slots) slot.Current.ApplyPalette(palette);
+        }
     }
 
     internal sealed class CopyStrip : Form
@@ -89,7 +98,7 @@ namespace JTWorks.CodeStrip
         private readonly Action<DataObject> writeClipboard;
         private bool copied;
 
-        internal CopyStrip(string code, Screen screen, int slot, Action<DataObject> writeClipboard)
+        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard)
         {
             this.code = code;
             this.writeClipboard = writeClipboard;
@@ -100,8 +109,7 @@ namespace JTWorks.CodeStrip
             ShowInTaskbar = false;
             TopMost = true;
             Text = "WAOTP";
-            BackColor = SystemInformation.HighContrast ? SystemColors.Highlight : Color.FromArgb(0x1B, 0x58, 0xA5);
-            ForeColor = SystemInformation.HighContrast ? SystemColors.HighlightText : Color.White;
+            ApplyPalette(palette);
             hintFont = new Font("Segoe UI", 9F, FontStyle.Regular);
             codeFont = new Font("Segoe UI", code.Length > 12 ? 12F : 15F, FontStyle.Regular);
             Font = hintFont;
@@ -113,8 +121,6 @@ namespace JTWorks.CodeStrip
             var size = new Size(px(328), px(76));
             Bounds = new Rectangle(work.Right - size.Width, work.Top + px(20) + slot * (size.Height + px(6)), size.Width, size.Height);
             panel.SetBounds(0, 0, size.Width, size.Height);
-            panel.BackColor = BackColor;
-            panel.ForeColor = ForeColor;
             Controls.Add(panel);
 
             panel.Value = code;
@@ -128,6 +134,12 @@ namespace JTWorks.CodeStrip
             Cursor = Cursors.Hand;
             RefreshLanguage();
             timer.Tick += Tick;
+        }
+
+        internal void ApplyPalette(BannerPalette palette)
+        {
+            BackColor = panel.BackColor = palette.Background;
+            ForeColor = panel.ForeColor = palette.Foreground;
         }
 
         internal void RefreshLanguage()

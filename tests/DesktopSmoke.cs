@@ -9,6 +9,7 @@ using Microsoft.Win32;
 using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 using Windows.UI.Notifications.Management;
+using Windows.UI.ViewManagement;
 
 namespace JTWorks.CodeStrip
 {
@@ -39,6 +40,18 @@ namespace JTWorks.CodeStrip
         private static BannerSurface Content(CopyStrip strip)
         {
             return strip.Controls.OfType<BannerSurface>().Single();
+        }
+
+        private static void CheckPaint(CopyStrip strip, Color background, Color foreground)
+        {
+            var surface = Content(strip);
+            using (var bitmap = new Bitmap(surface.Width, surface.Height))
+            {
+                surface.DrawToBitmap(bitmap, surface.ClientRectangle);
+                if (bitmap.GetPixel(4, bitmap.Height - 4).ToArgb() != background.ToArgb() ||
+                    strip.BackColor.ToArgb() != background.ToArgb() || surface.ForeColor.ToArgb() != foreground.ToArgb())
+                    throw new InvalidOperationException("The visible banner has a stale background or ink colour.");
+            }
         }
 
         // The HWND is the stationary viewport. MotionProbe observes the actual
@@ -89,6 +102,7 @@ namespace JTWorks.CodeStrip
             string code = new String(Guid.NewGuid().ToByteArray().Take(10).Select(b => (char)('A' + b % 26)).ToArray());
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
+            using (var accent = new WindowsAccent(null))
             using (var dispatcher = new Control())
             using (var context = new ApplicationContext())
             {
@@ -97,7 +111,8 @@ namespace JTWorks.CodeStrip
                     var seen = new TaskCompletionSource<CopyStrip>(TaskCreationOptions.RunContinuationsAsynchronously);
                     int writes = 0;
                     bool payloadOk = false;
-                    var strips = new StripStack(data => {
+                    BannerPalette? simulated = null;
+                    var strips = new StripStack(() => simulated ?? accent.Read(), data => {
                         writes++;
                         payloadOk = data.GetText() == code && data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing");
                     });
@@ -124,6 +139,26 @@ namespace JTWorks.CodeStrip
                                 throw new TimeoutException("The synthetic toast did not reach the listener.");
                             var strip = await seen.Task;
                             await Arrive(strip);
+                            var originalHandle = strip.Handle;
+                            var originalBounds = strip.Bounds;
+                            Color system = SystemColors.Highlight;
+                            if (!SystemInformation.HighContrast)
+                            {
+                                var c = new UISettings().GetColorValue(UIColorType.Accent);
+                                system = Color.FromArgb(c.R, c.G, c.B);
+                            }
+                            CheckPaint(strip, system, accent.Read().Foreground);
+                            // Exercise live changes on this toast without modifying desktop preferences.
+                            simulated = BannerPalette.FromAccent(Color.LemonChiffon);
+                            strips.RefreshColors(); CheckPaint(strip, Color.LemonChiffon, Color.Black);
+                            simulated = BannerPalette.FromAccent(Color.MidnightBlue);
+                            strips.RefreshColors(); CheckPaint(strip, Color.MidnightBlue, Color.White);
+                            simulated = BannerPalette.SystemHighlight;
+                            strips.RefreshColors(); CheckPaint(strip, SystemColors.Highlight, SystemColors.HighlightText);
+                            simulated = null;
+                            strips.RefreshColors(); CheckPaint(strip, system, accent.Read().Foreground);
+                            if (strip.Handle != originalHandle || strip.Bounds != originalBounds || !strip.IsAtRest)
+                                throw new InvalidOperationException("Recolouring recreated, moved or replayed the banner.");
                             var work = Screen.FromControl(strip).WorkingArea;
                             var surface = Content(strip);
                             var parts = surface.AccessibilityObject;
@@ -162,7 +197,7 @@ namespace JTWorks.CodeStrip
                             await Depart(strip, null, 14500, 18000); // The production 15-second timeout.
                             if (writes != 1) throw new InvalidOperationException("Timeout wrote to the clipboard.");
                             result = 0;
-                            Console.WriteLine("Real toast: 10-letter code separated from its subject and reference ID; bilingual strip, copy feedback, dismissal and timeout verified. No focus theft or clipboard changes.");
+                            Console.WriteLine("Real toast: system accent, live light/dark recolouring and contrast-theme colours verified on the same window. Copy, dismissal, focus and timeout checks passed.");
                         }
                         catch (Exception ex) { Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message); }
                         finally

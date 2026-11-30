@@ -81,10 +81,10 @@ namespace JTWorks.CodeStrip
             return frames;
         }
 
-        private static async Task Measure(bool stall)
+        private static async Task Measure(bool stall, BannerPalette palette)
         {
             var screen = Screen.FromPoint(Cursor.Position);
-            using (var strip = new CopyStrip("000214", screen, 3, data => { throw new InvalidOperationException("Unexpected copy"); }))
+            using (var strip = new CopyStrip("000214", screen, 3, palette, data => { throw new InvalidOperationException("Unexpected copy"); }))
             using (var backdrop = new Backdrop())
             using (var stop = new CancellationTokenSource())
             using (var ready = new ManualResetEventSlim())
@@ -93,7 +93,7 @@ namespace JTWorks.CodeStrip
                 var area = Rectangle.FromLTRB(rest.Left - 8, rest.Top, screen.WorkingArea.Right, rest.Bottom);
                 backdrop.FormBorderStyle = FormBorderStyle.None; backdrop.StartPosition = FormStartPosition.Manual;
                 backdrop.TopMost = true; backdrop.ShowInTaskbar = false; backdrop.Bounds = area;
-                backdrop.BackColor = (strip.BackColor == Color.Magenta ? Color.Lime : Color.Magenta);
+                backdrop.BackColor = (strip.BackColor.ToArgb() == Color.Magenta.ToArgb() ? Color.Lime : Color.Magenta);
                 backdrop.Show(); backdrop.Update();
                 await Task.Delay(70);
                 int color = strip.BackColor.ToArgb() & 0xffffff;
@@ -149,12 +149,12 @@ namespace JTWorks.CodeStrip
             SendMessage(hwnd, 0x0202, IntPtr.Zero, pos);
         }
 
-        private static async Task CheckInput()
+        private static async Task CheckInput(BannerPalette palette)
         {
             var screen = Screen.FromPoint(Cursor.Position);
             int copies = 0;
             using (var bg = new Backdrop())
-            using (var strip = new CopyStrip("000214", screen, 3, data => copies++))
+            using (var strip = new CopyStrip("000214", screen, 3, palette, data => copies++))
             {
                 bg.FormBorderStyle = FormBorderStyle.None; bg.StartPosition = FormStartPosition.Manual;
                 bg.ShowInTaskbar = false; bg.TopMost = true; bg.Bounds = strip.Bounds; bg.Show();
@@ -165,7 +165,7 @@ namespace JTWorks.CodeStrip
                 ClickAt(strip, new Point(strip.Right - 8, strip.Bottom - 8));
                 if (copies != 1) throw new InvalidOperationException("A click on the moving banner did not copy exactly once.");
             }
-            using (var strip = new CopyStrip("000214", screen, 3, data => copies++))
+            using (var strip = new CopyStrip("000214", screen, 3, palette, data => copies++))
             {
                 strip.Present(); await Task.Delay(175);
                 ClickAt(strip, new Point(strip.Right - 9, strip.Top + strip.Height / 5));
@@ -173,7 +173,7 @@ namespace JTWorks.CodeStrip
                 await Task.Delay(500);
                 if (!strip.IsDisposed) throw new InvalidOperationException("Reversed entry did not finish.");
             }
-            using (var strip = new CopyStrip("000214", screen, 3, data => copies++))
+            using (var strip = new CopyStrip("000214", screen, 3, palette, data => copies++))
             {
                 strip.Present(false);
                 if (!strip.IsAtRest) throw new InvalidOperationException("Static presentation still animated.");
@@ -189,12 +189,13 @@ namespace JTWorks.CodeStrip
             Application.EnableVisualStyles();
             if (!CopyStrip.MotionEnabled) { Console.WriteLine("Windows animations are off; frame probe skipped."); return 0; }
             int code = 1;
+            using (var accent = new WindowsAccent(null))
             using (var ctx = new ApplicationContext())
             using (var ui = new Control())
             {
                 ui.CreateControl();
                 ui.BeginInvoke((Action)(async delegate {
-                    try { await Measure(false); await Measure(true); await CheckInput(); code = 0; }
+                    try { var p = accent.Read(); await Measure(false, p); await Measure(true, p); await CheckInput(p); code = 0; }
                     catch (Exception ex) { Console.Error.WriteLine(ex.Message); }
                     finally { ctx.ExitThread(); }
                 }));

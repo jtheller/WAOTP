@@ -9,7 +9,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("1.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -32,7 +32,8 @@ namespace JTWorks.CodeStrip
 
     internal sealed class TrayContext : ApplicationContext
     {
-        private readonly StripStack strips = new StripStack();
+        private readonly StripStack strips;
+        private readonly WindowsAccent accent;
         private readonly ContextMenuStrip menu = new ContextMenuStrip { ShowImageMargin = false };
         private readonly ToolStripMenuItem notice = new ToolStripMenuItem { Enabled = false, Visible = false };
         private readonly ToolStripMenuItem toggle = new ToolStripMenuItem();
@@ -52,10 +53,13 @@ namespace JTWorks.CodeStrip
         private readonly Control dispatcher = new Control();
         private NotificationMonitor monitor;
         private bool disposed;
+        private int appearanceQueued;
 
         internal TrayContext()
         {
             dispatcher.CreateControl();
+            accent = new WindowsAccent(QueueAppearanceRefresh);
+            strips = new StripStack(accent.Read);
             tray = new NotifyIcon { ContextMenuStrip = menu };
             updates = new TrayUpdates(() => !strips.HasActive && !menu.Visible && status != Caption.Starting,
                 text => tray.ShowBalloonTip(3000, "WAOTP", text, ToolTipIcon.Info));
@@ -121,10 +125,22 @@ namespace JTWorks.CodeStrip
         }
 
         private void AppearanceChanged(object sender, EventArgs e)
+        { QueueAppearanceRefresh(); }
+
+        private void QueueAppearanceRefresh()
         {
-            // SystemEvents can arrive off the UI thread, or while the tray is exiting.
-            try { dispatcher.BeginInvoke((Action)RefreshIcon); }
-            catch (InvalidOperationException) { }
+            // Windows can notify both WinRT and SystemEvents for one change.
+            if (Interlocked.Exchange(ref appearanceQueued, 1) != 0) return;
+            try
+            {
+                dispatcher.BeginInvoke((Action)delegate {
+                    Interlocked.Exchange(ref appearanceQueued, 0);
+                    if (disposed) return;
+                    RefreshIcon();
+                    strips.RefreshColors();
+                });
+            }
+            catch (InvalidOperationException) { Interlocked.Exchange(ref appearanceQueued, 0); } // exiting
         }
 
         private void RefreshIcon()
@@ -188,6 +204,7 @@ namespace JTWorks.CodeStrip
                 setupWindow.DestroyHandle();
                 SystemEvents.UserPreferenceChanged -= AppearanceChanged;
                 SystemEvents.DisplaySettingsChanged -= AppearanceChanged;
+                accent.Dispose();
                 if (monitor != null) { monitor.Dispose(); monitor = null; }
                 strips.Clear();
                 tray.Visible = false;

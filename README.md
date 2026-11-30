@@ -28,6 +28,8 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就�
 
 第一行是验证码，第二行是「点击复制」。点击正文或空白处会复制，短暂显示「已复制」后滑出。点 **×** 或等满 **15 秒** 也会向右滑出，但不会复制。每屏最多同时显示三条。关闭 Windows 动画效果时，小条直接出现和消失。
 
+横幅背景跟随 Windows **设置 → 个性化 → 颜色** 中的强调色，验证码、「点击复制」和 **×** 自动选用对比度更高的黑色或白色。更换强调色时，屏幕上的小条也会立即换色。开启 Windows 高对比度或对比度主题时，改用该主题的选中项背景和文字色。
+
 托盘图标没有背景。浅色任务栏使用黑色线条，深色任务栏使用白色线条；Windows 和应用分别设置颜色时，以 Windows 模式为准。
 
 ![同一托盘图标在浅色和深色任务栏上的效果](tray-preview.png)
@@ -67,7 +69,7 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 
 普通构建不需要发布私钥。官方 OTA 使用 WAOTP 自己的 RSA 签名密钥；签名校验、空闲升级测试、密钥备份和发布步骤见[维护者说明](docs/UPDATES.md)。
 
-- 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送一条本地静音测试通知，验证滑入、切换语言、复制反馈、手动关闭和实际的 15 秒超时，然后清理测试通知。不会读取或覆盖自己的剪贴板。
+- 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送一条本地静音测试通知，验证系统强调色、已显示横幅的换色、切换语言、复制反馈、手动关闭和实际的 15 秒超时。不会更改 Windows 配色或剪贴板。
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.0-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.1-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

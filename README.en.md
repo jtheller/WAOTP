@@ -28,6 +28,8 @@ The square, solid-color banner glides in horizontally and settles flush with the
 
 Click the code, “Click to copy,” or the empty area to copy; the strip briefly shows “Copied” and slides out. Clicking **×**, or letting the **15-second** timeout expire, slides it back to the right without copying. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
 
+The banner uses the accent colour from Windows **Settings → Personalization → Colors**. The code, copy hint and **×** use whichever has more contrast: black or white. Changing the accent also recolours banners already on screen. In a Windows contrast theme, the banner uses the theme’s selected-item background and text colours.
+
 The transparent tray icon uses black strokes on light taskbars and white strokes on dark ones. If Windows and apps use different color modes, it follows the Windows setting.
 
 ![The same tray icon on light and dark taskbars](tray-preview.png)
@@ -67,7 +69,7 @@ The app is written to `app/WAOTP.exe`. The installer, portable ZIP and SHA-256 c
 
 Ordinary builds do not require a private key. Official OTA releases use a dedicated WAOTP RSA key. See the [maintainer guide](docs/UPDATES.md) for signing, idle-update tests, backup and publication.
 
-- On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks entry, language switching, copying, manual dismissal and the full 15-second timeout. It removes the test toast and leaves the real clipboard alone.
+- On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks the Windows accent, live recolouring, language switching, copying, manual dismissal and the full 15-second timeout. It leaves the desktop colour settings and real clipboard alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.0-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.1-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

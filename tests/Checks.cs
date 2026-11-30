@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 
 namespace JTWorks.CodeStrip
@@ -78,6 +79,14 @@ namespace JTWorks.CodeStrip
 
         public static int Main()
         {
+            Check(BannerPalette.FromAccent(Color.Red).Foreground.ToArgb() == Color.Black.ToArgb() &&
+                BannerPalette.FromAccent(Color.Blue).Foreground.ToArgb() == Color.White.ToArgb(),
+                "equal-intensity red and blue need different text colours");
+            Check(BannerPalette.FromAccent(Color.FromArgb(117, 117, 117)).Foreground.ToArgb() == Color.White.ToArgb() &&
+                BannerPalette.FromAccent(Color.FromArgb(118, 118, 118)).Foreground.ToArgb() == Color.Black.ToArgb(),
+                "mid-grey uses the higher-contrast ink on either side of the crossover");
+            Check(BannerPalette.FromAccent(Color.FromArgb(48, 63, 114, 197)).Background.ToArgb() ==
+                Color.FromArgb(63, 114, 197).ToArgb(), "colourization alpha must not make the banner translucent");
             Code("004812", "订单 765432，验证码 004812，五分钟内有效。");
             Code("001204", "银行", "验证码：００１２０４。请勿泄露。");
             Code("9012", "驗證碼", "9012");
