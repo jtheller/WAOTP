@@ -10,6 +10,7 @@ namespace JTWorks.CodeStrip
     {
         Idle, Starting, Listening, Paused, Denied, Unavailable, Enable, Pause, Preview,
         Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError,
+        Startup, StartupWindows, StartupOther, StartupUnavailable, StartupFailed, StartupWindowsHelp,
         Copy, Copied, ClipboardBusy, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
         UpdateAuto, UpdateNotes, UpdateIdle, UpdateChecking, UpdateCurrent, UpdateAvailable,
         UpdateDownloading, UpdateWaiting, UpdateStarting, UpdateInvalid, UpdateFailed, UpdateManual
@@ -43,6 +44,12 @@ namespace JTWorks.CodeStrip
                 case Caption.Pause: return chinese ? "暂停监听" : "Pause listener";
                 case Caption.Preview: return chinese ? "试用小条" : "Try a sample strip";
                 case Caption.Settings: return chinese ? "系统通知访问设置" : "Notification access settings";
+                case Caption.Startup: return chinese ? "开机自启" : "Start with Windows";
+                case Caption.StartupWindows: return chinese ? "开机自启（在 Windows 中启用…）" : "Start with Windows (enable in Windows…)";
+                case Caption.StartupOther: return chinese ? "开机自启（同名启动项已被占用）" : "Start with Windows (entry already in use)";
+                case Caption.StartupUnavailable: return chinese ? "开机自启（不可用）" : "Start with Windows (unavailable)";
+                case Caption.StartupFailed: return chinese ? "未能更改开机自启设置。" : "Could not change the startup setting.";
+                case Caption.StartupWindowsHelp: return chinese ? "请在任务管理器的「启动」或「启动应用」中启用 WAOTP。" : "Enable WAOTP on the Startup or Startup apps tab in Task Manager.";
                 case Caption.Exit: return chinese ? "退出" : "Exit";
                 case Caption.SettingsHelp: return chinese ? "请打开 Windows 设置 → 隐私 → 通知" : "Open Windows Settings → Privacy → Notifications.";
                 case Caption.Unsupported: return chinese ? "监听需要 Windows 10 1607 或更高版本" : "Windows 10 version 1607 or later is required.";

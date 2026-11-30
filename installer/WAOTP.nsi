@@ -38,8 +38,10 @@ Var OtaClosed
 
 LangString WelcomeBody ${LANG_ENGLISH} "Install WAOTP for your Windows account. It runs in the notification area and lets you click a strip to copy a verification code.$\r$\n$\r$\nNotification access is optional. You can try a sample before enabling the listener."
 LangString WelcomeBody ${LANG_SIMPCHINESE} "为当前 Windows 用户安装 WAOTP。程序位于任务栏通知区域，点击右上角的小条即可复制验证码。$\r$\n$\r$\n通知访问权限由你决定。开启监听前，也可以先试用小条。"
-LangString FinishBody ${LANG_ENGLISH} "Right-click the WAOTP tray icon (it may be under the ^ arrow). Choose “Try a sample strip” or “Enable listener”."
-LangString FinishBody ${LANG_SIMPCHINESE} "右键点击 WAOTP 托盘图标（可能在 ^ 展开菜单里），选择「试用小条」或「开启监听」。"
+LangString FinishBody ${LANG_ENGLISH} "Right-click the WAOTP tray icon (it may be under the ^ arrow) to try a sample or enable the listener. “Start with Windows” is on by default. You can turn it off in the same menu."
+LangString FinishBody ${LANG_SIMPCHINESE} "右键点击 WAOTP 托盘图标（可能在 ^ 展开菜单里），可以试用小条或开启监听。「开机自启」默认开启，可在同一菜单关闭。"
+LangString StartupSkipped ${LANG_ENGLISH} "Could not register login startup. Check “Start with Windows” in the tray menu."
+LangString StartupSkipped ${LANG_SIMPCHINESE} "未能登记开机自启，可在托盘菜单查看「开机自启」。"
 LangString OldWindows ${LANG_ENGLISH} "WAOTP requires Windows 10 version 1607 or later, or Windows 11."
 LangString OldWindows ${LANG_SIMPCHINESE} "WAOTP 需要 Windows 10 1607 或更高版本，也支持 Windows 11。"
 LangString CloseApp ${LANG_ENGLISH} "Please exit WAOTP from its tray menu, then run Setup again."
@@ -256,12 +258,24 @@ Section "WAOTP"
   WriteRegStr HKCU "${ARP}" "QuietUninstallString" '"$INSTDIR\Uninstall-WAOTP.exe" /S'
   WriteRegDWORD HKCU "${ARP}" "NoModify" 1
   WriteRegDWORD HKCU "${ARP}" "NoRepair" 1
+  ; Initialize even for a silent installation that never launches the tray.
+  ; The helper checks this installation's location and remembers earlier opt-outs.
+  ClearErrors
+  ExecWait '"$INSTDIR\WAOTP.exe" --initialize-installed-startup' $0
+  ${If} ${Errors}
+  ${OrIf} $0 != 0
+    DetailPrint "$(StartupSkipped)"
+  ${EndIf}
   finished:
 SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
   !insertmacro CloseInstalledCopy "$(un.CloseApp)"
+  ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "WAOTP"
+  ${If} $0 == '"$INSTDIR\WAOTP.exe"'
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "WAOTP"
+  ${EndIf}
   Delete "$INSTDIR\WAOTP.exe"
   Delete "$INSTDIR\Uninstall-WAOTP.exe"
   Delete "$SMPROGRAMS\WAOTP.lnk"

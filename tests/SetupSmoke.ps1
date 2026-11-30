@@ -5,14 +5,20 @@ $ErrorActionPreference = 'Stop'
 $setup = Get-Item -LiteralPath $Installer
 $expectedVersion = $setup.VersionInfo.ProductVersion
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WAOTP'
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+function GetStartup {
+    $run = Get-Item -LiteralPath $runKey -ErrorAction SilentlyContinue
+    if ($run) { $run.GetValue('WAOTP') }
+}
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'WAOTP.lnk'
-if ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath $shortcut) -or
+if ((Test-Path -LiteralPath $key) -or (Test-Path -LiteralPath $shortcut) -or ($null -ne (GetStartup)) -or
     (Get-Process -Name WAOTP,CodeStrip -ErrorAction SilentlyContinue)) {
     throw 'Use a clean test account with no WAOTP installation, shortcut or running instance.'
 }
 $dir = Join-Path ([IO.Path]::GetTempPath()) ('WAOTP setup test ' + [guid]::NewGuid().ToString('N'))
 $null = [IO.Directory]::CreateDirectory($dir)
 $app = Join-Path $dir 'WAOTP.exe'
+$loginCommand = '"' + $app + '"'
 $uninstaller = Join-Path $dir 'Uninstall-WAOTP.exe'
 $sentinel = Join-Path $dir 'keep-this-user-file.txt'
 [IO.File]::WriteAllText($sentinel, 'This file does not belong to the installer.')
@@ -50,20 +56,25 @@ try {
     if (-not (Test-Path -LiteralPath $shortcut) -or $shell.CreateShortcut($shortcut).TargetPath -ne $app) {
         throw 'Start menu shortcut did not resolve to the installed executable.'
     }
+    if ((GetStartup) -cne $loginCommand) { throw 'Silent setup did not register the quoted executable for login before first launch.' }
     $first = StartTray
+    Remove-ItemProperty -LiteralPath $runKey -Name 'WAOTP'
     RunSetup $setup.FullName ("/S /LANG=en /D=" + $dir)
     if (-not $first.HasExited -or $first.ExitCode -ne 0 -or (Get-ItemProperty -LiteralPath $key).InstallerLanguage -ne '1033') {
         throw 'Upgrade did not close the running copy cleanly and apply the English selection.'
     }
     $second = StartTray
+    if ($null -ne (GetStartup)) { throw 'Setup or the relaunched tray re-enabled an opted-out startup entry.' }
+    $null = New-ItemProperty -LiteralPath $runKey -Name 'WAOTP' -Value $loginCommand -PropertyType String
     RunSetup $uninstaller '/S'
     WaitUntil { -not (Test-Path -LiteralPath $key) -and -not (Test-Path -LiteralPath $uninstaller) } 'Uninstaller did not finish.'
     if (-not $second.HasExited -or $second.ExitCode -ne 0 -or (Test-Path -LiteralPath $shortcut) -or
-        (Test-Path -LiteralPath $app) -or -not (Test-Path -LiteralPath $sentinel)) { throw 'Uninstall did not preserve the expected files.' }
-    Write-Host 'Verified Chinese installation, Start menu launch target, English upgrade with running tray, and clean uninstall with user file preserved.'
+        (Test-Path -LiteralPath $app) -or ($null -ne (GetStartup)) -or -not (Test-Path -LiteralPath $sentinel)) { throw 'Uninstall left a startup entry or did not preserve the expected files.' }
+    Write-Host 'Verified default login startup, opt-out across reinstall, bilingual setup and uninstall cleanup.'
 } finally {
     $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
     if ($entry -and $entry.InstallLocation -eq $dir -and (Test-Path -LiteralPath $uninstaller)) { RunSetup $uninstaller '/S' }
+    if ((GetStartup) -ceq $loginCommand) { Remove-ItemProperty -LiteralPath $runKey -Name 'WAOTP' }
     if (Test-Path -LiteralPath $sentinel) { Remove-Item -LiteralPath $sentinel }
     if (-not (Get-ChildItem -LiteralPath $dir -Force)) { [IO.Directory]::Delete($dir) }
 }

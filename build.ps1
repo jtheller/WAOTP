@@ -38,7 +38,7 @@ try {
     if ($Test) {
         $runner = Join-Path $scratch 'Checks.exe'
         $checks = Join-Path $PSScriptRoot 'tests\Checks.cs'
-        & $compiler @options /target:exe /main:JTWorks.CodeStrip.Checks "/out:$runner" @sources $checks
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.Checks "/out:$runner" @sources $checks (Join-Path $PSScriptRoot 'tests\LoginStartupChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }

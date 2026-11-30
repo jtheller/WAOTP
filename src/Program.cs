@@ -9,15 +9,21 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("1.5.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
 
 namespace JTWorks.CodeStrip
 {
     internal static class Program
     {
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--initialize-installed-startup")
+            {
+                var installed = LoginStartup.Open(Registry.CurrentUser, Application.ExecutablePath, false);
+                Environment.ExitCode = installed != null && installed.Initialize() ? 0 : 1;
+                return;
+            }
             bool first;
             using (var mutex = new Mutex(true, @"Local\JTWorks.CodeStrip.1", out first))
             {
@@ -34,11 +40,13 @@ namespace JTWorks.CodeStrip
     {
         private readonly StripStack strips;
         private readonly WindowsAccent accent;
-        private readonly ContextMenuStrip menu = new ContextMenuStrip { ShowImageMargin = false };
+        private readonly ContextMenuStrip menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
         private readonly ToolStripMenuItem notice = new ToolStripMenuItem { Enabled = false, Visible = false };
         private readonly ToolStripMenuItem toggle = new ToolStripMenuItem();
         private readonly ToolStripMenuItem preview = new ToolStripMenuItem();
         private readonly ToolStripMenuItem settings = new ToolStripMenuItem();
+        private readonly ToolStripMenuItem startupItem = new ToolStripMenuItem();
+        private readonly LoginStartup startup;
         private readonly ToolStripMenuItem language = new ToolStripMenuItem("语言 / Language");
         private readonly ToolStripMenuItem quit = new ToolStripMenuItem();
         private readonly NotifyIcon tray;
@@ -61,9 +69,14 @@ namespace JTWorks.CodeStrip
             accent = new WindowsAccent(QueueAppearanceRefresh);
             strips = new StripStack(accent.Read);
             tray = new NotifyIcon { ContextMenuStrip = menu };
-            updates = new TrayUpdates(() => !strips.HasActive && !menu.Visible && status != Caption.Starting,
+            var target = new OtaInstall(Application.ExecutablePath);
+            startup = LoginStartup.Open(Registry.CurrentUser, target.Exe, target.Mode == "portable" || target.Mode == "bundle");
+            if (startup != null) startup.Initialize();
+            updates = new TrayUpdates(target, () => !strips.HasActive && !menu.Visible && status != Caption.Starting,
                 text => tray.ShowBalloonTip(3000, "WAOTP", text, ToolTipIcon.Info));
-            menu.Items.AddRange(new ToolStripItem[] { notice, toggle, preview, settings, language, updates.Menu, new ToolStripSeparator(), quit });
+            menu.Items.AddRange(new ToolStripItem[] { notice, toggle, preview, settings, startupItem, language, updates.Menu, new ToolStripSeparator(), quit });
+            menu.Opening += delegate { RefreshStartup(); };
+            startupItem.Click += delegate { ToggleStartup(); };
             toggle.Click += delegate {
                 if (monitor == null) StartListening();
                 else StopListening(Caption.Paused, null);
@@ -110,12 +123,42 @@ namespace JTWorks.CodeStrip
             if (!disposed && !updates.HandedOff) strips.Show(code);
         }
 
+        private void RefreshStartup()
+        {
+            StartupState state = startup == null ? StartupState.Unavailable : startup.Read();
+            startupItem.Checked = state == StartupState.On;
+            startupItem.Enabled = state == StartupState.On || state == StartupState.Off || state == StartupState.DisabledByWindows;
+            startupItem.Text = Strings.Get(state == StartupState.DisabledByWindows ? Caption.StartupWindows :
+                state == StartupState.OtherEntry ? Caption.StartupOther : state == StartupState.Unavailable ? Caption.StartupUnavailable : Caption.Startup);
+        }
+
+        private void ToggleStartup()
+        {
+            if (startup == null) return;
+            var state = startup.Read();
+            if (state == StartupState.On || state == StartupState.Off)
+            {
+                if (!startup.SetEnabled(state == StartupState.Off))
+                    tray.ShowBalloonTip(3000, "WAOTP", Strings.Get(Caption.StartupFailed), ToolTipIcon.Warning);
+                state = startup.Read();
+            }
+            if (state == StartupState.DisabledByWindows)
+            {
+                // Windows owns this switch. Older Windows 10 versions expose it in Task Manager.
+                try { Process.Start(new ProcessStartInfo(Environment.OSVersion.Version.Build >= 17134 ?
+                    "ms-settings:startupapps" : System.IO.Path.Combine(Environment.SystemDirectory, "Taskmgr.exe")) { UseShellExecute = true }); }
+                catch (System.ComponentModel.Win32Exception) { tray.ShowBalloonTip(3000, "WAOTP", Strings.Get(Caption.StartupWindowsHelp), ToolTipIcon.Info); }
+            }
+            RefreshStartup();
+        }
+
         private void RefreshText()
         {
             tray.Text = "WAOTP · " + Strings.Get(status);
             toggle.Text = Strings.Get(status == Caption.Listening ? Caption.Pause : status == Caption.Starting ? Caption.Starting : Caption.Enable);
             preview.Text = Strings.Get(Caption.Preview);
             settings.Text = Strings.Get(Caption.Settings);
+            RefreshStartup();
             quit.Text = Strings.Get(Caption.Exit);
             notice.Text = message.HasValue ? String.Format(Strings.Get(message.Value), lastError) : "";
             notice.Visible = message.HasValue;

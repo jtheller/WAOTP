@@ -13,7 +13,9 @@ $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'WAOTP.lnk'
 function Registration {
     $entry = Get-ItemProperty -LiteralPath $arp -ErrorAction SilentlyContinue
     $lnk = Get-Item -LiteralPath $link -ErrorAction SilentlyContinue
-    return ($entry | Select-Object DisplayVersion,InstallLocation,InstallerLanguage | ConvertTo-Json -Compress) + '|' + $lnk.LastWriteTimeUtc
+    $run = Get-Item -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue
+    $login = if ($run) { $run.GetValue('WAOTP') }
+    return ($entry | Select-Object DisplayVersion,InstallLocation,InstallerLanguage,StartupInitialized | ConvertTo-Json -Compress) + '|' + $lnk.LastWriteTimeUtc + '|' + $login
 }
 $before = Registration
 $existing = @(Get-Process -Name WAOTP,CodeStrip -ErrorAction SilentlyContinue).Count

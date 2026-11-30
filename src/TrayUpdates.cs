@@ -34,8 +34,8 @@ namespace JTWorks.CodeStrip
         internal bool HandedOff { get; private set; }
         internal UpdateState State { get; private set; }
 
-        internal TrayUpdates(Func<bool> idle, Action<string> notify)
-            : this(new OtaFeed(), new OtaInstall(Application.ExecutablePath), typeof(TrayUpdates).Assembly.GetName().Version,
+        internal TrayUpdates(OtaInstall target, Func<bool> idle, Action<string> notify)
+            : this(new OtaFeed(), target, typeof(TrayUpdates).Assembly.GetName().Version,
                 idle, notify, Preferences.AutoUpdates, enabled => Preferences.AutoUpdates = enabled) { }
         internal TrayUpdates(OtaFeed feed, OtaInstall target, Version version, Func<bool> idle, Action<string> notify, bool automaticUpdates, Action<bool> saveAutomatic)
         {

@@ -14,6 +14,10 @@ WAOTP puts verification codes from Windows notifications in a small strip at the
 
 The interface follows your Windows display language by default. Choose **语言 / Language** in the tray menu to switch between English and Simplified Chinese. The change applies to visible strips immediately. The installed app has a Start menu shortcut and can be removed from **Installed apps** or **Apps & features**.
 
+From **1.6.0**, **Start with Windows** is on for a new installation or the first upgrade from an older version. WAOTP opens in the tray when you sign in to your Windows account and keeps your notification listening preference. Right-click the tray icon → **Start with Windows** to toggle it. Once turned off, it stays off across restarts and OTA updates. If you disabled WAOTP in Windows Startup apps, the same menu item opens the system controls to enable it again.
+
+A portable copy also defaults to starting at sign-in the first time you run it from a permanent folder on a local fixed drive. Copies in temporary or network locations, or alongside an installed copy, do not register. Turn off startup before moving or deleting a portable copy.
+
 ## Automatic updates
 
 Starting with **1.4.0**, the running tray checks the official stable release 60–90 seconds after launch, then every 15 minutes. It downloads and verifies updates in the background. It waits for all code strips, the tray menu and any notification permission prompt to close before upgrading in place and restarting. If another code arrives at that moment, the update waits again. Language and listening preferences are preserved. No Windows service or reboot is required.
@@ -71,5 +75,5 @@ Ordinary builds do not require a private key. Official OTA releases use a dedica
 
 - On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks the Windows accent, live recolouring, language switching, copying, manual dismissal and the full 15-second timeout. It leaves the desktop colour settings and real clipboard alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.1-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.6.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

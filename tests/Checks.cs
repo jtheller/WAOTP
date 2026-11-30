@@ -79,6 +79,7 @@ namespace JTWorks.CodeStrip
 
         public static int Main()
         {
+            LoginStartupChecks.Run(Check);
             Check(BannerPalette.FromAccent(Color.Red).Foreground.ToArgb() == Color.Black.ToArgb() &&
                 BannerPalette.FromAccent(Color.Blue).Foreground.ToArgb() == Color.White.ToArgb(),
                 "equal-intensity red and blue need different text colours");
