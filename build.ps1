@@ -22,7 +22,8 @@ try {
     & $render $assets $icon
     if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
     $options = @('/nologo','/platform:anycpu','/optimize+','/codepage:65001','/warnaserror+')
-    foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms','Accessibility') {
+    $options += '/resource:' + (Join-Path $PSScriptRoot 'ota\public-key.xml') + ',WAOTP.Update.PublicKey'
+    foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms','System.Net.Http','Accessibility') {
         $options += '/r:' + (Join-Path $fw ($name + '.dll'))
     }
     foreach ($name in 'Windows.Foundation','Windows.UI','Windows.Data','Windows.ApplicationModel') {
@@ -41,6 +42,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
+        $runner = Join-Path $scratch 'OtaChecks.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.OtaChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\OtaChecks.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'OTA test build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'OTA checks failed.' }
     }
     if ($DesktopSmoke) {
         $runner = Join-Path $scratch 'DesktopSmoke.exe'
@@ -60,7 +66,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'app.ico','MakeAssets.exe','Checks.exe','DesktopSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'app.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

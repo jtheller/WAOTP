@@ -9,7 +9,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("1.3.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.4.0.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -42,6 +42,7 @@ namespace JTWorks.CodeStrip
         private readonly ToolStripMenuItem quit = new ToolStripMenuItem();
         private readonly NotifyIcon tray;
         private readonly SetupWindow setupWindow;
+        private readonly TrayUpdates updates;
         private Caption status = Caption.Idle;
         private Caption? message;
         private int lastError;
@@ -55,12 +56,15 @@ namespace JTWorks.CodeStrip
         internal TrayContext()
         {
             dispatcher.CreateControl();
-            menu.Items.AddRange(new ToolStripItem[] { notice, toggle, preview, settings, language, new ToolStripSeparator(), quit });
+            tray = new NotifyIcon { ContextMenuStrip = menu };
+            updates = new TrayUpdates(() => !strips.HasActive && !menu.Visible && status != Caption.Starting,
+                text => tray.ShowBalloonTip(3000, "WAOTP", text, ToolTipIcon.Info));
+            menu.Items.AddRange(new ToolStripItem[] { notice, toggle, preview, settings, language, updates.Menu, new ToolStripSeparator(), quit });
             toggle.Click += delegate {
                 if (monitor == null) StartListening();
                 else StopListening(Caption.Paused, null);
             };
-            preview.Click += delegate { strips.Show("008214"); };
+            preview.Click += delegate { ShowCode("008214"); };
             settings.Click += delegate {
                 try { Process.Start(new ProcessStartInfo("ms-settings:privacy-notifications") { UseShellExecute = true }); }
                 catch (System.ComponentModel.Win32Exception) { message = Caption.SettingsHelp; RefreshText(); }
@@ -70,8 +74,7 @@ namespace JTWorks.CodeStrip
             AddLanguage(Language.Chinese, "简体中文");
             AddLanguage(Language.English, "English");
 
-            tray = new NotifyIcon { ContextMenuStrip = menu };
-            setupWindow = new SetupWindow(ExitThread);
+            setupWindow = new SetupWindow(ExitThread, updates.AcceptInstaller);
             SystemEvents.UserPreferenceChanged += AppearanceChanged;
             SystemEvents.DisplaySettingsChanged += AppearanceChanged;
             RefreshIcon();
@@ -98,6 +101,11 @@ namespace JTWorks.CodeStrip
             language.DropDownItems.Add(item);
         }
 
+        private void ShowCode(string code)
+        {
+            if (!disposed && !updates.HandedOff) strips.Show(code);
+        }
+
         private void RefreshText()
         {
             tray.Text = "WAOTP · " + Strings.Get(status);
@@ -109,6 +117,7 @@ namespace JTWorks.CodeStrip
             notice.Visible = message.HasValue;
             foreach (ToolStripMenuItem item in language.DropDownItems) item.Checked = (Language)item.Tag == Strings.Choice;
             strips.RefreshLanguage();
+            updates.RefreshText();
         }
 
         private void AppearanceChanged(object sender, EventArgs e)
@@ -138,7 +147,7 @@ namespace JTWorks.CodeStrip
             status = Caption.Starting;
             message = null;
             RefreshText();
-            var session = new NotificationMonitor(dispatcher, strips.Show, ShowFault);
+            var session = new NotificationMonitor(dispatcher, ShowCode, ShowFault);
             monitor = session;
             try
             {
@@ -175,6 +184,7 @@ namespace JTWorks.CodeStrip
             if (disposing && !disposed)
             {
                 disposed = true;
+                updates.Dispose();
                 setupWindow.DestroyHandle();
                 SystemEvents.UserPreferenceChanged -= AppearanceChanged;
                 SystemEvents.DisplaySettingsChanged -= AppearanceChanged;
@@ -190,22 +200,4 @@ namespace JTWorks.CodeStrip
         }
     }
 
-    // A hidden, path-specific window lets Setup close only the installed copy
-    // before an upgrade or uninstall, without terminating a portable instance.
-    internal sealed class SetupWindow : NativeWindow
-    {
-        private readonly Action exit;
-        internal SetupWindow(Action exit)
-        {
-            this.exit = exit;
-            CreateHandle(new CreateParams { Caption = "WAOTP | " + Application.ExecutablePath,
-                Style = unchecked((int)0x80000000), ExStyle = 0x80 }); // WS_POPUP, WS_EX_TOOLWINDOW
-        }
-
-        protected override void WndProc(ref Message m)
-        {
-            if (m.Msg == 0x0010) { exit(); return; } // WM_CLOSE
-            base.WndProc(ref m);
-        }
-    }
 }

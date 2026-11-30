@@ -14,6 +14,14 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就�
 
 界面默认跟随 Windows 显示语言；在右键菜单 **语言 / Language** 可随时切换简体中文和英语。更改后连已经显示的小条也会切换。安装版可从开始菜单打开，在 Windows 的「应用和功能」或「已安装的应用」中卸载。
 
+## 自动更新
+
+从 **1.4.0** 起，WAOTP 运行后约 60–90 秒首次检查官方稳定版，之后每 15 分钟检查一次。更新会在后台下载并验证，等验证码横幅全部关闭、托盘菜单收起、通知权限请求结束后，才原地升级并重启托盘。安装前若又来了一条验证码，升级会继续等。语言和监听设置都会保留。不安装系统服务，也不重启 Windows。
+
+右键托盘图标 → **更新** 可查看当前版本、立即检查或关闭 **空闲时自动更新**。关闭后没有后台更新请求；手动检查只提示发现的新版本，可再点 **下载并在空闲时安装**。安装版保留安装记录，普通便携版只更新自己的文件。以管理员身份运行、由 Windows 程序包管理或放在不支持的位置时，可从发布页手动更新。
+
+**1.3.x 升级须先运行一次[新安装包](https://github.com/jtheller/WAOTP/releases/latest)，或替换一次便携版。** 旧版没有更新器。之后无需重复手工安装。
+
 ## 小条与托盘
 
 小条采用 Windows 8 风格的纯色直角外观，没有边色条。整块横幅沿鼠标所在屏幕的右边缘水平滑入，先快后缓，贴边停住；文字、底色和 **×** 一起移动。进退场参考微软 [WinJS 的边缘动画](https://github.com/winjs/winjs/blob/master/src/js/WinJS/Animations.js)，由 Windows 桌面合成器播放。
@@ -38,7 +46,7 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就�
 
 WAOTP 会结合标题和正文，识别数字、字母数字组合，以及有明确提示的短词或短语。它保留前导零和大小写，尽量排除金额、电话、日期、订单等。单独的数字无法保证一定是验证码。
 
-WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)，只在本机处理，不联网，也不记录通知或验证码。只有点击小条才写剪贴板，并设置 [Windows 剪贴板历史和云同步排除标记](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats)。监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
+WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。通知和验证码只在本机处理，不记录，也不会随更新请求上传。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。只有点击小条才写剪贴板，并设置 [Windows 剪贴板历史和云同步排除标记](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats)。监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
 
 目标系统是 Windows 10 1607 及以上、Windows 11；已在 Windows 10 22H2 验证真实通知。若试用小条正常但收不到验证码，先确认原消息进入了 Windows 通知中心并含有可读文字，再从托盘菜单打开 **系统通知访问设置** 检查权限。某些桌面配置只提供通知列表、不提供变化事件，此时约每秒检查一次。
 
@@ -53,7 +61,9 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 
 应用生成在 `app/WAOTP.exe`，安装器、便携 ZIP 和 SHA-256 校验文件生成在 `dist/`。若 NSIS 不在标准位置，用 `-MakeNsis` 指定编译器。打包时会重新编译并执行识别和去重测试。
 
+普通构建不需要发布私钥。官方 OTA 使用 WAOTP 自己的 RSA 签名密钥；签名校验、空闲升级测试、密钥备份和发布步骤见[维护者说明](docs/UPDATES.md)。
+
 - 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送一条本地静音测试通知，验证滑入、切换语言、复制反馈、手动关闭和实际的 15 秒超时，然后清理测试通知。不会读取或覆盖自己的剪贴板。
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.3.1-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.4.0-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

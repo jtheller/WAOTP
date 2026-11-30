@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string]$MakeNsis, [switch]$DesktopSmoke, [switch]$MotionProbe)
+param([string]$MakeNsis, [switch]$DesktopSmoke, [switch]$MotionProbe, [switch]$SignOta)
 $ErrorActionPreference = 'Stop'
 
 if (-not $MakeNsis) {
@@ -27,7 +27,13 @@ try {
     $setup = Join-Path $dist ("WAOTP-$version-Setup.exe")
     $zip = Join-Path $dist ("WAOTP-$version-portable.zip")
     $hashes = Join-Path $dist 'SHA256SUMS.txt'
-    & $compiler /INPUTCHARSET UTF8 /WX /V2 "/DVERSION=$version" "/DAPP_EXE=$appExe" "/DOUTPUT=$setup" (Join-Path $PSScriptRoot 'installer\WAOTP.nsi')
+    # A new unsigned/failed build must never leave an old pair beside new assets.
+    foreach ($name in 'update.manifest','update.manifest.sig') {
+        $old = Join-Path $dist $name
+        if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old }
+    }
+    $bundle = Join-Path $PSScriptRoot 'app'
+    & $compiler /INPUTCHARSET UTF8 /WX /V2 "/DVERSION=$version" "/DAPP_EXE=$appExe" "/DBUNDLE=$bundle" "/DOUTPUT=$setup" (Join-Path $PSScriptRoot 'installer\WAOTP.nsi')
     if ($LASTEXITCODE -ne 0) { throw 'Installer build failed.' }
 
     Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
@@ -45,6 +51,7 @@ try {
         (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + [IO.Path]::GetFileName($file)
     }
     [IO.File]::WriteAllLines($hashes, [string[]]$lines, [Text.Encoding]::ASCII)
+    if ($SignOta) { & (Join-Path $PSScriptRoot 'tools\Sign-Ota.ps1') -Setup $setup }
     Write-Host ("Created installer, portable ZIP and SHA256SUMS.txt for WAOTP " + $version)
 } finally {
     foreach ($name in 'WAOTP.exe','portable.zip') {

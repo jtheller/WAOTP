@@ -21,6 +21,7 @@ namespace JTWorks.CodeStrip
         // In arrival order. A slot stays occupied until its outgoing strip has closed.
         private readonly List<Slot> slots = new List<Slot>();
         private readonly Action<DataObject> writeClipboard;
+        internal bool HasActive { get { return slots.Count != 0; } }
 
         internal StripStack() : this(data => Clipboard.SetDataObject(data, true, 4, 50)) { }
         internal StripStack(Action<DataObject> writeClipboard) { this.writeClipboard = writeClipboard; }

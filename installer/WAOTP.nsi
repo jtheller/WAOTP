@@ -13,6 +13,11 @@ InstallDirRegKey HKCU "${ARP}" "InstallLocation"
 !include LogicLib.nsh
 !include WinVer.nsh
 !include FileFunc.nsh
+!include WordFunc.nsh
+Var OtaMode
+Var OtaTemp
+Var OtaOutput
+Var OtaClosed
 !define MUI_LANGDLL_REGISTRY_ROOT HKCU
 !define MUI_LANGDLL_REGISTRY_KEY "${ARP}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
@@ -56,6 +61,23 @@ VIProductVersion "${VERSION}.0"
 
 Function .onInit
   ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/OTA=" $OtaMode
+  ${If} ${Errors}
+    StrCpy $OtaMode ""
+  ${Else}
+    ${IfNot} ${Silent}
+      SetErrorLevel 43
+      Quit
+    ${EndIf}
+    ${If} $OtaMode != "installed"
+    ${AndIf} $OtaMode != "portable"
+    ${AndIf} $OtaMode != "bundle"
+      SetErrorLevel 43
+      Quit
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
   ${GetOptions} $0 "/LANG=" $1
   ${If} $1 == "zh-CN"
     StrCpy $LANGUAGE ${LANG_SIMPCHINESE}
@@ -97,11 +119,130 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+Function OtaCleanup
+  ${If} $OtaTemp != ""
+    Delete "$OtaTemp"
+    StrCpy $OtaTemp ""
+  ${EndIf}
+  ${If} $OtaClosed == 1
+    StrCpy $OtaClosed 0
+    Exec '"$INSTDIR\WAOTP.exe"'
+  ${EndIf}
+FunctionEnd
+
+!macro OtaStop code
+  Call OtaCleanup
+  SetErrorLevel ${code}
+  Quit
+!macroend
+
+Function .onInstFailed
+  Call OtaCleanup
+FunctionEnd
+Function .onInstSuccess
+  Call OtaCleanup
+FunctionEnd
+
+; For OTA the running tray alone can grant admission. Use a separate message
+; from interactive Setup's WM_CLOSE, and wait on the actual process handle.
+Function OtaHandoff
+  FindWindow $0 "" "WAOTP | $INSTDIR\WAOTP.exe"
+  ${If} $0 == 0
+    !insertmacro OtaStop 43
+  ${EndIf}
+  System::Call 'user32::GetWindowThreadProcessId(p r0, *i .r1)'
+  System::Call 'kernel32::OpenProcess(i 0x100000, i 0, i r1) p.r2'
+  ${If} $2 == 0
+    !insertmacro OtaStop 43
+  ${EndIf}
+  System::Call 'user32::RegisterWindowMessageW(w "JTWorks.WAOTP.PrepareUpdate.1") i.r3'
+  System::Call 'kernel32::GetCurrentProcessId() i.r4'
+  StrCpy $5 0
+  System::Call 'user32::SendMessageTimeoutW(p r0, i r3, p r4, p 0, i 3, i 5000, *p .r5) p.r6'
+  ${If} $6 == 0
+  ${OrIf} $5 != 1
+    System::Call 'kernel32::CloseHandle(p r2)'
+    ${If} $6 != 0
+    ${AndIf} $5 == 2
+      !insertmacro OtaStop 42
+    ${EndIf}
+    !insertmacro OtaStop 43
+  ${EndIf}
+  System::Call 'kernel32::WaitForSingleObject(p r2, i 10000) i.r3'
+  System::Call 'kernel32::CloseHandle(p r2)'
+  ${If} $3 != 0
+    !insertmacro OtaStop 43
+  ${EndIf}
+  StrCpy $OtaClosed 1
+FunctionEnd
+
 Section "WAOTP"
   SetShellVarContext current
-  !insertmacro CloseInstalledCopy "$(CloseApp)"
+  ${If} $OtaMode == ""
+    !insertmacro CloseInstalledCopy "$(CloseApp)"
+    StrCpy $OtaOutput "$INSTDIR\WAOTP.exe"
+  ${Else}
+    ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
+    ${If} $OtaMode == "installed"
+    ${AndIf} $0 != $INSTDIR
+      !insertmacro OtaStop 43
+    ${EndIf}
+    ${If} $OtaMode != "installed"
+    ${AndIf} $0 == $INSTDIR
+      !insertmacro OtaStop 43
+    ${EndIf}
+    ${GetFileVersion} "$INSTDIR\WAOTP.exe" $0
+    ${If} $0 == ""
+      !insertmacro OtaStop 43
+    ${EndIf}
+    ${VersionCompare} "$0" "${VERSION}.0" $1
+    ${If} $1 != 2
+      !insertmacro OtaStop 43
+    ${EndIf}
+    ClearErrors
+    GetTempFileName $OtaTemp "$INSTDIR"
+    ${If} ${Errors}
+      !insertmacro OtaStop 44
+    ${EndIf}
+    StrCpy $OtaOutput $OtaTemp
+  ${EndIf}
   SetOutPath "$INSTDIR"
-  File "/oname=WAOTP.exe" "${APP_EXE}"
+  ClearErrors
+  File "/oname=$OtaOutput" "${APP_EXE}"
+  ${If} $OtaMode != ""
+    ${If} ${Errors}
+      !insertmacro OtaStop 44
+    ${EndIf}
+    ${GetFileVersion} "$OtaTemp" $0
+    ${If} $0 != "${VERSION}.0"
+      !insertmacro OtaStop 44
+    ${EndIf}
+    Call OtaHandoff
+    ${If} $OtaMode == "bundle"
+      ClearErrors
+      SetOutPath "$INSTDIR\Assets"
+      File "${BUNDLE}\Assets\Small.png"
+      File "${BUNDLE}\Assets\Store.png"
+      File "${BUNDLE}\Assets\Tile.png"
+      SetOutPath "$INSTDIR"
+      File "${BUNDLE}\AppxManifest.xml"
+      ${If} ${Errors}
+        !insertmacro OtaStop 44
+      ${EndIf}
+    ${EndIf}
+    System::Call 'kernel32::MoveFileExW(w "$OtaTemp", w "$INSTDIR\WAOTP.exe", i 9) i.r0'
+    ${If} $0 == 0
+      !insertmacro OtaStop 44
+    ${EndIf}
+    StrCpy $OtaTemp ""
+    ${GetFileVersion} "$INSTDIR\WAOTP.exe" $0
+    ${If} $0 != "${VERSION}.0"
+      !insertmacro OtaStop 44
+    ${EndIf}
+    ${If} $OtaMode != "installed"
+      Goto finished
+    ${EndIf}
+  ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall-WAOTP.exe"
   CreateShortcut "$SMPROGRAMS\WAOTP.lnk" "$INSTDIR\WAOTP.exe"
   WriteRegStr HKCU "${ARP}" "DisplayName" "WAOTP"
@@ -115,6 +256,7 @@ Section "WAOTP"
   WriteRegStr HKCU "${ARP}" "QuietUninstallString" '"$INSTDIR\Uninstall-WAOTP.exe" /S'
   WriteRegDWORD HKCU "${ARP}" "NoModify" 1
   WriteRegDWORD HKCU "${ARP}" "NoRepair" 1
+  finished:
 SectionEnd
 
 Section "Uninstall"

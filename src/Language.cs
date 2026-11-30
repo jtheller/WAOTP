@@ -10,7 +10,9 @@ namespace JTWorks.CodeStrip
     {
         Idle, Starting, Listening, Paused, Denied, Unavailable, Enable, Pause, Preview,
         Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError,
-        Copy, Copied, ClipboardBusy, Dismiss, DismissHelp
+        Copy, Copied, ClipboardBusy, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
+        UpdateAuto, UpdateNotes, UpdateIdle, UpdateChecking, UpdateCurrent, UpdateAvailable,
+        UpdateDownloading, UpdateWaiting, UpdateStarting, UpdateInvalid, UpdateFailed, UpdateManual
     }
 
     internal static class Strings
@@ -51,6 +53,21 @@ namespace JTWorks.CodeStrip
                 case Caption.ClipboardBusy: return chinese ? "剪贴板正忙，点击重试" : "Clipboard busy. Click to retry.";
                 case Caption.Dismiss: return chinese ? "关闭" : "Dismiss";
                 case Caption.DismissHelp: return chinese ? "关闭小条，不复制" : "Close this strip without copying.";
+                case Caption.Updates: return chinese ? "更新" : "Updates";
+                case Caption.UpdateCheck: return chinese ? "立即检查更新" : "Check for updates";
+                case Caption.UpdateInstall: return chinese ? "下载并在空闲时安装" : "Download and install when idle";
+                case Caption.UpdateAuto: return chinese ? "空闲时自动更新" : "Update automatically when idle";
+                case Caption.UpdateNotes: return chinese ? "查看发布说明" : "View release notes";
+                case Caption.UpdateIdle: return chinese ? "尚未检查" : "Not checked yet";
+                case Caption.UpdateChecking: return chinese ? "正在检查更新…" : "Checking for updates…";
+                case Caption.UpdateCurrent: return chinese ? "已是最新版本" : "You’re up to date";
+                case Caption.UpdateAvailable: return chinese ? "发现新版本 v{0}" : "Version {0} is available";
+                case Caption.UpdateDownloading: return chinese ? "正在下载并验证 v{0}…" : "Downloading and verifying v{0}…";
+                case Caption.UpdateWaiting: return chinese ? "v{0} 已就绪，空闲后自动重启" : "v{0} is ready; WAOTP will restart when idle";
+                case Caption.UpdateStarting: return chinese ? "正在准备更新到 v{0}…" : "Preparing to install v{0}…";
+                case Caption.UpdateInvalid: return chinese ? "更新校验失败，未安装" : "Update verification failed; nothing was installed";
+                case Caption.UpdateFailed: return chinese ? "未能完成更新，可重试或查看发布说明" : "Update could not complete. Retry or view release notes.";
+                case Caption.UpdateManual: return chinese ? "此启动方式需从发布页手动更新" : "Use the release page to update this copy";
                 default: throw new ArgumentOutOfRangeException("key");
             }
         }
@@ -81,6 +98,12 @@ namespace JTWorks.CodeStrip
         {
             get { return Equals(Read("Enabled", 0), 1); }
             set { Write("Enabled", value ? 1 : 0, RegistryValueKind.DWord); }
+        }
+
+        internal static bool AutoUpdates
+        {
+            get { return !Equals(Read("AutoUpdates", 1), 0); }
+            set { Write("AutoUpdates", value ? 1 : 0, RegistryValueKind.DWord); }
         }
 
         internal static Language DisplayLanguage

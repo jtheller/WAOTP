@@ -14,6 +14,14 @@ WAOTP puts verification codes from Windows notifications in a small strip at the
 
 The interface follows your Windows display language by default. Choose **语言 / Language** in the tray menu to switch between English and Simplified Chinese. The change applies to visible strips immediately. The installed app has a Start menu shortcut and can be removed from **Installed apps** or **Apps & features**.
 
+## Automatic updates
+
+Starting with **1.4.0**, the running tray checks the official stable release 60–90 seconds after launch, then every 15 minutes. It downloads and verifies updates in the background. It waits for all code strips, the tray menu and any notification permission prompt to close before upgrading in place and restarting. If another code arrives at that moment, the update waits again. Language and listening preferences are preserved. No Windows service or reboot is required.
+
+Right-click the tray icon → **Updates** to see your version, check now, or turn off **Update automatically when idle**. With this off there are no background update requests: checking manually reports a new version, then **Download and install when idle** applies it. Installed copies retain their registration; portable copies update their own files. Elevated, Windows package-managed and unsupported locations can be updated from the release page.
+
+**On 1.3.x, run the [new installer](https://github.com/jtheller/WAOTP/releases/latest) or replace your portable copy once.** Those versions did not contain an updater.
+
 ## The strip and tray icon
 
 The square, solid-color banner glides in horizontally and settles flush with the right edge of the monitor containing the pointer. The code, hint and **×** travel together. Windows desktop composition plays both transitions using the edge motion from Microsoft’s [WinJS animation library](https://github.com/winjs/winjs/blob/master/src/js/WinJS/Animations.js).
@@ -38,7 +46,7 @@ The transparent tray icon uses black strokes on light taskbars and white strokes
 
 WAOTP reads both the title and the body. It recognizes digits, mixed letters and digits, and explicitly marked short words or phrases. It keeps leading zeroes and case and filters common false positives such as amounts, phone numbers, dates and order numbers. A number without context can still be ambiguous.
 
-WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). Processing stays on the device. The app makes no network requests and does not log notifications or codes. Only clicking the strip writes to the clipboard; it sets the [Windows flag that excludes the content from clipboard history and cloud sync](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats). Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
+WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). Notifications and codes stay on the device: they are never logged or uploaded with update requests. The updater anonymously reads this project’s GitHub release assets and their official download hosts; it does not read the clipboard. Only clicking the strip writes to the clipboard and sets the [Windows flag excluding it from clipboard history and cloud sync](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats). Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
 
 Targets Windows 10 version 1607 and later, and Windows 11. Real notifications were tested on Windows 10 22H2. If the sample works but no codes appear, check that the original notification reached Windows Notification Center with readable text, then check **Notification access settings** in the tray menu. On desktops that expose snapshots but no change events, WAOTP checks about once a second.
 
@@ -53,7 +61,9 @@ Use Windows PowerShell 5.1. The app uses the .NET Framework compiler and WinRT m
 
 The app is written to `app/WAOTP.exe`. The installer, portable ZIP and SHA-256 checksums are written to `dist/`. Use `-MakeNsis` to override the compiler location. Packaging rebuilds the app and runs the parser and notification cursor checks.
 
+Ordinary builds do not require a private key. Official OTA releases use a dedicated WAOTP RSA key. See the [maintainer guide](docs/UPDATES.md) for signing, idle-update tests, backup and publication.
+
 - On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks entry, language switching, copying, manual dismissal and the full 15-second timeout. It removes the test toast and leaves the real clipboard alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.3.1-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.4.0-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

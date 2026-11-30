@@ -3,3 +3,6 @@
 /app/Assets/
 *.user
 *.suo
+*.pfx
+*.p12
+*.snk
