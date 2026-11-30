@@ -1,0 +1,5 @@
+/dist/
+/app/*.exe
+/app/Assets/
+*.user
+*.suo

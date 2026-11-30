@@ -1,0 +1,56 @@
+# WAOTP
+
+[简体中文](README.md) · English
+
+WAOTP puts verification codes from Windows notifications in a small strip at the top right of your screen. Click the strip to copy; the field you were typing in keeps focus. There is no main window. Right-click the tray icon for all controls.
+
+![WAOTP strip in Chinese: 008214, Click to copy, and a dismiss glyph](preview.png)
+
+## Install and get started
+
+1. Download the file ending in **Setup.exe** from the [latest release](https://github.com/jtHeller/WAOTP/releases/latest). Choose English or Simplified Chinese in Setup. It installs for your account without administrator privileges. For a portable copy, extract **portable.zip** and run **WAOTP.exe**.
+2. Find the check-mark bubble in the notification area (it may be under the **∧** arrow). Right-click it and choose **Try a sample strip** to preview it without granting notification access.
+3. Select **Enable listener** and allow notification access if Windows asks. Only new notifications are processed. WAOTP remembers your choice. Use **Pause listener** or **Exit** from the same menu to stop.
+
+The interface follows your Windows display language by default. Choose **语言 / Language** in the tray menu to switch between English and Simplified Chinese. The change applies to visible strips immediately. The installed app has a Start menu shortcut and can be removed from **Installed apps** or **Apps & features**.
+
+## The strip and tray icon
+
+The square, solid-color strip slides in from the right edge of the monitor containing the pointer. Its two lines show the code and “Click to copy.” Clicking the text or the empty area copies the code; the strip briefly shows “Copied” and slides out. Clicking **×**, or letting the **15-second** timeout expire, uses the same exit animation without copying. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
+
+The transparent tray icon uses black strokes on light taskbars and white strokes on dark ones. If Windows and apps use different color modes, it follows the Windows setting.
+
+![The same tray icon on light and dark taskbars](tray-preview.png)
+
+## Recognition and privacy
+
+| Notification title or text | What gets copied |
+| --- | --- |
+| Your verification code is 004812. | `004812` |
+| Your sign-in code is 120 034. | `120034` |
+| Your security code is AB12-CD34. | `AB12-CD34` |
+| A7b9C2 on its own | `A7b9C2` |
+| Your code is “Blue Moon”. | `Blue Moon` |
+| 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
+| Error code: 004812 / Order number: 123456 | No strip |
+
+WAOTP reads both the title and the body. It recognizes digits, mixed letters and digits, and explicitly marked short words or phrases. It keeps leading zeroes and case and filters common false positives such as amounts, phone numbers, dates and order numbers. A number without context can still be ambiguous.
+
+WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). Processing stays on the device. The app makes no network requests and does not log notifications or codes. Only clicking the strip writes to the clipboard; it sets the [Windows flag that excludes the content from clipboard history and cloud sync](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats). Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
+
+Targets Windows 10 version 1607 and later, and Windows 11. Real notifications were tested on Windows 10 22H2. If the sample works but no codes appear, check that the original notification reached Windows Notification Center with readable text, then check **Notification access settings** in the tray menu. On desktops that expose snapshots but no change events, WAOTP checks about once a second.
+
+## Build from source
+
+Use Windows PowerShell 5.1. The app uses the .NET Framework compiler and WinRT metadata included with Windows. Only packaging requires [Unicode NSIS 3](https://nsis.sourceforge.io/Download) (tested with 3.12).
+
+```powershell
+.\build.ps1 -Test
+.\package.ps1
+```
+
+The app is written to `app/WAOTP.exe`. The installer, portable ZIP and SHA-256 checksums are written to `dist/`. Use `-MakeNsis` to override the compiler location. Packaging rebuilds the app and runs the parser and notification cursor checks.
+
+- On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks entry, language switching, copying, manual dismissal and the full 15-second timeout. It removes the test toast and leaves the real clipboard alone.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.3.0-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

@@ -1,0 +1,56 @@
+# WAOTP
+
+简体中文 · [English](README.en.md)
+
+WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就能复制，输入框会保留焦点。没有主窗口，所有操作都在托盘图标的右键菜单里。
+
+![WAOTP 小条：008214、点击复制，以及右上角的关闭符号](preview.png)
+
+## 安装与首次使用
+
+1. 在 [最新 Release](https://github.com/jtHeller/WAOTP/releases/latest) 下载名称以 **Setup.exe** 结尾的安装包。安装器可选简体中文或 English，只为当前用户安装，无需管理员权限。也可以下载 **portable.zip**，完整解压后运行 **WAOTP.exe**。
+2. 在任务栏通知区域找到对勾气泡（可能在 **∧** 里）。右键选择 **试用小条** 可以先看效果，不需要授权。
+3. 选择 **开启监听**。若 Windows 询问，允许读取通知；此后只处理新到达的通知。程序会记住监听开关。想停用时，在同一菜单选择 **暂停监听** 或 **退出**。
+
+界面默认跟随 Windows 显示语言；在右键菜单 **语言 / Language** 可随时切换简体中文和英语。更改后连已经显示的小条也会切换。安装版可从开始菜单打开，在 Windows 的「应用和功能」或「已安装的应用」中卸载。
+
+## 小条与托盘
+
+小条采用 Windows 8 风格的纯色直角外观，没有边色条。它从鼠标所在屏幕的右侧滑入；第一行是验证码，第二行是「点击复制」。点击正文或空白处会复制，短暂显示「已复制」后滑出。点右上角 **×** 或者等满 **15 秒**，也会滑出，但不会复制。每个屏幕最多同时显示三条。关闭 Windows 动画效果时，小条会直接出现和消失。
+
+托盘图标没有背景。浅色任务栏使用黑色线条，深色任务栏使用白色线条；Windows 和应用分别设置颜色时，以 Windows 模式为准。
+
+![同一托盘图标在浅色和深色任务栏上的效果](tray-preview.png)
+
+## 识别范围和隐私
+
+| 通知标题或正文 | 点击复制的内容 |
+| --- | --- |
+| 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
+| 标题「驗證碼」，正文「００３９」 | `0039` |
+| Your sign-in code is 120 034. | `120034` |
+| Your security code is AB12-CD34. | `AB12-CD34` |
+| 只有一行 A7b9C2 | `A7b9C2` |
+| 本次口令：「青山见」 | `青山见` |
+| Error code: 004812 / 订单号：123456 | 不弹条 |
+
+WAOTP 会结合标题和正文，识别数字、字母数字组合，以及有明确提示的短词或短语。它保留前导零和大小写，尽量排除金额、电话、日期、订单等。单独的数字无法保证一定是验证码。
+
+WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)，只在本机处理，不联网，也不记录通知或验证码。只有点击小条才写剪贴板，并设置 [Windows 剪贴板历史和云同步排除标记](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats)。监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
+
+目标系统是 Windows 10 1607 及以上、Windows 11；已在 Windows 10 22H2 验证真实通知。若试用小条正常但收不到验证码，先确认原消息进入了 Windows 通知中心并含有可读文字，再从托盘菜单打开 **系统通知访问设置** 检查权限。某些桌面配置只提供通知列表、不提供变化事件，此时约每秒检查一次。
+
+## 从源码构建
+
+在 Windows PowerShell 5.1 运行下列命令。应用使用 Windows 自带的 .NET Framework 编译器及 WinRT 元数据；只有打安装包需要另装 [Unicode NSIS 3](https://nsis.sourceforge.io/Download)（已测试 3.12）。
+
+```powershell
+.\build.ps1 -Test
+.\package.ps1
+```
+
+应用生成在 `app/WAOTP.exe`，安装器、便携 ZIP 和 SHA-256 校验文件生成在 `dist/`。若 NSIS 不在标准位置，用 `-MakeNsis` 指定编译器。打包时会重新编译并执行识别和去重测试。
+
+- 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送一条本地静音测试通知，验证滑入、切换语言、复制反馈、手动关闭和实际的 15 秒超时，然后清理测试通知。不会读取或覆盖自己的剪贴板。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.3.0-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
+- 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

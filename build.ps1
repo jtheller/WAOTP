@@ -1,0 +1,60 @@
+#requires -Version 5.1
+[CmdletBinding()]
+param([switch]$Test, [switch]$DesktopSmoke, [string]$OutputExe)
+$ErrorActionPreference = 'Stop'
+$fw = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
+$compiler = Join-Path $fw 'csc.exe'
+$metadata = Join-Path $env:SystemRoot 'System32\WinMetadata'
+if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
+    $metadata = Join-Path $env:SystemRoot 'Sysnative\WinMetadata'
+}
+$app = Join-Path $PSScriptRoot 'app'
+$assets = Join-Path $app 'Assets'
+[void][IO.Directory]::CreateDirectory($assets)
+
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('WAOTP-build-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($scratch)
+try {
+    $icon = Join-Path $scratch 'app.ico'
+    $render = Join-Path $scratch 'MakeAssets.exe'
+    & $compiler /nologo /warnaserror+ /codepage:65001 /r:System.Drawing.dll /r:System.Windows.Forms.dll "/out:$render" (Join-Path $PSScriptRoot 'tools\MakeAssets.cs') (Join-Path $PSScriptRoot 'src\TrayGlyph.cs')
+    if ($LASTEXITCODE -ne 0) { throw 'Icon tool build failed.' }
+    & $render $assets $icon
+    if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
+    $options = @('/nologo','/platform:anycpu','/optimize+','/codepage:65001','/warnaserror+')
+    foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms') {
+        $options += '/r:' + (Join-Path $fw ($name + '.dll'))
+    }
+    foreach ($name in 'Windows.Foundation','Windows.UI','Windows.Data','Windows.ApplicationModel') {
+        $options += '/r:' + (Join-Path $metadata ($name + '.winmd'))
+    }
+    $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.cs' | ForEach-Object FullName)
+    $exe = if ($OutputExe) { [IO.Path]::GetFullPath($OutputExe) } else { Join-Path $app 'WAOTP.exe' }
+    $manifest = Join-Path $PSScriptRoot 'src\application.manifest'
+    & $compiler @options /target:winexe "/win32icon:$icon" "/win32manifest:$manifest" "/out:$exe" @sources
+    if ($LASTEXITCODE -ne 0) { throw 'Application build failed.' }
+    Write-Host "Built $exe"
+    if ($Test) {
+        $runner = Join-Path $scratch 'Checks.exe'
+        $checks = Join-Path $PSScriptRoot 'tests\Checks.cs'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.Checks "/out:$runner" @sources $checks
+        if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
+    }
+    if ($DesktopSmoke) {
+        $runner = Join-Path $scratch 'DesktopSmoke.exe'
+        $smoke = Join-Path $PSScriptRoot 'tests\DesktopSmoke.cs'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.DesktopSmoke "/win32manifest:$manifest" "/out:$runner" @sources $smoke
+        if ($LASTEXITCODE -ne 0) { throw 'Desktop test build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'Desktop notification check failed.' }
+    }
+} finally {
+    # Only remove the known compiler outputs in the temporary directory we created.
+    foreach ($leaf in 'app.ico','MakeAssets.exe','Checks.exe','DesktopSmoke.exe') {
+        $path = Join-Path $scratch $leaf
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+    }
+    [IO.Directory]::Delete($scratch)
+}
