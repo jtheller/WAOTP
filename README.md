@@ -40,11 +40,15 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就�
 | 标题「驗證碼」，正文「００３９」 | `0039` |
 | Your sign-in code is 120 034. | `120034` |
 | Your security code is AB12-CD34. | `AB12-CD34` |
+| 邮件标题「porkbun.com \| Email Code」，正文先写说明，下一行是 VXQKJZMPTR | `VXQKJZMPTR` |
+| 标题「验证你的身份」，正文「请在原页面输入 054183 以继续」 | `054183` |
 | 只有一行 A7b9C2 | `A7b9C2` |
 | 本次口令：「青山见」 | `青山见` |
 | Error code: 004812 / 订单号：123456 | 不弹条 |
 
-WAOTP 会结合标题和正文，识别数字、字母数字组合，以及有明确提示的短词或短语。它保留前导零和大小写，尽量排除金额、电话、日期、订单等。单独的数字无法保证一定是验证码。
+WAOTP 会把同一条通知的标题和正文预览一起判断。像「Email Code」「两步验证」「Confirm your sign-in」这样的提示可以和码隔开好几行，不依赖发件人名单。除数字和有明确标记的短语外，也支持最长 16 个字母或字母数字组合，以及带分组的码；前导零和大小写都会保留。
+
+没有验证提示时，独占一行、看起来像随机串的长大写字母也能识别。链接、邮箱和标成订单号或工单号的值不会作为候选；若两个不同的值同样可信，则不弹条。Windows 预览只显示链接或把码截断时，仍需打开原消息。
 
 WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。通知和验证码只在本机处理，不记录，也不会随更新请求上传。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。只有点击小条才写剪贴板，并设置 [Windows 剪贴板历史和云同步排除标记](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats)。监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
 
@@ -65,5 +69,5 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 
 - 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送一条本地静音测试通知，验证滑入、切换语言、复制反馈、手动关闭和实际的 15 秒超时，然后清理测试通知。不会读取或覆盖自己的剪贴板。
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.4.0-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.0-Setup.exe` 检查中英文安装、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

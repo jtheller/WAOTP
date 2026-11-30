@@ -19,6 +19,63 @@ namespace JTWorks.CodeStrip
             Check(actual == expected, String.Join(" | ", elements) + " -> " + (actual ?? "<none>") + " (expected " + (expected ?? "<none>") + ")");
         }
 
+        private static void ContextExamples()
+        {
+            // All fixtures are invented. Mail clients can split sender, subject
+            // and preview, or place the same fields in a single text element.
+            const string letters = "VXQKJZMPTR";
+            Code(letters, "Porkbun", "porkbun.com | Email Code", "Hello from Porkbun!", "Enter the following on the page: " + letters);
+            Code(letters, "Mail", "porkbun.com | Email Code\n" + letters + "\nThis message was sent automatically.");
+            Code(letters, "OTP: " + letters);
+            Code(letters, letters + " is your Porkbun verification code.");
+            Code(letters, "Porkbun", letters);
+            Code(letters, letters);
+            Code(letters, "Unrelated Mail Client", "Confirm your sign-in", "The characters you need are " + letters + ".");
+            Code(letters, "Outlook", "Two-factor authentication", "Ticket #843921; enter " + letters + " to continue.");
+            Code(letters, "LOGIN SERVICE", "Confirm your identity", letters);
+            Code(letters, "验证你的身份", "请在刚才的页面中填写 " + letters + " 以继续。");
+            Code(letters, "完成兩步驗證", "參考編號：573819", "請在原頁面輸入 " + letters + "。");
+            Code(letters, "安保中心", "登录验证", "订单号：123456，按提示输入 " + letters + "。");
+            Code(letters, "Sign-in verification", "Invoice: 839201", "https://example.test/?code=NOTAREALCODE", letters);
+            Code(letters, "Your account recovery code", "Ignore ticket 123456. Use " + letters + " before it expires.");
+            Code(letters, "Email code", "If you requested another message, the newest one replaces it.", letters);
+            Code("QTKA", "Email code: QTKA");
+            Code("MVQTRPKX", "Porkbun", "MvQTRPKX@example.test", "Two-step verification", "MVQTRPKX");
+            Code("qvxtrmjksn", "Email code: qvxtrmjksn.");
+            Code("aKrzQmpVxT", "Your sign-in code is aKrzQmpVxT.");
+            Code("BKSTVQ9M4ZR2JNH7", "Finish signing in", "Type BKSTVQ9M4ZR2JNH7 on the device.");
+            Code("QZMV-RTKP-JHXS", "Account verification", "QZMV-RTKP-JHXS");
+            Code("QZMV RTKP JHXS", "Your email code: QZMV RTKP JHXS.");
+            Code("MX7Q 5KJH", "Verify your email", "MX7Q 5KJH");
+            Code("MELOBANARA", "Verify it’s you", "The characters you need are MELOBANARA.");
+            Code(letters, "Domain Registrar | Verification", "Finish on the original page using " + letters + ".");
+            Code("4086319057", "Your email code: 4086319057");
+            Code("054183", "验证你的邮箱", "请前往原页面输入 054183 以继续。");
+            Code("184562", "Two-factor authentication", "Reference: 775341", "184562");
+            Code("XTQVBDMJKP", "Email Code", "ＸＴＱＶＢＤＭＪＫＰ");
+            Code(null, "PORKBUN", "porkbun.com | Email Code", "Click the link to finish signing in.");
+            Code(null, "Confirm your identity", "Visit https://example.test/verify/VXQKJZMPTR or reply to VXQKJZMPTR@example.test.");
+            Code(null, "两步验证", "点击链接完成验证。");
+            Code(null, "Porkbun invoice", letters);
+            Code(null, "Discount code: " + letters);
+            Code(null, "Tracking number", letters);
+            Code(null, "Two-factor authentication", "Reference ID: " + letters);
+            Code(null, "Verify your identity", "Order number: 123456");
+            Code(null, "Account verification", "IMPORTANT", "Please check your email.");
+            Code(null, "1Password", "Verify your identity", "Check your email for instructions.");
+            Code(null, "Your 6-digit email code", "Check your phone.");
+            Code(null, "邮箱验证", "请在3600秒后重试。");
+            Code(null, "Porkbun", "NEWSLETTER");
+            Code(null, "GitHub", "Code review requested");
+            Code(null, "GitHub | Code review requested", "AB12CD34");
+            Code(null, "Account verification", "STAY SAFE");
+            Code(null, "Account recovery", "Your username is PORKBUN.");
+            Code(null, "Verify your identity", "Your access expires in 3600 seconds.");
+            Code(null, "Email code", "VXQKJZMP…");
+            Code(null, "Verify your email", "VXQKJZMPTR", "XTQVBDMJKP"); // indistinguishable values
+            Code(null, "Email code", "012345678901234567890");
+        }
+
         public static int Main()
         {
             Code("004812", "订单 765432，验证码 004812，五分钟内有效。");
@@ -73,6 +130,7 @@ namespace JTWorks.CodeStrip
             Code(null, "晚上一起吃饭？");
             Code(null, "HELLO");
             Code(null, "", null);
+            ContextExamples();
 
             var start = DateTimeOffset.UtcNow;
             var cursor = new ToastCursor(start);

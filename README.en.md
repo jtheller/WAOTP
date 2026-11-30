@@ -39,12 +39,16 @@ The transparent tray icon uses black strokes on light taskbars and white strokes
 | Your verification code is 004812. | `004812` |
 | Your sign-in code is 120 034. | `120034` |
 | Your security code is AB12-CD34. | `AB12-CD34` |
+| Subject: “porkbun.com \| Email Code”; a later preview line reads VXQKJZMPTR | `VXQKJZMPTR` |
+| “Verify your identity”, then “Type 054183 on the original page.” | `054183` |
 | A7b9C2 on its own | `A7b9C2` |
 | Your code is “Blue Moon”. | `Blue Moon` |
 | 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
 | Error code: 004812 / Order number: 123456 | No strip |
 
-WAOTP reads both the title and the body. It recognizes digits, mixed letters and digits, and explicitly marked short words or phrases. It keeps leading zeroes and case and filters common false positives such as amounts, phone numbers, dates and order numbers. A number without context can still be ambiguous.
+WAOTP reads the subject and preview of each notification together. “Email Code”, “two-step verification”, and “confirm your sign-in” can identify a code several lines away, regardless of the sender. It recognizes numeric codes, up to 16 letters or mixed characters, grouped codes, and explicitly marked short phrases. Case and leading zeroes are preserved.
+
+Without sign-in wording, a long uppercase string on a line by itself can still qualify if it looks random. Links, email addresses and labelled order or ticket numbers are excluded. Two equally plausible values produce no strip. If Windows only shows a link or cuts off the code, open the original message.
 
 WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). Notifications and codes stay on the device: they are never logged or uploaded with update requests. The updater anonymously reads this project’s GitHub release assets and their official download hosts; it does not read the clipboard. Only clicking the strip writes to the clipboard and sets the [Windows flag excluding it from clipboard history and cloud sync](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats). Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
 
@@ -65,5 +69,5 @@ Ordinary builds do not require a private key. Official OTA releases use a dedica
 
 - On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks entry, language switching, copying, manual dismissal and the full 15-second timeout. It removes the test toast and leaves the real clipboard alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.4.0-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.5.0-Setup.exe` verifies Chinese and English setup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

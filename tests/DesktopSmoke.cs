@@ -86,7 +86,7 @@ namespace JTWorks.CodeStrip
                 return 2;
             }
             string id = "JTWorks.CodeStrip.Test." + Guid.NewGuid().ToString("N");
-            string code = "Q0" + Guid.NewGuid().ToString("N").Substring(0, 5).ToUpperInvariant();
+            string code = new String(Guid.NewGuid().ToByteArray().Take(10).Select(b => (char)('A' + b % 26)).ToArray());
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
             using (var dispatcher = new Control())
@@ -114,8 +114,9 @@ namespace JTWorks.CodeStrip
                                 sender.SetValue("DisplayName", "WAOTP local test");
                             await monitor.StartAsync();
                             var xml = new XmlDocument();
-                            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>WAOTP test</text>" +
-                                "<text>订单 765432，验证码：" + code + "。</text></binding></visual><audio silent='true'/></toast>");
+                            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>WAOTP test | Email Code</text>" +
+                                "<text>Reference ID: 765432. Return to the original page.</text><text>" + code +
+                                "</text></binding></visual><audio silent='true'/></toast>");
                             var toast = new ToastNotification(xml) { Tag = "test", Group = "codestrip", SuppressPopup = true,
                                 ExpirationTime = DateTimeOffset.Now.AddSeconds(30) };
                             ToastNotificationManager.CreateToastNotifier(id).Show(toast);
@@ -161,7 +162,7 @@ namespace JTWorks.CodeStrip
                             await Depart(strip, null, 14500, 18000); // The production 15-second timeout.
                             if (writes != 1) throw new InvalidOperationException("Timeout wrote to the clipboard.");
                             result = 0;
-                            Console.WriteLine("Real toast: bilingual strip, entrance, manual dismissal, copy feedback and 15-second timeout verified. No focus theft or clipboard changes.");
+                            Console.WriteLine("Real toast: 10-letter code separated from its subject and reference ID; bilingual strip, copy feedback, dismissal and timeout verified. No focus theft or clipboard changes.");
                         }
                         catch (Exception ex) { Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message); }
                         finally
