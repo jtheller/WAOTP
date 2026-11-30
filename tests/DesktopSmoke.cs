@@ -22,9 +22,10 @@ namespace JTWorks.CodeStrip
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wparam, IntPtr lparam);
 
         // Exercise actual hit testing and WinForms mouse messages without moving the user's mouse.
-        private static void Click(CopyStrip strip, Control area)
+        private static void Click(CopyStrip strip, AccessibleObject area)
         {
-            Point point = area.PointToScreen(new Point(area.Width / 2, area.Height / 2));
+            Rectangle box = area.Bounds;
+            Point point = new Point(box.Left + box.Width / 2, box.Top + box.Height / 2);
             var target = Control.FromHandle(WindowFromPoint(point));
             if (target == null || (target != strip && !strip.Contains(target)))
                 throw new InvalidOperationException("The test strip is not under the test point.");
@@ -35,48 +36,43 @@ namespace JTWorks.CodeStrip
             SendMessage(hwnd, 0x0202, IntPtr.Zero, coord);    // WM_LBUTTONUP
         }
 
-        // Observe the actual window bounds, including the part clipped at the monitor edge.
+        private static BannerSurface Content(CopyStrip strip)
+        {
+            return strip.Controls.OfType<BannerSurface>().Single();
+        }
+
+        // The HWND is the stationary viewport. MotionProbe observes the actual
+        // displayed pixels; moving or resizing the HWND itself is a regression.
         private static async Task Arrive(CopyStrip strip)
         {
             var work = Screen.FromControl(strip).WorkingArea;
-            bool animated = !strip.IsAtRest, valid = work.Contains(strip.Bounds);
-            Rectangle start = strip.Bounds, bad = valid ? Rectangle.Empty : strip.Bounds;
-            int last = strip.Left, moves = 0;
-            EventHandler moved = delegate {
-                if (strip.Left > last || !work.Contains(strip.Bounds)) { valid = false; bad = strip.Bounds; }
-                if (strip.Left < last) moves++;
-                last = strip.Left;
-            };
-            strip.LocationChanged += moved;
+            Rectangle start = strip.Bounds;
+            bool changed = false;
+            EventHandler moved = delegate { changed = true; };
+            strip.LocationChanged += moved; strip.SizeChanged += moved;
             var clock = Stopwatch.StartNew();
             try
             {
                 while (!strip.IsAtRest && clock.ElapsedMilliseconds < 2000) await Task.Delay(15);
-                if (!strip.IsAtRest || !valid || (animated && moves < 2))
-                    throw new InvalidOperationException(String.Format("Entrance: start={0}, end={1}, invalid={2}, work={3}, moves={4}, settled={5}.",
-                        start, strip.Bounds, bad, work, moves, strip.IsAtRest));
+                if (!strip.IsAtRest || changed || !work.Contains(start) || start.Right != work.Right)
+                    throw new InvalidOperationException("The resting banner must be flush with the right edge of a stationary monitor viewport.");
             }
-            finally { strip.LocationChanged -= moved; }
+            finally { strip.LocationChanged -= moved; strip.SizeChanged -= moved; }
         }
 
         private static async Task Depart(CopyStrip strip, Action trigger, int earliestMs, int deadlineMs)
         {
             var closed = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var work = Screen.FromControl(strip).WorkingArea;
-            bool animated = CopyStrip.MotionEnabled, valid = true;
-            int last = strip.Left, moves = 0;
-            strip.LocationChanged += delegate {
-                valid &= strip.Left >= last && work.Contains(strip.Bounds);
-                if (strip.Left > last) moves++;
-                last = strip.Left;
-            };
+            bool changed = false;
+            strip.LocationChanged += delegate { changed = true; };
+            strip.SizeChanged += delegate { changed = true; };
             strip.FormClosed += delegate { closed.TrySetResult(true); };
             var clock = Stopwatch.StartNew();
             if (trigger != null) trigger();
             if (await Task.WhenAny(closed.Task, Task.Delay(deadlineMs)) != closed.Task)
                 throw new TimeoutException("Strip did not dismiss in time.");
-            if (!strip.IsDisposed || clock.ElapsedMilliseconds < earliestMs || !valid || (animated && moves < 2))
-                throw new InvalidOperationException("Strip did not slide out to the right on dismissal.");
+            if (!strip.IsDisposed || clock.ElapsedMilliseconds < earliestMs || changed)
+                throw new InvalidOperationException("Dismissal moved the viewport or ended too early.");
         }
 
         [STAThread]
@@ -128,13 +124,16 @@ namespace JTWorks.CodeStrip
                             var strip = await seen.Task;
                             await Arrive(strip);
                             var work = Screen.FromControl(strip).WorkingArea;
-                            var first = strip.Controls.OfType<Label>().Single(label => label.Text == code);
-                            var hint = strip.Controls.OfType<Label>().Single(label => label.Text == "点击复制");
+                            var surface = Content(strip);
+                            var parts = surface.AccessibilityObject;
+                            var first = parts.GetChild(0);
+                            var hint = parts.GetChild(1);
                             if (!strip.TopMost || strip.ShowInTaskbar || work.Right - strip.Right >= strip.Width / 4 ||
-                                strip.Top - work.Top >= strip.Height || first.Bottom > hint.Top || hint.Font.Size >= first.Font.Size ||
+                                strip.Top - work.Top >= strip.Height || first.Bounds.Bottom > hint.Bounds.Top || surface.HintFont.Size >= surface.CodeFont.Size ||
+                                first.Name != code || hint.Name != "点击复制" || parts.GetChild(2).Name != "关闭" ||
                                 GetForegroundWindow() == strip.Handle || writes != 0) throw new InvalidOperationException("Unexpected strip layout or focus.");
                             await Depart(strip, delegate {
-                                Click(strip, strip.Controls.Cast<Control>().Single(c => c.AccessibleName == "关闭"));
+                                Click(strip, parts.GetChild(2));
                                 if (!strip.IsDisposed) Click(strip, hint); // A second click during departure must not copy.
                             }, 0, 2000);
                             if (writes != 0) throw new InvalidOperationException("Dismiss wrote to the clipboard.");
@@ -142,15 +141,16 @@ namespace JTWorks.CodeStrip
                             strips.Show(code);
                             strip = Application.OpenForms.OfType<CopyStrip>().Single();
                             await Arrive(strip);
-                            hint = strip.Controls.OfType<Label>().Single(label => label.Text == "点击复制");
+                            parts = Content(strip).AccessibilityObject;
+                            hint = parts.GetChild(1);
                             Strings.Use(Language.English);
                             strips.RefreshLanguage();
-                            if (hint.Text != "Click to copy" || strip.Controls.OfType<Button>().Single().AccessibleName != "Dismiss")
+                            if (hint.Name != "Click to copy" || parts.GetChild(2).Name != "Dismiss")
                                 throw new InvalidOperationException("Language switch did not reach the visible strip.");
                             await Depart(strip, delegate {
                                 uint clipboard = GetClipboardSequenceNumber();
                                 Click(strip, hint);
-                                if (writes != 1 || !payloadOk || hint.Text != "Copied" ||
+                                if (writes != 1 || !payloadOk || hint.Name != "Copied" ||
                                     GetForegroundWindow() == strip.Handle || GetClipboardSequenceNumber() != clipboard)
                                     throw new InvalidOperationException("Unexpected copy result or focus.");
                             }, 800, 2500);

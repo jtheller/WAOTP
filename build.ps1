@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Test, [switch]$DesktopSmoke, [string]$OutputExe)
+param([switch]$Test, [switch]$DesktopSmoke, [switch]$MotionProbe, [string]$OutputExe)
 $ErrorActionPreference = 'Stop'
 $fw = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
 $compiler = Join-Path $fw 'csc.exe'
@@ -22,7 +22,7 @@ try {
     & $render $assets $icon
     if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
     $options = @('/nologo','/platform:anycpu','/optimize+','/codepage:65001','/warnaserror+')
-    foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms') {
+    foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms','Accessibility') {
         $options += '/r:' + (Join-Path $fw ($name + '.dll'))
     }
     foreach ($name in 'Windows.Foundation','Windows.UI','Windows.Data','Windows.ApplicationModel') {
@@ -50,9 +50,17 @@ try {
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Desktop notification check failed.' }
     }
+    if ($MotionProbe) {
+        $runner = Join-Path $scratch 'MotionProbe.exe'
+        $probe = Join-Path $PSScriptRoot 'tests\MotionProbe.cs'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.MotionProbe "/win32manifest:$manifest" "/out:$runner" @sources $probe
+        if ($LASTEXITCODE -ne 0) { throw 'Motion probe build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'Compositor frame check failed.' }
+    }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'app.ico','MakeAssets.exe','Checks.exe','DesktopSmoke.exe') {
+    foreach ($leaf in 'app.ico','MakeAssets.exe','Checks.exe','DesktopSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string]$MakeNsis, [switch]$DesktopSmoke)
+param([string]$MakeNsis, [switch]$DesktopSmoke, [switch]$MotionProbe)
 $ErrorActionPreference = 'Stop'
 
 if (-not $MakeNsis) {
@@ -21,7 +21,7 @@ $scratch = Join-Path ([IO.Path]::GetTempPath()) ('WAOTP-package-' + [guid]::NewG
 $null = [IO.Directory]::CreateDirectory($scratch)
 try {
     $appExe = Join-Path $scratch 'WAOTP.exe'
-    & (Join-Path $PSScriptRoot 'build.ps1') -Test -DesktopSmoke:$DesktopSmoke -OutputExe $appExe
+    & (Join-Path $PSScriptRoot 'build.ps1') -Test -DesktopSmoke:$DesktopSmoke -MotionProbe:$MotionProbe -OutputExe $appExe
     $version = [Reflection.AssemblyName]::GetAssemblyName($appExe).Version.ToString(3)
     $null = [IO.Directory]::CreateDirectory($dist)
     $setup = Join-Path $dist ("WAOTP-$version-Setup.exe")

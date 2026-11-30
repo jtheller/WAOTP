@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -75,18 +74,15 @@ namespace JTWorks.CodeStrip
     internal sealed class CopyStrip : Form
     {
         private enum Phase { Entering, Waiting, Leaving }
-        private const int EnterMs = 250, LeaveMs = 167, VisibleMs = 15000, CopiedMs = 850;
-        private readonly Rectangle restingBounds;
-        private readonly int rightEdge;
-        private readonly Stopwatch elapsed = new Stopwatch();
+        private const int VisibleMs = 15000, CopiedMs = 850;
+        private readonly BannerSurface panel = new BannerSurface();
+        private BannerMotion motion;
         private Phase phase;
-        private double progress, startProgress;
+        private int pressed;
         internal bool IsLeaving { get { return phase == Phase.Leaving; } }
         internal bool IsAtRest { get { return phase == Phase.Waiting; } }
         private string code;
         private readonly Timer timer = new Timer();
-        private readonly Label hint = new Label();
-        private readonly Button dismiss;
         private Caption hintCaption = Caption.Copy;
         private readonly Font codeFont, hintFont;
         private readonly Action<DataObject> writeClipboard;
@@ -113,44 +109,29 @@ namespace JTWorks.CodeStrip
             using (Graphics g = CreateGraphics()) scale = g.DpiX / 96f;
             Func<int, int> px = n => (int)Math.Round(n * scale);
             var work = screen.WorkingArea;
-            rightEdge = work.Right;
             var size = new Size(px(328), px(76));
-            restingBounds = new Rectangle(work.Right - size.Width - px(14), work.Top + px(14) + slot * (size.Height + px(6)),
-                size.Width, size.Height);
-            Bounds = restingBounds;
+            Bounds = new Rectangle(work.Right - size.Width, work.Top + px(20) + slot * (size.Height + px(6)), size.Width, size.Height);
+            panel.SetBounds(0, 0, size.Width, size.Height);
+            panel.BackColor = BackColor;
+            panel.ForeColor = ForeColor;
+            Controls.Add(panel);
 
-            var value = new Label { Text = code, Font = codeFont, UseMnemonic = false, AutoEllipsis = true,
-                TextAlign = ContentAlignment.MiddleLeft };
-            value.SetBounds(px(17), px(8), px(272), px(32));
-            hint.TextAlign = ContentAlignment.MiddleLeft;
-            hint.SetBounds(px(17), px(40), px(272), px(24));
-
-            // Use a glyph with a full hit target, but no button face or focus border.
-            dismiss = new Button { Text = "×",
-                Font = codeFont, TabStop = false, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false,
-                BackColor = BackColor, ForeColor = ForeColor, Cursor = Cursors.Hand };
-            dismiss.FlatAppearance.BorderSize = 0;
-            dismiss.FlatAppearance.MouseOverBackColor = BackColor;
-            dismiss.FlatAppearance.MouseDownBackColor = BackColor;
-            dismiss.SetBounds(px(291), px(1), px(36), px(35));
-            dismiss.Click += delegate { Dismiss(); };
-            foreach (Control control in new Control[] { this, value, hint })
-            {
-                control.Cursor = Cursors.Hand;
-                control.MouseClick += delegate(object sender, MouseEventArgs e) {
-                    if (e.Button == MouseButtons.Left) CopyCode();
-                };
-            }
-            Controls.AddRange(new Control[] { value, hint, dismiss });
+            panel.Value = code;
+            panel.CodeFont = codeFont; panel.HintFont = hintFont;
+            panel.CodeBounds = new Rectangle(px(17), px(8), px(272), px(32));
+            panel.HintBounds = new Rectangle(px(17), px(40), px(272), px(24));
+            panel.DismissBounds = new Rectangle(px(291), px(1), px(36), px(35));
+            panel.Copy = CopyCode; panel.Dismiss = Dismiss;
+            panel.MouseDown += delegate(object sender, MouseEventArgs e) { BeginClick(e); };
+            panel.MouseUp += delegate(object sender, MouseEventArgs e) { EndClick(e); };
+            Cursor = Cursors.Hand;
             RefreshLanguage();
             timer.Tick += Tick;
         }
 
         internal void RefreshLanguage()
         {
-            hint.Text = Strings.Get(hintCaption);
-            dismiss.AccessibleName = Strings.Get(Caption.Dismiss);
-            dismiss.AccessibleDescription = Strings.Get(Caption.DismissHelp);
+            panel.SetHint(Strings.Get(hintCaption));
         }
 
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
@@ -161,34 +142,69 @@ namespace JTWorks.CodeStrip
             get { int value; return SystemParametersInfo(0x1042, 0, out value, 0) && value != 0; } // SPI_GETCLIENTAREAANIMATION
         }
 
-        internal void Present()
+        internal void Present(bool allowMotion = true)
         {
-            bool animate = MotionEnabled;
-            Position(animate ? 0 : 1); // Set the first frame before Show so the full strip never flashes.
+            if (allowMotion && MotionEnabled)
+            {
+                try { motion = new BannerMotion(Handle, panel.Handle, Width); }
+                catch (Exception ex) { if (!CompositionFailure(ex)) throw; }
+            }
             Show();
-            if (animate) Slide(Phase.Entering);
-            else Hold();
+            if (motion == null) { Hold(); return; }
+            panel.Update();
+            Slide(Phase.Entering, Width, 0);
         }
 
         internal void Dismiss()
         {
             if (IsLeaving || IsDisposed || Disposing) return;
-            if (progress == 0 || !MotionEnabled) { Close(); return; }
-            Slide(Phase.Leaving);
+            if (motion == null || !MotionEnabled) { Close(); return; }
+            float current = IsAtRest ? 0 : motion.CurrentOffset;
+            if (current >= Width - .5f) { Close(); return; }
+            Slide(Phase.Leaving, current, Width);
         }
 
-        private void Slide(Phase direction)
+        private static bool CompositionFailure(Exception ex)
         {
+            return ex is ExternalException || ex is ArgumentException || ex is InvalidCastException ||
+                ex is NotSupportedException || ex is NotImplementedException || ex is UnauthorizedAccessException ||
+                ex is DllNotFoundException || ex is EntryPointNotFoundException;
+        }
+
+        private void Slide(Phase direction, float first, float last)
+        {
+            bool wasAtRest = IsAtRest;
             phase = direction;
-            startProgress = progress; // A click during entry reverses from the frame already on screen.
-            elapsed.Restart();
-            Schedule(15);
+            try
+            {
+                if (wasAtRest) motion.Cloak(true);
+                Schedule(motion.Slide(first, last, Width)); // completion only; DWM owns every frame
+            }
+            catch (Exception ex)
+            {
+                if (!CompositionFailure(ex)) throw;
+                DropMotion();
+                if (direction == Phase.Leaving) Close(); else Hold();
+            }
+        }
+
+        private void DropMotion()
+        {
+            if (motion == null) return;
+            int off = 0;
+            BannerMotion.DwmSetWindowAttribute(panel.Handle, 13, ref off, 4);
+            motion.Dispose();
+            motion = null;
         }
 
         private void Hold()
         {
             phase = Phase.Waiting;
-            elapsed.Reset();
+            if (motion != null)
+            {
+                try { motion.Cloak(false); } // native hit testing and accessibility at rest
+                catch (Exception ex) { if (!CompositionFailure(ex)) throw; DropMotion(); }
+            }
             Schedule(copied ? CopiedMs : VisibleMs);
         }
 
@@ -201,28 +217,41 @@ namespace JTWorks.CodeStrip
 
         private void Tick(object sender, EventArgs e)
         {
-            if (phase == Phase.Waiting) { Dismiss(); return; }
-            bool entering = phase == Phase.Entering;
-            double step = elapsed.Elapsed.TotalMilliseconds / (entering ? EnterMs : LeaveMs);
-            Position(entering ? Math.Min(1, startProgress + step) : Math.Max(0, startProgress - step));
-            if (entering && progress >= 1) Hold();
-            else if (!entering && progress <= 0) { timer.Stop(); Close(); }
+            timer.Stop();
+            if (phase == Phase.Waiting) Dismiss();
+            else if (phase == Phase.Entering) Hold();
+            else Close();
         }
 
-        private void Position(double p)
+        private int Hit(Point p)
         {
-            progress = p;
-            // Windows entrance curve cubic-bezier(0,0,0,1): x=u^3, y=3u^2-2u^3.
-            // Running it backwards gives the accelerating exit. Child controls keep their
-            // full-size coordinates; clip the window at this monitor's edge as it slides.
-            double visible = 3 * Math.Pow(p, 2.0 / 3.0) - 2 * p;
-            // WinForms enforces a minimum top-level window width of two physical pixels.
-            int x = restingBounds.Left + (int)Math.Round((rightEdge - 2 - restingBounds.Left) * (1 - visible));
-            SetBounds(x, restingBounds.Top, Math.Min(restingBounds.Width, rightEdge - x), restingBounds.Height);
+            if (!ClientRectangle.Contains(p)) return 0;
+            if (motion != null && !IsAtRest) p.X -= (int)Math.Round(motion.CurrentOffset);
+            if (p.X < 0) return 0;
+            return panel.DismissBounds.Contains(p) ? 2 : 1;
         }
 
-        [DllImport("dwmapi.dll")]
-        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e); BeginClick(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e); EndClick(e);
+        }
+
+        private void BeginClick(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left && !IsLeaving) pressed = Hit(e.Location);
+        }
+
+        private void EndClick(MouseEventArgs e)
+        {
+            int hit = pressed; pressed = 0;
+            if (e.Button != MouseButtons.Left || IsLeaving || hit == 0 || hit != Hit(e.Location)) return;
+            if (hit == 2) Dismiss(); else CopyCode();
+        }
 
         protected override void OnHandleCreated(EventArgs e)
         {
@@ -231,8 +260,8 @@ namespace JTWorks.CodeStrip
             {
                 // Keep the square, frameless toast silhouette on Windows 11 too.
                 int square = 1, noBorder = -2;
-                DwmSetWindowAttribute(Handle, 33, ref square, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE
-                DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int)); // DWMWA_BORDER_COLOR
+                BannerMotion.DwmSetWindowAttribute(Handle, 33, ref square, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE
+                BannerMotion.DwmSetWindowAttribute(Handle, 34, ref noBorder, sizeof(int)); // DWMWA_BORDER_COLOR
             }
         }
 
@@ -240,11 +269,17 @@ namespace JTWorks.CodeStrip
         protected override bool ShowWithoutActivation { get { return true; } }
         protected override CreateParams CreateParams
         {
-            get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000080; return p; } // NOACTIVATE | TOOLWINDOW
+            get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000080 | 0x00200000; return p; } // NOACTIVATE | TOOLWINDOW | NOREDIRECTIONBITMAP
         }
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == 0x0021) { m.Result = new IntPtr(3); return; } // WM_MOUSEACTIVATE: MA_NOACTIVATE
+            if (m.Msg == 0x0084 && motion != null && !IsAtRest) // WM_NCHITTEST
+            {
+                long lp = m.LParam.ToInt64();
+                if (Hit(PointToClient(new Point((short)lp, (short)(lp >> 16)))) == 0)
+                { m.Result = new IntPtr(-1); return; }
+            }
             base.WndProc(ref m);
         }
 
@@ -270,7 +305,12 @@ namespace JTWorks.CodeStrip
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { timer.Dispose(); code = null; codeFont.Dispose(); hintFont.Dispose(); }
+            if (disposing)
+            {
+                timer.Dispose();
+                if (motion != null) { motion.Dispose(); motion = null; }
+                code = null; codeFont.Dispose(); hintFont.Dispose();
+            }
             base.Dispose(disposing);
         }
     }
