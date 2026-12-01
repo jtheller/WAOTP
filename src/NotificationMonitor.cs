@@ -36,7 +36,7 @@ namespace JTWorks.CodeStrip
         }
     }
 
-    internal sealed class NotificationMonitor : IDisposable
+    internal sealed class NotificationMonitor : INotificationSession
     {
         private readonly Control ui;
         private readonly Action<string> onCode;
@@ -56,13 +56,14 @@ namespace JTWorks.CodeStrip
             poll.Tick += delegate { Refresh(); };
         }
 
-        // Request permission on the tray's STA thread, which owns the message loop.
-        internal async Task StartAsync()
+        internal static Task<UserNotificationListenerAccessStatus> RequestAccessAsync()
+        {
+            return AsTask(UserNotificationListener.Current.RequestAccessAsync());
+        }
+
+        public async Task StartAsync()
         {
             listener = UserNotificationListener.Current;
-            var access = await AsTask(listener.RequestAccessAsync());
-            if (stopped) return;
-            if (access != UserNotificationListenerAccessStatus.Allowed) throw new UnauthorizedAccessException();
             cursor = new ToastCursor(DateTimeOffset.UtcNow);
             await ReadAsync();
             if (stopped) return;

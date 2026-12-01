@@ -9,7 +9,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("1.6.1.0")]
+[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -42,7 +42,6 @@ namespace JTWorks.CodeStrip
         private readonly WindowsAccent accent;
         private readonly ContextMenuStrip menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
         private readonly ToolStripMenuItem notice = new ToolStripMenuItem { Enabled = false, Visible = false };
-        private readonly ToolStripMenuItem toggle = new ToolStripMenuItem();
         private readonly ToolStripMenuItem preview = new ToolStripMenuItem();
         private readonly ToolStripMenuItem settings = new ToolStripMenuItem();
         private readonly ToolStripMenuItem startupItem = new ToolStripMenuItem();
@@ -52,14 +51,14 @@ namespace JTWorks.CodeStrip
         private readonly NotifyIcon tray;
         private readonly SetupWindow setupWindow;
         private readonly TrayUpdates updates;
-        private Caption status = Caption.Idle;
+        private Caption status = Caption.Starting;
         private Caption? message;
         private int lastError;
         private Icon icon;
         private bool blackInk;
         // Invisible WinForms dispatcher for WinRT callbacks; no Form or taskbar window.
         private readonly Control dispatcher = new Control();
-        private NotificationMonitor monitor;
+        private readonly ListenerLifetime listener;
         private bool disposed;
         private int appearanceQueued;
 
@@ -72,15 +71,11 @@ namespace JTWorks.CodeStrip
             var target = new OtaInstall(Application.ExecutablePath);
             startup = LoginStartup.Open(Registry.CurrentUser, target.Exe, target.Mode == "portable" || target.Mode == "bundle");
             if (startup != null) startup.Initialize();
-            updates = new TrayUpdates(target, () => !strips.HasActive && !menu.Visible && status != Caption.Starting,
+            updates = new TrayUpdates(target, () => !strips.HasActive && !menu.Visible && (listener == null || !listener.Starting),
                 text => tray.ShowBalloonTip(3000, "WAOTP", text, ToolTipIcon.Info));
-            menu.Items.AddRange(new ToolStripItem[] { notice, toggle, preview, settings, startupItem, language, updates.Menu, new ToolStripSeparator(), quit });
+            menu.Items.AddRange(new ToolStripItem[] { notice, preview, settings, startupItem, language, updates.Menu, new ToolStripSeparator(), quit });
             menu.Opening += delegate { RefreshStartup(); };
             startupItem.Click += delegate { ToggleStartup(); };
-            toggle.Click += delegate {
-                if (monitor == null) StartListening();
-                else StopListening(Caption.Paused, null);
-            };
             preview.Click += delegate { ShowCode("008214"); };
             settings.Click += delegate {
                 try { Process.Start(new ProcessStartInfo("ms-settings:privacy-notifications") { UseShellExecute = true }); }
@@ -100,10 +95,15 @@ namespace JTWorks.CodeStrip
             var version = Environment.OSVersion.Version;
             if (version.Major < 10 || version.Build < 14393)
             {
-                toggle.Enabled = settings.Enabled = false;
+                settings.Enabled = false;
+                status = Caption.Unavailable;
                 message = Caption.Unsupported;
             }
-            else if (Preferences.Listening) dispatcher.BeginInvoke((Action)StartListening);
+            else
+            {
+                listener = new ListenerLifetime(dispatcher, ShowCode, ListenerChanged);
+                dispatcher.BeginInvoke((Action)(async delegate { await listener.StartAsync(); }));
+            }
             RefreshText();
         }
 
@@ -155,7 +155,6 @@ namespace JTWorks.CodeStrip
         private void RefreshText()
         {
             tray.Text = "WAOTP · " + Strings.Get(status);
-            toggle.Text = Strings.Get(status == Caption.Listening ? Caption.Pause : status == Caption.Starting ? Caption.Starting : Caption.Enable);
             preview.Text = Strings.Get(Caption.Preview);
             settings.Text = Strings.Get(Caption.Settings);
             RefreshStartup();
@@ -199,42 +198,17 @@ namespace JTWorks.CodeStrip
             if (previous != null) previous.Dispose();
         }
 
-        private async void StartListening()
+        private void ListenerChanged(Exception error)
         {
-            if (disposed || monitor != null) return;
-            toggle.Enabled = false;
-            status = Caption.Starting;
-            message = null;
-            RefreshText();
-            var session = new NotificationMonitor(dispatcher, ShowCode, ShowFault);
-            monitor = session;
-            try
-            {
-                await session.StartAsync();
-                if (monitor != session) return;
-                Preferences.Listening = true;
-                status = Caption.Listening;
-                toggle.Enabled = true;
-                RefreshText();
-            }
-            catch (Exception ex) { if (monitor == session) ShowFault(ex); }
-        }
-
-        private void ShowFault(Exception ex)
-        {
-            bool denied = ex is UnauthorizedAccessException || ex.HResult == unchecked((int)0x80070005);
-            lastError = ex.HResult;
-            StopListening(denied ? Caption.Denied : Caption.Unavailable, denied ? Caption.PermissionHelp : Caption.ReadError);
-        }
-
-        private void StopListening(Caption next, Caption? reason)
-        {
-            if (monitor != null) { monitor.Dispose(); monitor = null; }
-            strips.Clear();
-            Preferences.Listening = false;
+            if (disposed) return;
+            int hr = error == null ? 0 : error.HResult;
+            bool denied = error is UnauthorizedAccessException || hr == unchecked((int)0x80070005);
+            Caption next = error == null ? Caption.Listening : denied ? Caption.Denied : Caption.Unavailable;
+            if (status == next && lastError == hr) return;
+            if (error != null) strips.Clear();
+            lastError = hr;
             status = next;
-            message = reason;
-            toggle.Enabled = true;
+            message = error == null ? (Caption?)null : denied ? Caption.PermissionHelp : Caption.ReadError;
             RefreshText();
         }
 
@@ -248,7 +222,7 @@ namespace JTWorks.CodeStrip
                 SystemEvents.UserPreferenceChanged -= AppearanceChanged;
                 SystemEvents.DisplaySettingsChanged -= AppearanceChanged;
                 accent.Dispose();
-                if (monitor != null) { monitor.Dispose(); monitor = null; }
+                if (listener != null) listener.Dispose();
                 strips.Clear();
                 tray.Visible = false;
                 tray.Dispose();

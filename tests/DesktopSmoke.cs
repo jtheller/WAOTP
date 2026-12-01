@@ -116,12 +116,12 @@ namespace JTWorks.CodeStrip
                         writes++;
                         payloadOk = data.GetText() == code && data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing");
                     });
-                    using (var monitor = new NotificationMonitor(dispatcher, value => {
+                    using (var monitor = new ListenerLifetime(dispatcher, value => {
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
                         strips.Show(value);
                         seen.TrySetResult(Application.OpenForms.OfType<CopyStrip>().Single());
-                    }, ex => seen.TrySetException(ex)))
+                    }, ex => { if (ex != null) seen.TrySetException(ex); }))
                     {
                         try
                         {

@@ -8,7 +8,7 @@ namespace JTWorks.CodeStrip
     internal enum Language { System, Chinese, English }
     internal enum Caption
     {
-        Idle, Starting, Listening, Paused, Denied, Unavailable, Enable, Pause, Preview,
+        Starting, Listening, Denied, Unavailable, Preview,
         Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError,
         Startup, StartupWindows, StartupOther, StartupUnavailable, StartupFailed, StartupWindowsHelp,
         Copy, Copied, ClipboardBusy, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
@@ -34,14 +34,10 @@ namespace JTWorks.CodeStrip
         {
             switch (key)
             {
-                case Caption.Idle: return chinese ? "右键开启监听" : "Right-click to enable";
                 case Caption.Starting: return chinese ? "正在开启…" : "Starting…";
                 case Caption.Listening: return chinese ? "正在监听" : "Listening";
-                case Caption.Paused: return chinese ? "已暂停" : "Paused";
-                case Caption.Denied: return chinese ? "未获通知权限" : "Notification access denied";
+                case Caption.Denied: return chinese ? "需要通知访问权限" : "Notification access needed";
                 case Caption.Unavailable: return chinese ? "监听不可用" : "Listener unavailable";
-                case Caption.Enable: return chinese ? "开启监听" : "Enable listener";
-                case Caption.Pause: return chinese ? "暂停监听" : "Pause listener";
                 case Caption.Preview: return chinese ? "试用小条" : "Try a sample strip";
                 case Caption.Settings: return chinese ? "系统通知访问设置" : "Notification access settings";
                 case Caption.Startup: return chinese ? "开机自启" : "Start with Windows";
@@ -53,8 +49,8 @@ namespace JTWorks.CodeStrip
                 case Caption.Exit: return chinese ? "退出" : "Exit";
                 case Caption.SettingsHelp: return chinese ? "请打开 Windows 设置 → 隐私 → 通知" : "Open Windows Settings → Privacy → Notifications.";
                 case Caption.Unsupported: return chinese ? "监听需要 Windows 10 1607 或更高版本" : "Windows 10 version 1607 or later is required.";
-                case Caption.PermissionHelp: return chinese ? "请在系统设置中允许通知访问，然后重试" : "Allow notification access in Settings, then try again.";
-                case Caption.ReadError: return chinese ? "读取失败（0x{0:X8}），请重新开启监听" : "Read failed (0x{0:X8}). Enable the listener to retry.";
+                case Caption.PermissionHelp: return chinese ? "请在系统设置中允许通知访问，监听会自动开始" : "Allow notification access in Settings. Listening will start automatically.";
+                case Caption.ReadError: return chinese ? "读取失败（0x{0:X8}），将自动重试" : "Read failed (0x{0:X8}). WAOTP will retry automatically.";
                 case Caption.Copy: return chinese ? "点击复制" : "Click to copy";
                 case Caption.Copied: return chinese ? "已复制" : "Copied";
                 case Caption.ClipboardBusy: return chinese ? "剪贴板正忙，点击重试" : "Clipboard busy. Click to retry.";
@@ -82,7 +78,7 @@ namespace JTWorks.CodeStrip
 
     internal static class Preferences
     {
-        // Preserve the user's opt-in and language across the rename from CodeStrip.
+        // Keep language and update preferences across the rename from CodeStrip.
         private const string Key = @"HKEY_CURRENT_USER\Software\JTWorks\CodeStrip";
 
         private static object Read(string name, object fallback)
@@ -99,12 +95,6 @@ namespace JTWorks.CodeStrip
             catch (System.Security.SecurityException) { }
             catch (UnauthorizedAccessException) { }
             catch (IOException) { }
-        }
-
-        internal static bool Listening
-        {
-            get { return Equals(Read("Enabled", 0), 1); }
-            set { Write("Enabled", value ? 1 : 0, RegistryValueKind.DWord); }
         }
 
         internal static bool AutoUpdates
