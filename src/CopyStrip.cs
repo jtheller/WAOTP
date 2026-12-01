@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace JTWorks.CodeStrip
 {
-    internal interface IFillTarget : IDisposable { Task<bool> Insert(string value); }
+    internal interface IFillTarget : IDisposable { bool IsReady { get; } Task<bool> Insert(string value); }
 
     internal sealed class StripStack
     {
@@ -26,13 +26,13 @@ namespace JTWorks.CodeStrip
         private readonly List<Slot> slots = new List<Slot>();
         private readonly Func<BannerPalette> readPalette;
         private readonly Action<DataObject> writeClipboard;
-        private readonly Func<Task<IFillTarget>> captureTarget;
+        private readonly Func<IFillTarget> bookmarkFocus;
         internal bool HasActive { get { return slots.Count != 0; } }
 
-        internal StripStack(Func<BannerPalette> readPalette, Func<Task<IFillTarget>> captureTarget)
-            : this(readPalette, data => Clipboard.SetDataObject(data, true, 4, 50), captureTarget) { }
-        internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null)
-        { this.readPalette = readPalette; this.writeClipboard = writeClipboard; this.captureTarget = captureTarget; }
+        internal StripStack(Func<BannerPalette> readPalette, Func<IFillTarget> bookmarkFocus)
+            : this(readPalette, data => Clipboard.SetDataObject(data, true, 4, 50), bookmarkFocus) { }
+        internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard, Func<IFillTarget> bookmarkFocus = null)
+        { this.readPalette = readPalette; this.writeClipboard = writeClipboard; this.bookmarkFocus = bookmarkFocus; }
 
         internal void Show(string code, bool copyOnly = false)
         {
@@ -55,7 +55,7 @@ namespace JTWorks.CodeStrip
 
         private void Present(Slot slot, string code, bool copyOnly)
         {
-            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, captureTarget, copyOnly);
+            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, bookmarkFocus, copyOnly);
             slot.Current = strip;
             strip.FormClosed += delegate {
                 string next = slot.NextCode;
@@ -103,15 +103,17 @@ namespace JTWorks.CodeStrip
         private Caption hintCaption = Caption.Copy;
         private readonly Font codeFont, hintFont;
         private readonly Action<DataObject> writeClipboard;
-        private readonly Func<Task<IFillTarget>> captureTarget;
-        private IFillTarget target;
+        private readonly Func<IFillTarget> bookmarkFocus;
+        private static CopyStrip pendingFill;
+        private IFillTarget prepared, target;
+        private int preparedAt;
         private bool copied, copying;
 
-        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null, bool copyOnly = false)
+        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<IFillTarget> bookmarkFocus = null, bool copyOnly = false)
         {
             this.code = code;
             this.writeClipboard = writeClipboard;
-            this.captureTarget = copyOnly ? null : captureTarget;
+            this.bookmarkFocus = copyOnly ? null : bookmarkFocus;
             if (copyOnly) hintCaption = Caption.CopyOnly;
             AutoScaleMode = AutoScaleMode.None;
             DoubleBuffered = true;
@@ -140,6 +142,7 @@ namespace JTWorks.CodeStrip
             panel.HintBounds = new Rectangle(px(17), px(40), px(272), px(24));
             panel.DismissBounds = new Rectangle(px(291), px(1), px(36), px(35));
             panel.Copy = CopyCode; panel.Dismiss = Dismiss;
+            panel.MouseEnter += delegate { PrepareFocus(); };
             panel.MouseDown += delegate(object sender, MouseEventArgs e) { BeginClick(e); };
             panel.MouseUp += delegate(object sender, MouseEventArgs e) { EndClick(e); };
             Cursor = Cursors.Hand;
@@ -174,6 +177,7 @@ namespace JTWorks.CodeStrip
                 catch (Exception ex) { if (!CompositionFailure(ex)) throw; }
             }
             Show();
+            PrepareFocus();
             if (motion == null) { Hold(); return; }
             panel.Update();
             Slide(Phase.Entering, Width, 0);
@@ -183,6 +187,7 @@ namespace JTWorks.CodeStrip
         {
             if (IsLeaving || IsDisposed || Disposing) return;
             CancelFill();
+            Release(ref prepared);
             if (motion == null || !MotionEnabled) { Close(); return; }
             float current = IsAtRest ? 0 : motion.CurrentOffset;
             if (current >= Width - .5f) { Close(); return; }
@@ -269,7 +274,11 @@ namespace JTWorks.CodeStrip
 
         private void BeginClick(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && !IsLeaving) pressed = Hit(e.Location);
+            if (e.Button == MouseButtons.Left && !IsLeaving)
+            {
+                pressed = Hit(e.Location);
+                if (pressed == 1) PrepareFocus();
+            }
         }
 
         private void EndClick(MouseEventArgs e)
@@ -309,15 +318,30 @@ namespace JTWorks.CodeStrip
             base.WndProc(ref m);
         }
 
-        private async void CopyCode()
+        private void PrepareFocus()
+        {
+            if (bookmarkFocus == null || copied || copying || IsDisposed || IsLeaving || (ModifierKeys & Keys.Shift) != 0) return;
+            int now = Environment.TickCount;
+            if (prepared != null && unchecked((uint)(now - preparedAt)) < 1000) return;
+            Release(ref prepared);
+            preparedAt = now;
+            try { prepared = bookmarkFocus(); } catch (Exception) { /* Copy is still available. */ }
+        }
+
+        private void CopyCode()
         {
             if (IsLeaving || copied || copying || code == null) return;
+            PrepareFocus();
             copying = true;
             try
             {
-                bool tryFill = captureTarget != null && (ModifierKeys & Keys.Shift) == 0;
-                target = tryFill ? await captureTarget() : null;
-                if (IsDisposed || IsLeaving || code == null) { CancelFill(); return; }
+                if (pendingFill != null) pendingFill.CancelFill();
+                if (prepared != null && (ModifierKeys & Keys.Shift) == 0)
+                {
+                    try { if (prepared.IsReady) { target = prepared; prepared = null; pendingFill = this; } }
+                    catch (Exception) { /* Never wait for or guess a missing field. */ }
+                }
+                Release(ref prepared);
                 var data = new DataObject();
                 data.SetText(code, TextDataFormat.UnicodeText);
                 using (var marker = new MemoryStream(new byte[4]))
@@ -327,23 +351,45 @@ namespace JTWorks.CodeStrip
                 }
                 copied = true;
                 if (IsDisposed || IsLeaving) { CancelFill(); return; }
-                bool sent = target != null && await target.Insert(code);
-                if (IsDisposed || IsLeaving) return;
-                hintCaption = sent ? Caption.InputSent : tryFill ? Caption.PasteManually : Caption.Copied;
+                hintCaption = Caption.Copied;
                 RefreshLanguage();
                 if (IsAtRest) Hold();
             }
             catch (ExternalException) { CancelFill(); if (!copied && !IsDisposed) { hintCaption = Caption.ClipboardBusy; RefreshLanguage(); } }
-            finally { CancelFill(); copying = false; }
+            finally { copying = false; }
+            if (copied && target != null) TryAutofill(target, code);
         }
 
-        private void CancelFill() { if (target != null) { target.Dispose(); target = null; } }
+        private async void TryAutofill(IFillTarget request, string value)
+        {
+            try
+            {
+                await Task.Yield();
+                if (target == request) await request.Insert(value);
+            }
+            catch (Exception) { /* Optional input cannot change the outcome of a successful copy. */ }
+            finally { if (target == request) CancelFill(); }
+        }
+
+        private void CancelFill()
+        {
+            if (pendingFill == this) pendingFill = null;
+            Release(ref target);
+        }
+
+        private static void Release(ref IFillTarget slot)
+        {
+            var old = slot; slot = null;
+            if (old != null)
+                try { old.Dispose(); } catch (Exception) { /* A failed cleanup must not interrupt the next copy. */ }
+        }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
                 CancelFill();
+                Release(ref prepared);
                 timer.Dispose();
                 if (motion != null) { motion.Dispose(); motion = null; }
                 code = null; codeFont.Dispose(); hintFont.Dispose();

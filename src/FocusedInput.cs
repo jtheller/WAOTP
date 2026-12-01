@@ -8,28 +8,29 @@ using System.Windows.Automation;
 
 namespace JTWorks.CodeStrip
 {
-    // A single user click, never a background search for an input field.
+    // No field values or document contents are read; only a click can insert.
     internal sealed class FocusedInput : IFillTarget
     {
         private readonly IntPtr foreground, focus;
         private readonly uint thread, foregroundPid, focusPid;
-        private const int ProbeMs = 850, SendMs = 650, LifetimeMs = 1800;
-        private readonly int ticket;
+        private const int WarmupMs = 750, SendMs = 650, LifetimeMs = 1800;
+        private Task<bool> probe;
         private readonly long started = Stopwatch.GetTimestamp();
         private volatile bool cancelled;
-        private static int generation, probing;
-        private bool native, numeric;
+        private static int probing;
+        private bool native;
         private AutomationElement originalEdit;
 
-        private FocusedInput(IntPtr foreground, IntPtr focus, uint thread, uint foregroundPid, uint focusPid, int ticket)
+        private FocusedInput(IntPtr foreground, IntPtr focus, uint thread, uint foregroundPid, uint focusPid)
         {
             this.foreground = foreground; this.focus = focus; this.thread = thread;
-            this.foregroundPid = foregroundPid; this.focusPid = focusPid; this.ticket = ticket;
+            this.foregroundPid = foregroundPid; this.focusPid = focusPid;
         }
 
-        internal static async Task<IFillTarget> Capture()
+        // A banner snapshots only the identity of the focused element. Eligibility
+        // and the exact focus are checked after the user's clipboard write.
+        internal static IFillTarget Bookmark()
         {
-            int ticket = Interlocked.Increment(ref generation);
             IntPtr window = GetForegroundWindow();
             uint owner, child;
             uint thread = GetWindowThreadProcessId(window, out owner);
@@ -37,30 +38,36 @@ namespace JTWorks.CodeStrip
             if (window == IntPtr.Zero || thread == 0 || owner == GetCurrentProcessId() || ModifiersDown() ||
                 !GetGUIThreadInfo(thread, ref info) || !EditingWindow(window, info) ||
                 GetWindowThreadProcessId(info.focus, out child) == 0) return null;
-            var target = new FocusedInput(window, info.focus, thread, owner, child, ticket);
+            var target = new FocusedInput(window, info.focus, thread, owner, child);
             var name = new StringBuilder(128);
             if (GetClassName(info.focus, name, name.Capacity) == 0) return null;
             target.native = IsNativeEdit(name.ToString());
-            if (target.native) return target.NativeWritable() ? target : null;
+            if (!target.native) target.probe = OnWorker(delegate {
+                for (int delay = 20; target.StillCurrent(); delay *= 2)
+                {
+                    var element = AutomationElement.FocusedElement;
+                    if (element == null) return false;
+                    var infoNow = element.Current;
+                    if (infoNow.ProcessId != owner && infoNow.ProcessId != child) return false;
+                    var type = infoNow.ControlType;
+                    if (type == ControlType.Edit || type == ControlType.Spinner)
+                    { target.originalEdit = element; return target.StillCurrent(); }
+                    // A cold web provider can initially report its host pane.
+                    // Only retry the focused element, and only before the click.
+                    if (delay > 160 || (type != ControlType.Pane && type != ControlType.Document) ||
+                        Stopwatch.GetTimestamp() - target.started >= Stopwatch.Frequency * WarmupMs / 1000) return false;
+                    Thread.Sleep(delay);
+                }
+                return false;
+            });
+            return target;
+        }
 
-            // Different DOM fields share an HWND. Identify the element before
-            // copying, and veto a focus change while that first query is in flight.
-            // Install and remove the process-scoped WinEvent hook on the tray STA.
-            using (var watch = new FocusWatch(target))
-            {
-                if (!watch.Ready) return null;
-                var probe = OnWorker(delegate {
-                    if (!target.StillCurrent()) return false;
-                    var edit = AutomationElement.FocusedElement;
-                    if (!target.Writable(edit) || !target.StillCurrent()) return false;
-                    target.originalEdit = edit; target.numeric = edit.Current.ControlType == ControlType.Spinner;
-                    return true;
-                });
-                if (await Task.WhenAny(probe, Task.Delay(ProbeMs)) == probe && await probe && !watch.Changed && target.StillCurrent())
-                    return target;
-            }
-            target.Dispose();
-            return null;
+        public bool IsReady
+        {
+            // Never await a provider on the copy path. A provider that identifies
+            // its field only AFTER the clipboard write cannot name the original field.
+            get { return StillCurrent() && (native || (probe.Status == TaskStatus.RanToCompletion && probe.Result)); }
         }
 
         private static bool EditingWindow(IntPtr window, ThreadInfo info)
@@ -73,7 +80,7 @@ namespace JTWorks.CodeStrip
 
         private bool StillCurrent()
         {
-            if (cancelled || ticket != Volatile.Read(ref generation) || GetForegroundWindow() != foreground ||
+            if (cancelled || GetForegroundWindow() != foreground ||
                 Stopwatch.GetTimestamp() - started > Stopwatch.Frequency * LifetimeMs / 1000 || ModifiersDown()) return false;
             var info = ThreadInfo.Create(); uint pid;
             return GetGUIThreadInfo(thread, ref info) && info.focus == focus && EditingWindow(foreground, info) &&
@@ -102,32 +109,33 @@ namespace JTWorks.CodeStrip
 
         public async Task<bool> Insert(string value)
         {
-            if (String.IsNullOrEmpty(value) || value.Length > 32 || !StillCurrent()) return false;
+            if (String.IsNullOrEmpty(value) || value.Length > 32 || !IsReady) return false;
             // Never generate a command, tab, line break, or submission.
             foreach (char c in value)
-                if ((!Char.IsLetterOrDigit(c) && c != '-' && c != ' ') || (numeric && (c < '0' || c > '9'))) return false;
+                if (!Char.IsLetterOrDigit(c) && c != '-' && c != ' ') return false;
             if (native)
             {
                 // EM_REPLACESEL edits only the caret/selection in this exact HWND.
-                if (NativeWritable() && StillCurrent())
-                {
+                return await Task.Run(delegate {
+                    if (!StillCurrent() || !NativeWritable() || !StillCurrent()) return false;
                     IntPtr result;
                     return SendMessageTimeout(focus, 0x00c2, new IntPtr(1), value, 0x0023, 100, out result) != IntPtr.Zero;
-                }
-                return false;
+                });
             }
 
             var send = OnWorker(delegate {
                 if (!StillCurrent() || originalEdit == null) return false;
                 var keys = TextInput(value, GetKeyboardLayout(thread));
                 if (!Writable(originalEdit)) return false;
+                if (originalEdit.Current.ControlType == ControlType.Spinner)
+                    foreach (char c in value) if (c < '0' || c > '9') return false;
                 var now = AutomationElement.FocusedElement;
                 if (now == null || !Automation.Compare(originalEdit, now) || !StillCurrent()) return false;
                 // One batch, no focus changes, no Enter, no retry on a partial write.
                 return SendInput((uint)keys.Length, keys, Marshal.SizeOf(typeof(Input))) == keys.Length;
             });
-            if (await Task.WhenAny(send, Task.Delay(SendMs)).ConfigureAwait(false) == send) return await send.ConfigureAwait(false);
-            Dispose(); return false;
+            if (await Task.WhenAny(send, Task.Delay(SendMs)) == send) return await send;
+            cancelled = true; return false;
         }
 
         // UIA providers are out of process and can stall or disappear. Never
@@ -180,49 +188,6 @@ namespace JTWorks.CodeStrip
             return keys;
         }
 
-        private sealed class FocusWatch : IDisposable
-        {
-            private readonly WinEvent callback;
-            private readonly IntPtr first, second;
-            private readonly uint initialInput;
-            private bool announced;
-            private IntPtr previousWindow;
-            private int previousObject, previousChild;
-            internal bool Ready { get; private set; }
-            internal bool Changed { get; private set; }
-            internal FocusWatch(FocusedInput target)
-            {
-                var input = LastInput.Create();
-                if (!GetLastInputInfo(ref input)) return;
-                initialInput = input.time;
-                callback = delegate(IntPtr hook, uint evt, IntPtr h, int obj, int child, uint tid, uint time) {
-                    if (h != target.foreground && h != target.focus && !IsChild(target.foreground, h)) return;
-                    if (announced && h == previousWindow && obj == previousObject && child == previousChild) return;
-                    // A cold browser announces its already-focused DOM node when
-                    // accessibility starts. Accept that one announcement only if it
-                    // preceded any new input; the element is still compared at send.
-                    var latest = LastInput.Create();
-                    if (announced || !GetLastInputInfo(ref latest) || latest.time != initialInput) Changed = true;
-                    announced = true; previousWindow = h; previousObject = obj; previousChild = child;
-                };
-                first = Watch(target.foregroundPid);
-                if (target.focusPid != target.foregroundPid) second = Watch(target.focusPid);
-                Ready = first != IntPtr.Zero && (target.focusPid == target.foregroundPid || second != IntPtr.Zero);
-            }
-            private IntPtr Watch(uint pid) { return SetWinEventHook(0x8005, 0x8005, IntPtr.Zero, callback, pid, 0, 2); } // EVENT_OBJECT_FOCUS, SKIPOWNPROCESS
-            public void Dispose()
-            {
-                if (second != IntPtr.Zero) UnhookWinEvent(second);
-                if (first != IntPtr.Zero) UnhookWinEvent(first);
-                GC.KeepAlive(callback);
-            }
-        }
-        private delegate void WinEvent(IntPtr hook, uint evt, IntPtr h, int obj, int child, uint tid, uint time);
-        [DllImport("user32.dll")] private static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, WinEvent callback, uint pid, uint tid, uint flags);
-        [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
-        [StructLayout(LayoutKind.Sequential)] private struct LastInput
-        { internal uint size, time; internal static LastInput Create() { return new LastInput { size = 8 }; } }
-        [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInput info);
         [StructLayout(LayoutKind.Sequential)] private struct ThreadInfo
         {
             internal int size, flags;

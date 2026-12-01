@@ -72,6 +72,7 @@ namespace JTWorks.CodeStrip
                         }
                         if (!Until(() => State(window, browser.Id, prefix) == kind + ":ready", 2000)) throw new Exception("Could not prepare " + kind);
                         int writes = 0;
+                        IFillTarget candidate = null;
                         string sample = kind == "number-alpha" ? "0Q-314" : "031402";
                         using (var pointer = new BannerPointer())
                         using (var strip = new CopyStrip(sample, Screen.FromHandle(window), 0, BannerPalette.SystemHighlight,
@@ -82,18 +83,22 @@ namespace JTWorks.CodeStrip
                                     SendKeys.SendWait("{F7}");
                                     if (!Until(() => State(window, browser.Id, prefix) == "switch:switched", 300)) throw new Exception("DOM focus did not switch.");
                                 } }, () => {
-                                if (BannerPointer.GetForegroundWindow() != window) return System.Threading.Tasks.Task.FromResult<IFillTarget>(null);
-                                return FocusedInput.Capture(); }))
+                                if (BannerPointer.GetForegroundWindow() != window) return null;
+                                return candidate = FocusedInput.Bookmark(); }))
                         {
-                            strip.Present(false); pointer.Click(strip, window);
+                            strip.Present(false);
+                            if (kind != "button" && !kind.StartsWith("readonly", StringComparison.Ordinal)
+                                && !Until(() => candidate != null && candidate.IsReady, 950))
+                                throw new Exception("The browser field was not identified: " + kind);
+                            pointer.Click(strip, window);
                             if (!Until(() => writes != 0, 3000)) throw new Exception("No copy on click for " + kind);
                             bool positive = kind != "button" && kind != "switch" && kind != "number-alpha" && !kind.StartsWith("readonly", StringComparison.Ordinal);
                             var hint = strip.Controls[0].AccessibilityObject.GetChild(1);
-                            string feedback = Strings.Get(positive ? Caption.InputSent : Caption.PasteManually);
-                            bool acknowledged = Until(() => hint.Name == feedback, 700);
+                            bool acknowledged = hint.Name == Strings.Get(Caption.Copied);
                             string expected = kind + (positive ? ":pass" : kind == "switch" ? ":switched" : ":ready");
                             if (positive) Until(() => State(window, browser.Id, prefix) == kind + ":pass", 1800);
-                            else Until(() => State(window, browser.Id, prefix) != expected, 350);
+                            else if (!Until(() => State(window, browser.Id, prefix) != expected || strip.IsDisposed, 1800))
+                                throw new Exception("Copy feedback did not dismiss on its own: " + kind);
                             var state = State(window, browser.Id, prefix);
                             bool ok = writes == 1 && acknowledged && state == expected &&
                                 BannerPointer.GetForegroundWindow() == window && GetClipboardSequenceNumber() == clipboard;

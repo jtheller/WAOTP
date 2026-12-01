@@ -17,6 +17,14 @@ namespace JTWorks.CodeStrip
     // test sender. Never print notification contents or change the user's clipboard.
     internal static class DesktopSmoke
     {
+        private sealed class SlowField : IFillTarget
+        {
+            internal readonly TaskCompletionSource<bool> Reply = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            internal bool Ready = true, Started, Cancelled;
+            public bool IsReady { get { return Ready; } }
+            public Task<bool> Insert(string value) { Started = true; return Reply.Task; }
+            public void Dispose() { Cancelled = true; }
+        }
         [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point screenPoint);
@@ -112,10 +120,11 @@ namespace JTWorks.CodeStrip
                     int writes = 0;
                     bool payloadOk = false;
                     BannerPalette? simulated = null;
+                    SlowField slow = null;
                     var strips = new StripStack(() => simulated ?? accent.Read(), data => {
                         writes++;
                         payloadOk = data.GetText() == code && data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing");
-                    });
+                    }, () => slow = new SlowField());
                     using (var monitor = new ListenerLifetime(dispatcher, (value, copyOnly) => {
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
@@ -164,10 +173,15 @@ namespace JTWorks.CodeStrip
                             var parts = surface.AccessibilityObject;
                             var first = parts.GetChild(0);
                             var hint = parts.GetChild(1);
-                            if (!strip.TopMost || strip.ShowInTaskbar || work.Right - strip.Right >= strip.Width / 4 ||
-                                strip.Top - work.Top >= strip.Height || first.Bounds.Bottom > hint.Bounds.Top || surface.HintFont.Size >= surface.CodeFont.Size ||
-                                first.Name != code || hint.Name != "点击复制或自动填入" || parts.GetChild(2).Name != "关闭" ||
-                                GetForegroundWindow() == strip.Handle || writes != 0) throw new InvalidOperationException("Unexpected strip layout or focus.");
+                            if (!strip.TopMost || strip.ShowInTaskbar) throw new InvalidOperationException("Incorrect strip window style.");
+                            if (work.Right - strip.Right >= strip.Width / 4 || strip.Top - work.Top >= strip.Height)
+                                throw new InvalidOperationException("Unexpected strip position: " + strip.Bounds + ", work area " + work);
+                            if (first.Bounds.Bottom > hint.Bounds.Top || surface.HintFont.Size >= surface.CodeFont.Size)
+                                throw new InvalidOperationException("The code and copy hint overlap or have incorrect font sizes.");
+                            if (first.Name != code || hint.Name != "点击复制或自动填入" || parts.GetChild(2).Name != "关闭")
+                                throw new InvalidOperationException("Unexpected code, hint or dismiss text on the synthetic strip.");
+                            if (GetForegroundWindow() == strip.Handle || writes != 0)
+                                throw new InvalidOperationException("The untouched strip took focus or copied.");
                             await Depart(strip, delegate {
                                 Click(strip, parts.GetChild(2));
                                 if (!strip.IsDisposed) Click(strip, hint); // A second click during departure must not copy.
@@ -186,11 +200,29 @@ namespace JTWorks.CodeStrip
                             await Depart(strip, delegate {
                                 uint clipboard = GetClipboardSequenceNumber();
                                 Click(strip, hint);
-                                if (writes != 1 || !payloadOk || hint.Name != "Copied" ||
+                                if (writes != 1 || !payloadOk || hint.Name != "Copied" || slow.Started ||
                                     GetForegroundWindow() == strip.Handle || GetClipboardSequenceNumber() != clipboard)
                                     throw new InvalidOperationException("Unexpected copy result or focus.");
                             }, 800, 2500);
+                            if (!slow.Started || !slow.Cancelled) throw new InvalidOperationException("The banner waited for the stalled field.");
+                            slow.Reply.SetException(new InvalidOperationException("Simulated late provider failure"));
+                            await Task.Yield();
 
+                            // An instant click still copies when the field hasn't
+                            // been identified. Becoming ready afterwards can't send.
+                            var late = new SlowField { Ready = false }; int quickCopies = 0;
+                            using (var quick = new CopyStrip(code, Screen.PrimaryScreen, 0, BannerPalette.SystemHighlight,
+                                data => quickCopies++, () => late))
+                            {
+                                quick.Present(false);
+                                var quickHint = Content(quick).AccessibilityObject.GetChild(1);
+                                quickHint.DoDefaultAction();
+                                if (quickCopies != 1 || quickHint.Name != "Copied" || !late.Cancelled)
+                                    throw new InvalidOperationException("An unready field blocked the copy.");
+                                late.Ready = true;
+                                await Task.Yield();
+                                if (late.Started) throw new InvalidOperationException("A late field received input.");
+                            }
                             strips.Show(code);
                             strip = Application.OpenForms.OfType<CopyStrip>().Single();
                             await Arrive(strip);

@@ -28,8 +28,9 @@ namespace JTWorks.CodeStrip
 
         private static int Fixture(string title)
         {
-            var window = new Window { Title = title, Width = 295, Height = 160, ShowInTaskbar = false,
-                WindowStyle = WindowStyle.ToolWindow, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+            var window = new Window { Title = title, Width = 295, Height = 160, ShowInTaskbar = false, Topmost = true,
+                WindowStyle = WindowStyle.ToolWindow, WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = SystemParameters.WorkArea.Left + 25, Top = SystemParameters.WorkArea.Top + 40 };
             var panel = new Wpf.StackPanel();
             var native = new Forms.TextBox();
             var edit = new Wpf.TextBox();
@@ -85,7 +86,8 @@ namespace JTWorks.CodeStrip
             if (GetWindowThreadProcessId(window, out owner) == 0 || owner != pid || GetForegroundWindow() != window)
                 throw new InvalidOperationException("The dedicated fixture must have foreground focus: " + name);
             Message(window, SelectField, which);
-            int writes = 0; uint clipboard = GetClipboardSequenceNumber();
+            int writes = 0, bookmarks = 0; uint clipboard = GetClipboardSequenceNumber();
+            IFillTarget candidate = null;
             string sample = which == 6 ? Digits : Sample;
             using (var pointer = new BannerPointer())
             using (var strip = new CopyStrip(sample, Forms.Screen.PrimaryScreen, 0, BannerPalette.SystemHighlight, data => {
@@ -96,16 +98,19 @@ namespace JTWorks.CodeStrip
                 if (switchField) Message(window, FocusSibling);
                 if (failCopy) throw new ExternalException("Simulated clipboard contention");
             }, () => {
-                if (copyOnly) throw new InvalidOperationException("A domain-bound strip probed an input field.");
-                if (GetForegroundWindow() != window) throw new InvalidOperationException("Lost the test window before capture.");
-                return FocusedInput.Capture();
+                ++bookmarks;
+                return candidate = GetForegroundWindow() == window ? FocusedInput.Bookmark() : null;
             }, copyOnly))
             {
                 strip.Present(false);
+                if ((expected != 0 || switchField) && !Until(() => candidate != null && candidate.IsReady, 950))
+                    throw new Exception("The fixture field was not identified: " + name);
                 var copy = strip.Controls[0].AccessibilityObject.GetChild(1);
                 if (physical) pointer.Click(strip, window);
                 else { copy.DoDefaultAction(); if (!failCopy) copy.DoDefaultAction(); }
                 if (!Until(() => writes > 0, 2000)) throw new Exception("Copy did not complete: " + name);
+                if (copy.Name != Strings.Get(failCopy ? Caption.ClipboardBusy : Caption.Copied) || (copyOnly ? bookmarks != 0 : bookmarks == 0))
+                    throw new Exception("Unexpected copy feedback or focus bookmark: " + name);
                 if (expected == 0) Until(() => Message(window, ReadResult) != 0, 350);
                 else Until(() => Message(window, ReadResult) == expected, 1200);
                 int result = Message(window, ReadResult);
