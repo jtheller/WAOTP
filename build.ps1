@@ -15,14 +15,17 @@ $assets = Join-Path $app 'Assets'
 $scratch = Join-Path ([IO.Path]::GetTempPath()) ('WAOTP-build-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($scratch)
 try {
-    $icon = Join-Path $scratch 'app.ico'
+    $icon = Join-Path $assets 'WAOTP.ico'
     $render = Join-Path $scratch 'MakeAssets.exe'
-    & $compiler /nologo /warnaserror+ /codepage:65001 /r:System.Drawing.dll /r:System.Windows.Forms.dll "/out:$render" (Join-Path $PSScriptRoot 'tools\MakeAssets.cs') (Join-Path $PSScriptRoot 'src\TrayGlyph.cs')
+    $wpf = Join-Path $fw 'WPF'
+    & $compiler /nologo /warnaserror+ /codepage:65001 /r:System.Xml.Linq.dll /r:System.Xaml.dll "/r:$wpf\WindowsBase.dll" "/r:$wpf\PresentationCore.dll" "/out:$render" (Join-Path $PSScriptRoot 'tools\MakeAssets.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Icon tool build failed.' }
-    & $render $assets $icon
+    & $render (Join-Path $PSScriptRoot 'artwork') $assets $scratch
     if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
     $options = @('/nologo','/platform:anycpu','/optimize+','/codepage:65001','/warnaserror+')
     $options += '/resource:' + (Join-Path $PSScriptRoot 'ota\public-key.xml') + ',WAOTP.Update.PublicKey'
+    $options += '/resource:' + (Join-Path $scratch 'tray-black.ico') + ',WAOTP.Tray.Black'
+    $options += '/resource:' + (Join-Path $scratch 'tray-white.ico') + ',WAOTP.Tray.White'
     foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms','System.Net.Http','Accessibility') {
         $options += '/r:' + (Join-Path $fw ($name + '.dll'))
     }
@@ -66,7 +69,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'app.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

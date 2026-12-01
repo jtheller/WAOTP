@@ -18,6 +18,8 @@ Var OtaMode
 Var OtaTemp
 Var OtaOutput
 Var OtaClosed
+!define MUI_ICON "${BUNDLE}\Assets\WAOTP.ico"
+!define MUI_UNICON "${BUNDLE}\Assets\WAOTP.ico"
 !define MUI_LANGDLL_REGISTRY_ROOT HKCU
 !define MUI_LANGDLL_REGISTRY_KEY "${ARP}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
@@ -247,6 +249,8 @@ Section "WAOTP"
   ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall-WAOTP.exe"
   CreateShortcut "$SMPROGRAMS\WAOTP.lnk" "$INSTDIR\WAOTP.exe"
+  ; Refresh only our shortcut and executable when an upgrade changes their icon.
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 5, w "$SMPROGRAMS\WAOTP.lnk", p 0)'
   WriteRegStr HKCU "${ARP}" "DisplayName" "WAOTP"
   WriteRegStr HKCU "${ARP}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${ARP}" "Publisher" "JT Works"
@@ -267,6 +271,7 @@ Section "WAOTP"
     DetailPrint "$(StartupSkipped)"
   ${EndIf}
   finished:
+  System::Call 'shell32::SHChangeNotify(i 0x2000, i 5, w "$INSTDIR\WAOTP.exe", p 0)'
 SectionEnd
 
 Section "Uninstall"

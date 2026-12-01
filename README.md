@@ -9,7 +9,7 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就�
 ## 安装与首次使用
 
 1. 在 [最新 Release](https://github.com/jtHeller/WAOTP/releases/latest) 下载名称以 **Setup.exe** 结尾的安装包。安装器可选简体中文或 English，只为当前用户安装，无需管理员权限。也可以下载 **portable.zip**，完整解压后运行 **WAOTP.exe**。
-2. 在任务栏通知区域找到对勾气泡（可能在 **∧** 里）。右键选择 **试用小条** 可以先看效果，不需要授权。
+2. 在任务栏通知区域找到带「7」的半撕票根（可能在 **∧** 里）。右键选择 **试用小条** 可以先看效果，不需要授权。
 3. 选择 **开启监听**。若 Windows 询问，允许读取通知；此后只处理新到达的通知。程序会记住监听开关。想停用时，在同一菜单选择 **暂停监听** 或 **退出**。
 
 界面默认跟随 Windows 显示语言；在右键菜单 **语言 / Language** 可随时切换简体中文和英语。更改后连已经显示的小条也会切换。安装版可从开始菜单打开，在 Windows 的「应用和功能」或「已安装的应用」中卸载。
@@ -34,7 +34,7 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角，点一下就�
 
 横幅背景跟随 Windows **设置 → 个性化 → 颜色** 中的强调色，验证码、「点击复制」和 **×** 自动选用对比度更高的黑色或白色。更换强调色时，屏幕上的小条也会立即换色。开启 Windows 高对比度或对比度主题时，改用该主题的选中项背景和文字色。
 
-托盘图标没有背景。浅色任务栏使用黑色线条，深色任务栏使用白色线条；Windows 和应用分别设置颜色时，以 Windows 模式为准。
+托盘里的「半撕」票根没有底色，浅色任务栏用黑色，深色任务栏用白色。它有单独的小尺寸画稿，让撕口和「7」在 16 像素下仍能看清。如果 Windows 和应用分别设置颜色，以 Windows 模式为准。应用、开始菜单和安装包也使用同一张票。
 
 ![同一托盘图标在浅色和深色任务栏上的效果](tray-preview.png)
 
@@ -75,5 +75,5 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 
 - 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送一条本地静音测试通知，验证系统强调色、已显示横幅的换色、切换语言、复制反馈、手动关闭和实际的 15 秒超时。不会更改 Windows 配色或剪贴板。
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.6.0-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.6.1-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

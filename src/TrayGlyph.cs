@@ -28,57 +28,54 @@ namespace JTWorks.CodeStrip
             catch (IOException) { return false; }
         }
 
-        // One outline on a 16-unit grid: a message bubble with a verification tick.
-        // Render at the shell's small-icon size so the stroke scales with display DPI.
-        internal static void Draw(Graphics g, Rectangle target, Color ink)
-        {
-            var state = g.Save();
-            try
-            {
-                using (var path = new GraphicsPath())
-                using (var pen = new Pen(ink, 1.75f))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.PixelOffsetMode = PixelOffsetMode.Half;
-                    g.TranslateTransform(target.X, target.Y);
-                    g.ScaleTransform(target.Width / 16f, target.Height / 16f);
-                    pen.LineJoin = LineJoin.Round;
-                    pen.StartCap = pen.EndCap = LineCap.Round;
-                    path.AddArc(1.75f, 1.75f, 5f, 5f, 180f, 90f);
-                    path.AddArc(9.25f, 1.75f, 5f, 5f, 270f, 90f);
-                    path.AddArc(9.25f, 6.75f, 5f, 5f, 0f, 90f);
-                    path.AddLine(7.6f, 11.75f, 4.25f, 14.25f);
-                    path.AddLine(4.25f, 14.25f, 4.25f, 11.75f);
-                    path.AddArc(1.75f, 6.75f, 5f, 5f, 90f, 90f);
-                    path.CloseFigure();
-                    g.DrawPath(pen, path);
-                    g.DrawLines(pen, new[] { new PointF(5.2f, 6.7f), new PointF(7.1f, 8.6f), new PointF(10.8f, 4.9f) });
-                }
-            }
-            finally { g.Restore(state); }
-        }
-
         internal static Icon Create(Size size, bool black)
         {
-            using (var bitmap = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppArgb))
+            string name = black ? "WAOTP.Tray.Black" : "WAOTP.Tray.White";
+            using (var stream = typeof(TrayGlyph).Assembly.GetManifestResourceStream(name))
+            using (var reader = new BinaryReader(stream))
             {
-                using (var g = Graphics.FromImage(bitmap))
+                // Use a native frame at standard DPIs, and sample the next
+                // larger one for a custom scale.
+                stream.Position = 4;
+                int count = reader.ReadUInt16();
+                for (int i = 0; i < count; i++)
                 {
-                    g.Clear(Color.Transparent);
-                    Draw(g, new Rectangle(Point.Empty, size), black ? Color.Black : Color.White);
+                    int side = reader.ReadByte();
+                    stream.Position += 7;
+                    int length = reader.ReadInt32(), offset = reader.ReadInt32();
+                    if (side < Math.Max(size.Width, size.Height) && i + 1 < count) continue;
+                    stream.Position = offset;
+                    byte[] png = reader.ReadBytes(length);
+                    if (side != size.Width || side != size.Height) png = ResizeFrame(png, size);
+                    // Pass straight-alpha PNG to the shell; GetHicon would darken
+                    // the antialiased edges of the white mark on a dark taskbar.
+                    IntPtr handle = CreateIconFromResourceEx(png, png.Length, true, 0x30000, size.Width, size.Height, 0);
+                    if (handle == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
+                    try { using (Icon borrowed = Icon.FromHandle(handle)) return (Icon)borrowed.Clone(); }
+                    finally { DestroyIcon(handle); } // FromHandle borrows; the clone owns its copy.
                 }
-                // Load a PNG icon frame: GetHicon premultiplies its edge pixels,
-                // which the shell would blend a second time on the white variant.
-                IntPtr handle;
-                using (var png = new MemoryStream())
+                throw new InvalidDataException("No tray icon frames in " + name);
+            }
+        }
+
+        // Asking CreateIconFromResourceEx to resize a white glyph can darken
+        // its edges. Resize before handing Windows a frame at the exact size.
+        private static byte[] ResizeFrame(byte[] png, Size size)
+        {
+            using (var input = new MemoryStream(png))
+            using (var source = new Bitmap(input))
+            using (var target = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppArgb))
+            using (var output = new MemoryStream())
+            {
+                using (var g = Graphics.FromImage(target))
                 {
-                    bitmap.Save(png, ImageFormat.Png);
-                    handle = CreateIconFromResourceEx(png.GetBuffer(), (int)png.Length, true, 0x30000,
-                        size.Width, size.Height, 0);
+                    g.CompositingMode = CompositingMode.SourceCopy;
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = PixelOffsetMode.Half;
+                    g.DrawImage(source, new Rectangle(Point.Empty, size), 0, 0, source.Width, source.Height, GraphicsUnit.Pixel);
                 }
-                if (handle == IntPtr.Zero) throw new Win32Exception(Marshal.GetLastWin32Error());
-                try { using (Icon borrowed = Icon.FromHandle(handle)) return (Icon)borrowed.Clone(); }
-                finally { DestroyIcon(handle); } // FromHandle borrows; the clone owns its copy.
+                target.Save(output, ImageFormat.Png);
+                return output.ToArray();
             }
         }
 

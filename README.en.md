@@ -9,7 +9,7 @@ WAOTP puts verification codes from Windows notifications in a small strip at the
 ## Install and get started
 
 1. Download the file ending in **Setup.exe** from the [latest release](https://github.com/jtHeller/WAOTP/releases/latest). Choose English or Simplified Chinese in Setup. It installs for your account without administrator privileges. For a portable copy, extract **portable.zip** and run **WAOTP.exe**.
-2. Find the check-mark bubble in the notification area (it may be under the **∧** arrow). Right-click it and choose **Try a sample strip** to preview it without granting notification access.
+2. Find the half-torn ticket with a “7” in the notification area (it may be under the **∧** arrow). Right-click it and choose **Try a sample strip** to preview it without granting notification access.
 3. Select **Enable listener** and allow notification access if Windows asks. Only new notifications are processed. WAOTP remembers your choice. Use **Pause listener** or **Exit** from the same menu to stop.
 
 The interface follows your Windows display language by default. Choose **语言 / Language** in the tray menu to switch between English and Simplified Chinese. The change applies to visible strips immediately. The installed app has a Start menu shortcut and can be removed from **Installed apps** or **Apps & features**.
@@ -34,7 +34,7 @@ Click the code, “Click to copy,” or the empty area to copy; the strip briefl
 
 The banner uses the accent colour from Windows **Settings → Personalization → Colors**. The code, copy hint and **×** use whichever has more contrast: black or white. Changing the accent also recolours banners already on screen. In a Windows contrast theme, the banner uses the theme’s selected-item background and text colours.
 
-The transparent tray icon uses black strokes on light taskbars and white strokes on dark ones. If Windows and apps use different color modes, it follows the Windows setting.
+The half-torn ticket has no background. It is black on light taskbars and white on dark ones. A separate drawing keeps the tear and the “7” legible at 16 pixels. If Windows and apps use different color modes, the tray follows Windows. The app, Start menu and installer use the same ticket.
 
 ![The same tray icon on light and dark taskbars](tray-preview.png)
 
@@ -75,5 +75,5 @@ Ordinary builds do not require a private key. Official OTA releases use a dedica
 
 - On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks the Windows accent, live recolouring, language switching, copying, manual dismissal and the full 15-second timeout. It leaves the desktop colour settings and real clipboard alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.6.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.6.1-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" fill="currentColor" role="img">
+  <title>WAOTP · 半撕 / Half-torn ticket · tray</title>
+  <path d="M1.6 3H8V11.5H1.6Q1 11.5 1 10.9V8.75C1.85 8.75 2.45 8.1 2.45 7.25S1.85 5.75 1 5.75V3.6Q1 3 1.6 3Z"/>
+  <path transform="rotate(23 8 11.5)" fill-rule="evenodd" d="M7 3H12.1Q12.8 3 12.8 3.7V5.8C12.05 5.8 11.5 6.4 11.5 7.25S12.05 8.7 12.8 8.7V10.8Q12.8 11.5 12.1 11.5H7ZM7.8 4.8H11.1V5.8L9.7 9.6H8.35L9.85 5.95H7.8Z"/>
+</svg>

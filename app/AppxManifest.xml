@@ -4,7 +4,7 @@
          xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
          xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
          IgnorableNamespaces="uap uap3 rescap">
-  <Identity Name="JTWorks.CodeStrip" Publisher="CN=JT Works" Version="1.6.0.0" ProcessorArchitecture="neutral" />
+  <Identity Name="JTWorks.CodeStrip" Publisher="CN=JT Works" Version="1.6.1.0" ProcessorArchitecture="neutral" />
   <Properties>
     <DisplayName>WAOTP</DisplayName>
     <PublisherDisplayName>JT Works</PublisherDisplayName>
@@ -14,7 +14,7 @@
   <Resources><Resource Language="en-US" /><Resource Language="zh-CN" /></Resources>
   <Applications>
     <Application Id="CodeStrip" Executable="WAOTP.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="WAOTP" Description="WAOTP" BackgroundColor="#1B58A5"
+      <uap:VisualElements DisplayName="WAOTP" Description="WAOTP" BackgroundColor="transparent"
                           Square44x44Logo="Assets\Small.png" Square150x150Logo="Assets\Tile.png" />
     </Application>
   </Applications>
