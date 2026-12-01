@@ -9,7 +9,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("1.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.9.0.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -118,9 +118,9 @@ namespace JTWorks.CodeStrip
             language.DropDownItems.Add(item);
         }
 
-        private void ShowCode(string code)
+        private void ShowCode(string code, bool copyOnly = false)
         {
-            if (!disposed && !updates.HandedOff) strips.Show(code);
+            if (!disposed && !updates.HandedOff) strips.Show(code, copyOnly);
         }
 
         private void RefreshStartup()

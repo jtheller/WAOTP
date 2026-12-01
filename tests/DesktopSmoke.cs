@@ -116,10 +116,10 @@ namespace JTWorks.CodeStrip
                         writes++;
                         payloadOk = data.GetText() == code && data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing");
                     });
-                    using (var monitor = new ListenerLifetime(dispatcher, value => {
+                    using (var monitor = new ListenerLifetime(dispatcher, (value, copyOnly) => {
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
-                        strips.Show(value);
+                        strips.Show(value, copyOnly);
                         seen.TrySetResult(Application.OpenForms.OfType<CopyStrip>().Single());
                     }, ex => { if (ex != null) seen.TrySetException(ex); }))
                     {
@@ -166,7 +166,7 @@ namespace JTWorks.CodeStrip
                             var hint = parts.GetChild(1);
                             if (!strip.TopMost || strip.ShowInTaskbar || work.Right - strip.Right >= strip.Width / 4 ||
                                 strip.Top - work.Top >= strip.Height || first.Bounds.Bottom > hint.Bounds.Top || surface.HintFont.Size >= surface.CodeFont.Size ||
-                                first.Name != code || hint.Name != "点击复制，有输入框时填入" || parts.GetChild(2).Name != "关闭" ||
+                                first.Name != code || hint.Name != "点击复制或自动填入" || parts.GetChild(2).Name != "关闭" ||
                                 GetForegroundWindow() == strip.Handle || writes != 0) throw new InvalidOperationException("Unexpected strip layout or focus.");
                             await Depart(strip, delegate {
                                 Click(strip, parts.GetChild(2));
@@ -181,7 +181,7 @@ namespace JTWorks.CodeStrip
                             hint = parts.GetChild(1);
                             Strings.Use(Language.English);
                             strips.RefreshLanguage();
-                            if (hint.Name != "Click to copy · fill if possible" || parts.GetChild(2).Name != "Dismiss")
+                            if (hint.Name != "Click to copy or autofill" || parts.GetChild(2).Name != "Dismiss")
                                 throw new InvalidOperationException("Language switch did not reach the visible strip.");
                             await Depart(strip, delegate {
                                 uint clipboard = GetClipboardSequenceNumber();

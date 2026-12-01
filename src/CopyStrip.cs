@@ -19,6 +19,7 @@ namespace JTWorks.CodeStrip
             internal int Index;
             internal CopyStrip Current;
             internal string NextCode;
+            internal bool NextCopyOnly;
         }
 
         // In arrival order. A slot stays occupied until its outgoing strip has closed.
@@ -33,7 +34,7 @@ namespace JTWorks.CodeStrip
         internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null)
         { this.readPalette = readPalette; this.writeClipboard = writeClipboard; this.captureTarget = captureTarget; }
 
-        internal void Show(string code)
+        internal void Show(string code, bool copyOnly = false)
         {
             Screen screen = Screen.FromPoint(Cursor.Position);
             var here = slots.Where(s => s.Screen.DeviceName == screen.DeviceName).ToList();
@@ -41,6 +42,7 @@ namespace JTWorks.CodeStrip
             {
                 var outgoing = here.FirstOrDefault(s => s.Current.IsLeaving && s.NextCode == null) ?? here[0];
                 outgoing.NextCode = code;
+                outgoing.NextCopyOnly = copyOnly;
                 slots.Remove(outgoing);
                 slots.Add(outgoing);
                 outgoing.Current.Dismiss();
@@ -48,18 +50,18 @@ namespace JTWorks.CodeStrip
             }
             var slot = new Slot { Screen = screen, Index = Enumerable.Range(0, 3).First(i => here.All(s => s.Index != i)) };
             slots.Add(slot);
-            Present(slot, code);
+            Present(slot, code, copyOnly);
         }
 
-        private void Present(Slot slot, string code)
+        private void Present(Slot slot, string code, bool copyOnly)
         {
-            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, captureTarget);
+            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, captureTarget, copyOnly);
             slot.Current = strip;
             strip.FormClosed += delegate {
                 string next = slot.NextCode;
                 slot.NextCode = null;
                 if (next == null) slots.Remove(slot);
-                else Present(slot, next);
+                else Present(slot, next, slot.NextCopyOnly);
             };
             strip.Present();
         }
@@ -105,11 +107,12 @@ namespace JTWorks.CodeStrip
         private IFillTarget target;
         private bool copied, copying;
 
-        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null)
+        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null, bool copyOnly = false)
         {
             this.code = code;
             this.writeClipboard = writeClipboard;
-            this.captureTarget = captureTarget;
+            this.captureTarget = copyOnly ? null : captureTarget;
+            if (copyOnly) hintCaption = Caption.CopyOnly;
             AutoScaleMode = AutoScaleMode.None;
             DoubleBuffered = true;
             FormBorderStyle = FormBorderStyle.None;

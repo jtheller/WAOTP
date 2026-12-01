@@ -1,0 +1,16 @@
+# No product rules depend on these IDs. These are actual missed positives, still counted in the report.
+# Without an OTP label, user creation or an added phone number plus an unexplained number is not sufficient.
+public-zitadel/bg.InitCode	lines
+public-zitadel/bg.InitCode	flat
+public-zitadel/bg.VerifyPhone	lines
+public-zitadel/id.InitCode	lines
+public-zitadel/id.InitCode	flat
+public-zitadel/id.VerifyPhone	lines
+stress-zitadel/bg.InitCode.with-details	lines
+stress-zitadel/bg.InitCode.with-details	flat
+stress-zitadel/bg.VerifyPhone.with-details	lines
+stress-zitadel/bg.VerifyPhone.with-details	flat
+stress-zitadel/id.InitCode.with-details	lines
+stress-zitadel/id.InitCode.with-details	flat
+stress-zitadel/id.VerifyPhone.with-details	lines
+stress-zitadel/id.VerifyPhone.with-details	flat

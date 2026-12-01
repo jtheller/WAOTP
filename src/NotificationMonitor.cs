@@ -39,7 +39,7 @@ namespace JTWorks.CodeStrip
     internal sealed class NotificationMonitor : INotificationSession
     {
         private readonly Control ui;
-        private readonly Action<string> onCode;
+        private readonly Action<string, bool> onCode;
         private readonly Action<Exception> onFault;
         private readonly Timer poll = new Timer();
         private UserNotificationListener listener;
@@ -48,7 +48,7 @@ namespace JTWorks.CodeStrip
         private volatile bool stopped;
         private int posted;
 
-        internal NotificationMonitor(Control ui, Action<string> onCode, Action<Exception> onFault)
+        internal NotificationMonitor(Control ui, Action<string, bool> onCode, Action<Exception> onFault)
         {
             this.ui = ui;
             this.onCode = onCode;
@@ -128,7 +128,7 @@ namespace JTWorks.CodeStrip
             CheckAccess(); // Revocation can return an empty snapshot without an exception.
             foreach (var item in cursor.Advance(items, n => n.Id, n => n.CreationTime).OrderBy(n => n.CreationTime))
             {
-                string code;
+                string code; bool copyOnly;
                 try
                 {
                     var notification = item.Notification;
@@ -137,7 +137,7 @@ namespace JTWorks.CodeStrip
                     var binding = visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                     var lines = binding != null ? binding.GetTextElements().Select(t => t.Text)
                         : visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text);
-                    code = CodeReader.Extract(lines);
+                    code = CodeReader.Extract(lines, out copyOnly);
                 }
                 catch (Exception ex)
                 {
@@ -145,7 +145,7 @@ namespace JTWorks.CodeStrip
                     if (ex is ArgumentException || ex is COMException || ex.HResult == unchecked((int)0x80070490)) continue;
                     throw;
                 }
-                if (code != null) onCode(code);
+                if (code != null) onCode(code, copyOnly);
             }
         }
 

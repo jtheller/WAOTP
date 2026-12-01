@@ -175,6 +175,19 @@ namespace JTWorks.CodeStrip
             Code(null, "", null);
             ContextExamples();
             PaymentExamples();
+            Code("A4vJ9dTrS2x", "Your email code:", "A4vJ9dTrS2x");
+            Code("018276", "Your verification code is 018276", "E4rTv36BQy8");
+            bool copyOnly;
+            Check(CodeReader.Extract(new[] { "Meadow", "@login.example.test #071934" }, out copyOnly) == "071934" && copyOnly,
+                "domain footer requires manual paste even if the foreground field is editable");
+            Check(CodeReader.Extract(new[] { "OTP: 071934 @login.example.test #071934" }, out copyOnly) == "071934" && copyOnly,
+                "a flattened footer keeps its restriction");
+            Check(CodeReader.Extract(new[] { "OTP: 071934" }, out copyOnly) == "071934" && !copyOnly,
+                "ordinary notifications remain eligible for click to fill");
+            Check(CodeReader.Extract(new[] { "SMS", "@login.example.test #017-358 @pay.example.test\n\n" }, out copyOnly) == "017358" && copyOnly,
+                "grouped domain-bound digits survive display padding");
+            Check(CodeReader.Extract(new[] { "OTP: 071934", "@login.example.test #broken… $future" }, out copyOnly) == "071934" && copyOnly,
+                "an unsupported machine token cannot authorize filling the human-readable code");
 
             var start = DateTimeOffset.UtcNow;
             var cursor = new ToastCursor(start);

@@ -11,24 +11,27 @@ namespace JTWorks.CodeStrip
         private const string PaymentLabel =
             @"(?<![a-z0-9])(?:(?:purchase|payment|transaction|card)[\s-]+)?authori[sz]ation[\s-]+(?:password|passcode)(?![a-z0-9])|(?:交易|支付|消[费費])(?:授[权權]|[验驗][证證])(?:密[码碼]|代[码碼]|[码碼])";
         private const string HintPattern =
-            @"[验驗][证證](?:[码碼]|代[码碼])|校[验驗](?:代)?[码碼]|[认認][证證][码碼]|(?:[动動][态態]|登[录錄入]|安全|确[认認]|核[实實])(?:口令|[码碼])|(?:一次性|[临臨][时時])(?:口令|密[码碼]|代[码碼])|口令|" +
-            PaymentLabel + @"|(?<![a-z0-9])(?:(?:verification|security|confirmation|authentication|log[ -]?in|sign[ -]?in|access|e-?mail|recovery|one[ -]time|3[ -]?d[ -]?secure|2fa|mfa)[\s-]+(?:code|pin|password|passcode)|passcode|otp|pin|code)(?![a-z0-9])";
+            @"[验驗][证證](?:[码碼]|代[码碼])|校[验驗](?:代)?[码碼]|[认認][证證][码碼]|授[权權][码碼]|[注註][册冊][码碼]|[动動][态態]密[码碼]|(?:[动動][态態]|登[录錄入]|安全|确[认認]|核[实實])(?:口令|[码碼])|(?:一次性|[临臨][时時])(?:口令|密[码碼]|代[码碼])|口令|" +
+            PaymentLabel + "|" + MessageContext.LocalLabel + @"|(?<![a-z0-9])(?:(?:verification|security|confirmation|authentication|log[ -]?in|sign[ -]?in|access|e-?mail|recovery|one[ -]time|3[ -]?d[ -]?secure|2fa|mfa)[\s-]+(?:code|pin|password|passcode)|passcode|otp|pin|code)(?![a-z0-9])";
         private static readonly Regex Hint = new Regex(HintPattern, IgnoreCase);
         // A receipt's descriptive fields are not code candidates, regardless of
         // whether the mail client keeps the table, stacks its cells, or flattens it.
         private const string DetailLabel =
             @"\b(?:merchant(?:[ \t]+(?:name|id|description))?|retailer|vendor|purchase(?:[ \t]+(?:at|amount|description))?|amount|(?:grand[ \t]+)?total|price|currency|" +
             @"(?:transaction|order|invoice|reference|tracking|ticket|customer|account|card)(?:[ \t]+(?:id|number|no\.?|reference|ending(?:[ \t]+in)?|amount|date|time))?|" +
-            @"billing[ \t]+address|postal[ \t]+code|zip[ \t]+code|promo[ \t]+code|discount[ \t]+code|CVV|CVC)\b|" +
+            @"billing[ \t]+address|postal[ \t]+code|zip[ \t]+code|promo[ \t]+code|discount[ \t]+code|approval[ \t]+code|(?:authori[sz]ation|confirmation)[ \t]+number|booking[ \t]+reference|CVV|CVC)\b|" +
+            MessageContext.DetailLabel + @"|(?:[软軟]件|[产產]品)授[权權][码碼]|" +
             @"(?:商[户戶家](?:名[称稱]|名|[编編][号號])?|收款方|交易(?:金[额額]|商[户戶]|[对對]方|[编編][号號]|[时時][间間])|金[额額]|[幣币][种種]|[订訂][单單](?:[编編][号號]|[号號])?|卡[号號]|尾[号號])";
         private static readonly Regex Field = new Regex(
             @"(?:^[ \t]*(?<credential>" + PaymentLabel + @")[ \t]*(?<separator>(?=\n|$))|(?<detail>" + DetailLabel + @")[ \t]*[:=#]|^[ \t]*(?<detail>" + DetailLabel + @")[ \t]*(?=\n|$)|" +
+            @"(?<credential>" + MessageContext.LocalLabel + @")[ \t]*(?:\b(?:est|es|é|ist|lautet|är|to|adalah)\b|は|는)[ \t]*[:=]?|" +
             @"(?<credential>" + HintPattern + @")[ \t]*(?:(?<separator>[:=])|(?:\bis\b|是|[为為])[ \t]*[:=]?))",
             IgnoreCase | RegexOptions.Multiline);
         private static readonly Regex FieldBreak = new Regex(@"[\n;；|｜。!?！？]|\.(?=\s|$)|[,，](?![0-9])|(?<![a-z])(?:enter|type|paste)\b|[请請][输輸]入", IgnoreCase);
         private const string Currency = @"(?:USD|CAD|JPY|EUR|GBP|AUD|NZD|CNY|RMB|HKD|SGD|TWD|KRW|INR|CHF)";
         private static readonly Regex MoneyBefore = new Regex(@"(?:\p{Sc}|\b" + Currency + @")[ \t]*$", IgnoreCase);
         private static readonly Regex MoneyAfter = new Regex(@"^[ \t]*(?:\p{Sc}|" + Currency + @"\b|日元|美元|港元|人民[币幣])", IgnoreCase);
+        private static readonly Regex CurrencyToken = new Regex(@"^(?:" + Currency + @"[0-9]+|[0-9]+" + Currency + @")$", IgnoreCase);
         // Subject and preview need not be adjacent. Require actual authentication
         // intent, not merely a provider name or the unqualified English word "code".
         private static readonly Regex AuthIntent = new Regex(
@@ -56,7 +59,7 @@ namespace JTWorks.CodeStrip
             @"(?<![a-zA-Z0-9_\-])(?:G-[0-9]{6}|[0-9](?: [0-9]){3,7}|[0-9]{2,4}(?:[ \-][0-9]{2,4}){1,2}|[a-zA-Z0-9]{2,8}(?:-[a-zA-Z0-9]{2,8}){1,2}|[a-zA-Z0-9]{4,16})(?![a-zA-Z0-9_\-])");
         private static readonly Regex AfterHint = new Regex(@"^[\s():：=#“‘""'「『【\[-]*(?:(?:(?:for\s+[a-z0-9.-]{1,20}\s+)?is|below|follows|为|為|是)[\s:：=#“‘""'「『【\[(-]*)?$", IgnoreCase);
         private static readonly Regex BeforeHint = new Regex(
-            @"^[\s.,，:：”’""'」』】\])）-]*(?:(?:is\s+(?:your|the)(?:\s+[a-z0-9.-]{1,16})?|是(?:您|你)?的?|为(?:您|你)?的?|為(?:您|你)?的?)\s*)?$", IgnoreCase);
+            @"^[\s.,，:：”’""'」』】\])）-]*(?:(?:is\s+(?:your|the)(?:\s+[a-z0-9.-]{1,16})?|[是为為](?:您|你)?(?:本次(?:交易|登录|登錄)?)?的?)\s*)?$", IgnoreCase);
         private static readonly Regex TextCode = new Regex(
             @"\A\s*(?:[:=]|为|為|是|is\b)?\s*(?:[“‘""'「『【](?<value>[\p{IsCJKUnifiedIdeographs}a-zA-Z0-9 ]{2,16})[”’""'」』】]|(?<value>[\p{IsCJKUnifiedIdeographs}]{2,8})(?=[\s,，。.!！;；]|$))", IgnoreCase);
         private static readonly Regex OrdinaryWord = new Regex(
@@ -120,7 +123,11 @@ namespace JTWorks.CodeStrip
         }
 
         internal static string Extract(IEnumerable<string> elements)
+        { bool copyOnly; return Extract(elements, out copyOnly); }
+
+        internal static string Extract(IEnumerable<string> elements, out bool copyOnly)
         {
+            copyOnly = false;
             var joined = new StringBuilder();
             foreach (string element in elements)
             {
@@ -133,14 +140,18 @@ namespace JTWorks.CodeStrip
                 joined.Append(element, 0, take);
                 if (take != element.Length) { joined.Append('…'); break; }
             }
-            string text;
-            try { text = joined.ToString().Normalize(NormalizationForm.FormKC); }
+            string text = joined.ToString().Replace("\r\n", "\n").Replace('\r', '\n')
+                .Replace(@"\r\n\r\n", "\n\n").Replace(@"\n\n", "\n\n");
+            bool needsRepeat, repeated = false;
+            string domainCode = MessageContext.ReadDomainTail(ref text, out copyOnly, out needsRepeat);
+            try { text = MessageContext.DecimalDigits(text.Normalize(NormalizationForm.FormKC)); }
             catch (ArgumentException) { return null; } // A truncated surrogate is not usable text.
-            text = FormattedLength.Replace(Url.Replace(Invisible.Replace(text, "").Replace("\r\n", "\n").Replace('\r', '\n'), "…"), "…");
+            text = FormattedLength.Replace(Url.Replace(MessageContext.MaskNoise(Invisible.Replace(text, "")), "…"), "…");
             var fields = new Fields();
             text = fields.Scan(text);
             var hints = new List<Match>();
-            bool auth = AuthIntent.IsMatch(text) || AuthHeading.IsMatch(text);
+            bool localIntent = MessageContext.Authentication(text);
+            bool auth = localIntent || AuthIntent.IsMatch(text) || AuthHeading.IsMatch(text);
             foreach (Match hint in Hint.Matches(text))
             {
                 bool generic = hint.Value.Equals("code", StringComparison.OrdinalIgnoreCase);
@@ -150,6 +161,8 @@ namespace JTWorks.CodeStrip
             }
 
             var direct = new Choice();
+            foreach (Match paren in MessageContext.Parenthesized(text))
+                if (auth || !NonAuthMessage.IsMatch(text)) fields.Values.Add(paren.Groups["v"].Index);
             var phrases = new HashSet<int>();
             var choice = new Choice();
             // Keep a complete short phrase, but don't mistake a sender tag at the
@@ -174,7 +187,9 @@ namespace JTWorks.CodeStrip
                 if (fields.Values.Contains(position)) { direct.Offer(value, 1); phrases.Add(position); }
             }
 
-            bool noise = fields.HasDetails || NonAuthMessage.IsMatch(text);
+            bool visibleNoise = NonAuthMessage.IsMatch(text);
+            bool noise = fields.HasDetails || visibleNoise;
+            bool noun = MessageContext.HasCodeNoun(text);
             bool supporting = text.Length <= 240 && SupportingText.IsMatch(text) && !noise;
             int firstHint = 0;
             foreach (Match token in Token.Matches(text))
@@ -187,6 +202,12 @@ namespace JTWorks.CodeStrip
                 if (compact.Length < 4 || compact.Length > (digits ? 10 : 16)) continue;
                 if (letters && OrdinaryWord.IsMatch(raw)) continue;
                 int end = token.Index + token.Length;
+                if (!fields.Values.Contains(token.Index) && CurrencyToken.IsMatch(raw)) continue;
+                // Don't take the first word of an unquoted prose phrase or an
+                // ASCII fragment of a word with accented letters.
+                if (letters && !IsUpper(raw) && !LooksOpaque(compact) &&
+                    (Regex.IsMatch(text.Substring(end, Math.Min(24, text.Length - end)), @"^[ \t]+[a-zA-Z]") ||
+                     (token.Index > 0 && text[token.Index-1] > 127 && text[token.Index-1] < 0x300 && Char.IsLetter(text[token.Index-1])))) continue;
                 string left = Left(text, token.Index, 72);
                 if (OtherField.IsMatch(left)) continue;
                 if (digits)
@@ -201,24 +222,29 @@ namespace JTWorks.CodeStrip
                 bool heading = lineStart == 0 && lineEnd < text.Length;
                 bool upper = letters && IsUpper(raw);
                 bool opaque = letters && LooksOpaque(compact);
+                bool titleWord = letters && Char.IsUpper(raw[0]) && raw.Substring(1) == raw.Substring(1).ToLowerInvariant();
                 bool prompted = ValuePrompt.IsMatch(left);
                 bool mixedShape = !digits && !letters && LooksMixed(compact);
                 string value = digits ? compact : raw;
                 if (raw.StartsWith("G-", StringComparison.Ordinal)) value = raw.Substring(2);
+                if (value == domainCode) repeated = true;
                 bool assignedField = fields.Values.Contains(token.Index) && !phrases.Contains(token.Index);
+                bool nearHint = false;
                 int score = assignedField ? 130 : 0;
                 // Matches are ordered: each token only examines labels near it.
                 while (firstHint < hints.Count && hints[firstHint].Index + hints[firstHint].Length < token.Index - 30) firstHint++;
                 for (int i = firstHint; i < hints.Count && hints[i].Index <= end + 48; i++)
                 {
                     Match hint = hints[i];
+                    if (hint.Index < end && hint.Index + hint.Length > token.Index - 30 || hint.Index >= end && hint.Index <= end + 40) nearHint = true;
                     int distance = token.Index - (hint.Index + hint.Length);
                     if (distance >= 0 && distance <= 30)
                     {
                         string gap = text.Substring(hint.Index + hint.Length, distance);
                         bool sameLine = gap.IndexOf('\n') < 0;
                         bool assigned = gap.Trim().Length != 0 && (sameLine || alone);
-                        if (AfterHint.IsMatch(gap) && (sameLine || alone) && (!letters || upper || opaque || assigned))
+                        bool suffix = (gap == "'" || gap == "’") && (end == text.Length || "'’".IndexOf(text[end]) < 0);
+                        if (!suffix && AfterHint.IsMatch(gap) && (sameLine || alone) && (!letters || upper || opaque || assigned))
                             score = Math.Max(score, (sameLine ? 130 : 108) - distance / 4);
                     }
                     distance = hint.Index - end;
@@ -254,16 +280,20 @@ namespace JTWorks.CodeStrip
                     }
                 }
                 bool dateLike = digits && LooksLikeDate(compact);
+                if (!dateLike && (digits || mixedShape) && MessageContext.PromptSlot(text, token.Index))
+                    score = Math.Max(score, 109);
+                if (!dateLike && (digits || mixedShape) && (auth || noun && !visibleNoise) && MessageContext.DisplaySlot(text, token.Index, end))
+                    score = Math.Max(score, 100);
                 if (score == 0 && auth && !dateLike)
                 {
                     // The label may be in a different toast element. A short
                     // ordinary word or a sender in the first row isn't evidence.
-                    bool credible = digits || mixedShape || opaque || (upper && (prompted || (alone && !heading)));
+                    bool credible = digits || mixedShape || (opaque && !titleWord) || (upper && (prompted || (alone && !heading)));
                     if (credible && (compact.Length <= 8 || !digits || alone || prompted))
                     {
                         if (prompted) score = 99;
                         else if (alone) score = heading ? 84 : 93;
-                        else if (!fields.HasDetails && (opaque || mixedShape || (digits && compact.Length >= 5))) score = 78;
+                        else if ((!fields.HasDetails || localIntent || nearHint && !visibleNoise) && ((opaque && upper) || mixedShape || (digits && (compact.Length >= 5 || localIntent)))) score = 78;
                     }
                 }
                 if (score == 0 && !noise && !dateLike)
@@ -293,6 +323,8 @@ namespace JTWorks.CodeStrip
             }
             // Conflicting assigned values stay ambiguous even if a weaker hint
             // happens to be closer to one of them.
+            if (domainCode != null && (!needsRepeat || repeated)) return (direct.HasOffer && direct.Value != domainCode) ||
+                (choice.Labelled && choice.Value != domainCode) ? null : domainCode;
             return direct.HasOffer || fields.RequiresValue ? direct.Value : choice.Value;
         }
 
@@ -300,6 +332,7 @@ namespace JTWorks.CodeStrip
         {
             private int highest;
             internal bool HasOffer { get { return highest != 0; } }
+            internal bool Labelled { get { return highest >= 110; } }
             internal string Value { get; private set; }
             internal void Offer(string value, int score)
             {

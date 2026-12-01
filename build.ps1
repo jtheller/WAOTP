@@ -48,6 +48,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
+        & (Join-Path $PSScriptRoot 'tests\Test-Corpus.ps1')
         $runner = Join-Path $scratch 'OtaChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.OtaChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\OtaChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'OTA test build failed.' }

@@ -1,0 +1,183 @@
+# family	id	channel	shapes	body (\n separates notification text elements)
+protocol	webotp-only	sms	lines:digits,mixed,letters	@login.example.test #{otp}
+protocol	webotp-embedded	sms	lines:digits,mixed	Purchase with Meadow.\n@pay.example.test #{otp} @shop.example.test
+protocol	webotp-repeated	sms	digits,mixed	Enter {otp} to confirm your sign-in.\n@login.example.test #{otp}
+protocol	webotp-reference	sms	lines:digits,letters	Reference: {ref}\nMerchant: {merchant}\n@accounts.example.test #{otp}
+protocol	webotp-contradiction	sms	lines:none	Your verification code: 073941\n@secure.example.test #364285
+protocol	webotp-not-code	sms	none	@account.example.test #26
+protocol	webotp-displaced	sms	none	See @account.example.test #{ref} for your ticket.
+protocol	retriever-prefix	sms	digits,mixed	<#> Meadow login code: {otp}\n{apphash}
+protocol	retriever-bare-hash	sms	none	<#> Check your phone for the verification code.\n{apphash}
+protocol	retriever-without-prefix	sms	digits,mixed	Meadow verification code: {otp}\n{apphash}
+protocol	retriever-missing	sms	lines:none	Your verification code will arrive separately.\nE4rTv36BQy8
+protocol	google-marker	sms	six	G-{otp} is your verification code.
+protocol	apphash-plus	sms	lines:none	<#> Use the link to verify your account: {url}\nFA+4pQX8aBz
+provider-docs	twilio-default	sms	digits	Your Meadow verification code is: {otp}
+provider-docs	twilio-before	sms	digits	{otp} is your Meadow verification code. Do not share it.
+provider-docs	twilio-expiry	sms	digits,mixed	Verify your phone. Your code is {otp}. It expires in 12 minutes.
+provider-docs	cognito-verification	email	digits	Confirm your new account\nYour verification code is {otp}.
+provider-docs	cognito-mfa	sms	digits	Sign in to continue.\nYour authentication code is {otp}.
+provider-docs	cognito-invite-negative	email	none	Invitation to Meadow\nUse this temporary password to create your account: Rain-Lake-2029.
+provider-docs	supabase-token	email	digits,letters	Finish signing in\nHere is your one-time password: {otp}
+provider-docs	supabase-token-subject	email	digits	{otp} is your verification code\nReauthenticate to continue on the original page.
+provider-docs	supabase-magic-link	email	none	Sign in to Meadow\nFollow this link to sign in: {url}\nIf this wasn't you, ignore this message.
+provider-docs	aliyun-register	sms	digits,wide	【山岚】注册码：{otp}，十分钟内完成注册。请勿告知他人。
+provider-docs	aliyun-dynamic	sms	digits,wide	【星河】本次登录的动态密码为 {otp}，有效期为五分钟。
+provider-docs	tencent-template	sms	digits,wide	【山岚】您本次绑定手机的验证码为{otp}，请于 8 分钟内填写。
+provider-docs	tencent-change	sms	digits	【云舟】您正在重置登录密码，校验码 {otp}，非本人操作请忽略。
+provider-docs	tencent-zh-hant	sms	digits	【雲舟】驗證碼：{otp}，請在十分鐘內輸入。
+provider-docs	apple-bound	sms	lines:digits	Your code for Meadow is {otp}.\n@meadow.example #{otp}
+mail	purchase-flat	email	digits,letters,mixed	One-time password for your {amount} JPY purchase\nHello Robin, the payment details are below.\nPurchase: {merchant}\nAmount: {amount} JPY\nPurchase authorization password: {otp}\nThis password will be valid for ten minutes. Keep it safe.\nReference: {ref}
+mail	purchase-stacked	email	digits,mixed	Verify your identity\nMerchant\n{merchant}\nAmount\n{amount} JPY\nTransaction authorisation passcode\n{otp}\nReference number: {ref}
+mail	purchase-codefirst	email	digits,letters	Card payment confirmation\nPayment authorization password: {otp}\nMerchant: {merchant}\nOrder: {ref}
+mail	purchase-preamble	email	digits,mixed	A purchase needs your approval\nCard ending in 4519. Amount: {amount} EUR\nPlease enter {otp} to verify your identity.\nReference: {ref}
+mail	registrar-alpha	email	letters,mixed	Meadow registrar | Email Code\nA sign-in needs your approval.\nType the following: {otp}\nThis password expires in 10 minutes.
+mail	subject-standalone	email	digits,letters	Your verification code: {otp}\nHello Robin, enter it on the original page.\nSupport: reader@example.test
+mail	case-and-zero	email	mixed,digits	Return to your sign-in window\nYour one-time passcode is {otp}.\nIf you did not request this, ignore this email.
+mail	confirm-device	email	digits,letters	Confirm your device\nEnter {otp} on the new device.\nTicket: {ref}
+mail	recovery	email	digits,mixed	Account recovery\nRequested at 14:32 UTC from 192.0.2.42.\nYour recovery code is: {otp}\nThis message was sent automatically.
+mail	two-step	email	digits,letters,blocks	Two-step verification\nYour security code: {otp}\nIf you didn't try to sign in, ignore this email.
+mail	code-quoted	email	phrase,han	Confirm your account\nYour verification code is “{otp}”.\nNever share it.
+mail	grouped-code	email	grouped	Confirm your sign-in\nYour one-time code is {otp}.\nThe spaces shown are for readability.
+mail	multiple-views	email	digits,mixed	Verification code: {otp}\nAccount verification\nEnter the verification code: {otp}\nReference ID: {ref}
+mail	reset-hint	email	digits,mixed	Reset your password\nUse the following code to reset your password:\n{otp}\nThis request will expire in 10 minutes.
+mail	reverse-position	email	digits,mixed	{otp} is your authentication code.\nUse it to finish signing in. Order number: {ref}
+mail	service-between	email	digits,letters	Account verification\nYour verification code for Meadow is {otp}.\nOnly enter this on the page that requested it.
+mail	code-inside-list	email	digits	Account access\nTicket ID: {ref}\nUsername: river\nVerification code: {otp}\nCase: 492781
+mail	label-next-paragraph	email	digits,letters,mixed	Your sign-in code:\n\n{otp}\n\nThis code will expire in 12 minutes.
+mail	china-payment	email	digits,wide	支付确认\n商户名称：{merchant}\n交易金额：{amount} 元\n交易授权密码：{otp}\n订单号：{ref}
+mail	china-passphrase	email	han	请核实登录请求\n本次口令：「{otp}」。\n客服不会向您索取口令。
+mail	email-link-and-token	email	digits,letters	Confirm your email address\nOpen {url} or enter this verification code: {otp}\nOrder: {ref}
+mail	mail-sender-id	email	digits,letters	VQXMTZPJ | Email Code\nWe received a new request.\nPlease enter {otp} to continue.
+mail	payment-three-ds	email	digits	Meadow checkout\nAmount: {amount} USD\n3-D Secure code: {otp}\nDo not give your code to anyone.
+mail	grouped-blocks	email	blocks	New device confirmation\nSecurity code: {otp}\nDevice location: Example City.
+mail	email-reply-number	email	digits	Reset your sign-in\nVerification code: {otp}\nPlease do not reply to this email. Reference: {ref}
+mail	foreign-country-login	email	digits	Device verification\nNew device on 2031-10-19 at 14:35 UTC.\nYour confirmation code is {otp}.\nIP: 198.51.100.22
+mail	expired-followup	email	digits	Sign-in verification\nYour previous code has expired.\nYour new verification code is: {otp}.
+mail	code-before-plain	email	digits,letters	{otp} is your login code.\nCall 800-555-0142 if you did not request a code.
+mail	short-word	email	phrase	Verify your account\nYour code is “{otp}”.\nYour request expires in 15 minutes.
+sms	short-auth	sms	digits	Meadow: Use {otp} to verify your phone number. Don't share it.
+sms	for-this-login	sms	digits,mixed	For this sign-in, enter {otp} to verify your identity.
+sms	duration-first	sms	digits,mixed	Valid for 12 minutes. Your verification code: {otp}
+sms	repeat-otp	sms	digits,letters	OTP: {otp}. Repeat: OTP: {otp}
+sms	wide-punctuation	sms	digits,wide	【云舟】验证码：{otp}。有效期 8 分钟。
+sms	bank-sms-before	sms	digits	{otp} 是您本次交易的验证码。订单号：{ref}。
+sms	bank-sms-after	sms	digits	订单号：{ref}，您的验证码为{otp}，验证后完成交易。
+sms	mail-forward	sms	digits,letters	New message\nEmail Code: {otp}\nTicket: {ref}
+sms	short-number-leading	sms	digits	{otp} is your passcode. This code expires soon.
+sms	alpha-explicit	sms	letters	New sign-in. OTP: {otp}
+sms	reset-pin	sms	digits	Password reset PIN: {otp}. Never disclose it.
+sms	identity-code	sms	digits,mixed	Verify your identity. Please type {otp} on your other device.
+sms	embedded-unicode	sms	wide	您的验证码是{otp}，仅用于本次验证。
+sms	thai-phone	sms	digits	รหัสยืนยันของคุณคือ {otp} ใช้ได้ภายใน 5 นาที
+sms	forward-split	sms	digits	Message from Meadow\nYour PIN is:\n{otp}
+sms	authenticator-code	sms	digits,mixed	Authentication code: {otp}; reference: {ref}
+sms	payment-renamed	sms	digits	Merchant: {merchant}; Payment authorisation passcode: {otp}; Order: {ref}
+sms	use-quote	sms	digits	Your verification code is “{otp}”.
+locale	fr	email	digits,mixed	Connexion à votre compte\nVotre code de vérification est : {otp}. Ne le communiquez à personne.
+locale	fr-link	email	none	Vérifiez votre adresse e-mail\nCliquez sur le lien de confirmation : {url}
+locale	es	sms	digits	Tu código de verificación es {otp}. No lo compartas.
+locale	es-before	sms	digits	{otp} es tu código de acceso. Caduca en 5 minutos.
+locale	pt	email	digits	Confirme sua identidade\nSeu código de verificação é {otp}. Expira em 5 minutos.
+locale	de	sms	digits	Ihr Bestätigungscode lautet {otp}. Bitte nicht weitergeben.
+locale	de-label	email	digits,mixed	Neue Anmeldung\nSicherheitscode: {otp}\nReferenz: 58
+locale	it	sms	digits	Il tuo codice di verifica è {otp}. Non condividerlo.
+locale	nl	sms	digits	Je verificatiecode is {otp}. Deel deze met niemand.
+locale	sv	sms	digits	Din verifieringskod är {otp}. Dela den inte.
+locale	pl	sms	digits	Twój kod weryfikacyjny to {otp}. Nie udostępniaj go.
+locale	tr	sms	digits	Doğrulama kodunuz: {otp}. Kimseyle paylaşmayın.
+locale	cs	sms	digits	Váš ověřovací kód je {otp}.
+locale	ru	sms	digits	Ваш код подтверждения: {otp}. Никому его не сообщайте.
+locale	uk	sms	digits	Ваш код підтвердження: {otp}. Нікому його не повідомляйте.
+locale	el	sms	digits	Ο κωδικός επαλήθευσής σας είναι {otp}.
+locale	ro	sms	digits	Codul de verificare este {otp}. Nu îl distribuiți.
+locale	hu	sms	digits	Az ellenőrző kód: {otp}. Ne ossza meg.
+locale	fi	sms	digits	Vahvistuskoodisi on {otp}. Älä jaa sitä muille.
+locale	ja	email	digits,wide	ログインの確認\n認証コード：{otp}\n有効期限は 5 分です。
+locale	ja-reverse	sms	digits	{otp} はログインの確認コードです。第三者に教えないでください。
+locale	ko	sms	digits	인증번호는 {otp}입니다. 다른 사람에게 알려 주지 마세요.
+locale	id	sms	digits	Kode verifikasi Anda adalah {otp}. Jangan bagikan kepada siapa pun.
+locale	vi	sms	digits	Mã xác minh của bạn là {otp}. Không chia sẻ mã này.
+locale	ar	sms	digits,arab	رمز التحقق الخاص بك هو {otp}. لا تشاركه مع أحد.
+locale	fa	sms	digits,pers	کد تأیید شما: {otp}. این کد را در اختیار دیگران قرار ندهید.
+locale	hi	sms	digits,deva	आपका सत्यापन कोड {otp} है। इसे किसी के साथ साझा न करें।
+locale	he	sms	digits	קוד האימות שלך הוא {otp}. אין לשתף אותו.
+locale	zh-hant	email	digits,wide	付款通知\n商戶名稱：{merchant}\n交易授權密碼：{otp}\n金額：{amount}
+locale	bn	sms	digits	আপনার যাচাইকরণ কোড {otp}। এটি অন্য কাউকে জানাবেন না।
+noise	receipt	email	none	Purchase receipt\nMerchant: {merchant}\nAmount: {amount} JPY\nReference: {ref}
+noise	empty-payment	email	none	One-time password for your purchase\nMerchant: {merchant}\nAmount: {amount} USD\nPurchase authorization password:
+noise	truncated-payment	email	none	One-time password for your purchase\nOrder: {ref}\nPurchase authorization password: 8301…
+noise	invisible-email-token	email	none	Verify your email address\nUse the link below:\n{url}\nThis link expires in 10 minutes.
+noise	new-device-no-code	email	none	New sign-in detected\nDevice: Windows\nIP: 192.0.2.61\nIf this wasn't you, visit {url}.
+noise	welcome-invite	email	none	You're invited to Meadow\nAccept your invitation: {url}
+noise	registration-rejected	email	none	Confirm your email\nWe couldn't find an account for this email address. Sign up first.
+noise	help-link	email	none	Your login code\nRequest a new code at {url}\nDo not reply to this email.
+noise	order-ref	email	none	Order confirmation\nOrder: {ref}\nTotal: {amount} USD
+noise	parcel	sms	none	【云舟】快递单号：{ref}，请留意派送通知。
+noise	coupon	sms	none	Discount code: {ref}. Use it at checkout for a discount.
+noise	postal	email	none	Shipping details\nPostal code: {ref}\nCarrier reference: 811875
+noise	card-ending	sms	none	Account alert\nCard ending in 4519. Amount: {amount} CAD.
+noise	tracking	sms	none	Ticket update\nTracking number: {ref}\nView {url}
+noise	order-with-auth-topic	email	none	Two-factor authentication support\nYour order number: {ref}. Request received.
+noise	phone-only	sms	none	Account verification\nCall +1 (202) 555-0142 to get assistance.
+noise	masked-destination	email	none	Your verification code was sent to the phone ending in 4927.
+noise	old-code	sms	none	Your old verification code 348719 has expired. Request a new one.
+noise	no-new-code	sms	none	Verification code expired\nPrevious code: 490725. A replacement will arrive separately.
+noise	two-codes	sms	none	OTP: 048316; verification code: 984317
+noise	two-assignments	email	none	Transaction authorisation password: 073451\nPayment authorisation password: 853127
+noise	time-and-address	email	none	Security notification\nThe sign-in occurred at 14:32 UTC from 192.0.2.42.\nContact support if this wasn't you.
+noise	code-review	email	none	Code review requested\nTicket: {ref}\nThe change is ready to review.
+noise	invoice-code	sms	none	Receipt available\nInvoice number: {ref}. Download {url}
+noise	update-error	toast	none	Application update\nError code: {ref}
+noise	newsletter	email	none	Newsletter\nGet 20% off with coupon code: {ref}.
+noise	url-code-only	sms	none	Login code: {url}
+noise	currency-no-space	email	none	Your one-time password for a JPY723100 purchase
+noise	truncated-alpha	email	none	Verify your email\nYour verification code: VQXM…\nMerchant: {merchant}
+noise	same-notification-conflict	email	none	Verification code: 985104\nOTP: 483176\nReference: {ref}
+noise	link-and-footer	email	none	Confirm your sign-in\nOpen {url}. If necessary contact support.\nCase number: {ref}
+noise	pair-auth-removed	sms	none	Authorization request\nMerchant: {merchant}. Amount: {amount} USD. Order: {ref}.
+noise	no-text	toast	none	Meadow notifications\nOpen the app to see your message.
+noise	year	sms	none	Your statement for 2031 is ready.
+noise	session-no-otp	email	none	Security alert: new session\nSigned in on 2031-05-30 at 13:45 UTC.\nDevice: Desktop.
+noise	billing-zip	sms	none	Verify your address\nZIP code: 48307
+noise	auth-ip	email	none	Verify your identity\nLast IP address: 198.51.100.42\nOpen the link to continue: {url}
+noise	qr-only	sms	none	Scan the QR code to verify your account. Ticket: {ref}.
+challenge	webotp-reverse-conflict	sms	lines:none	036572 is your verification code.\n@checkout.example.test #572841
+challenge	webotp-inline-ticket	sms	none	Ticket: 802741. Customer: Meadow @account.example.test #913580
+challenge	retriever-real-eleven	sms	lines:six	Your registration is ready.\nEmail code: {otp}\n{apphash}
+challenge	en-explicit-eleven	email	none	Security notice\nSign in at {url}; help is available at 202-555-0145.
+challenge	auth-redacted-footer	email	none	Two-factor verification\nYour verification code: ••••••\nUwierzytelnij
+challenge	tr-suffix	sms	none	Giriş bildirimi. OTP'nizdir. Lütfen yeni bir kod isteyin.
+challenge	negative-post-fr	email	none	Confirmez votre adresse\nCode postal :\n{ref}\nSuivez ce lien : {url}
+challenge	negative-post-es	sms	none	Dirección de entrega\nCódigo postal:\n{ref}
+challenge	negative-order-de	email	none	Bestelldetails\nBestellnummer:\n{ref}\nGesamtbetrag: {amount} EUR
+challenge	negative-ticket-it	email	none	Aggiornamento ordine\nNumero ordine:\n{ref}
+challenge	negative-bank-ko	sms	none	주문 내역\n주문번호:\n{ref}\n결제 금액: {amount} KRW
+challenge	negative-order-ja	email	none	ご注文の確認\n注文番号：\n{ref}\n金額：{amount} JPY
+challenge	negative-promofr	sms	none	Le code promo : {ref} vous offre une réduction.
+challenge	negative-promo-es	sms	none	Código de descuento: {ref}. Canjéalo en la tienda.
+challenge	negative-discount-de	sms	none	Gutscheincode: {ref}. Nur im Online-Shop.
+challenge	negative-ticket-ru	email	none	Ваш заказ принят\nНомер заказа:\n{ref}
+challenge	negative-ref-tr	sms	none	Sipariş numarası:\n{ref}
+challenge	negative-post-nl	email	none	Uw bezorgadres\nPostcode:\n{ref}
+challenge	negative-zipcode-zh	sms	none	寄送地址\n邮政编码：\n{ref}
+challenge	negative-flight	email	none	Flight details\nBooking reference:\n{ref}
+challenge	negative-card	email	none	Payment complete\nAuthorization number:\n{ref}
+challenge	negative-approval	sms	none	Card receipt\nApproval code: {ref}.
+challenge	approval-and-real	sms	digits	Approval code: {ref}. Your verification code is {otp}.
+challenge	fr-order-plus	email	digits	Vérification de votre compte\nNuméro de commande : {ref}.\nVotre code de vérification : {otp}.
+challenge	es-order-plus	email	digits	Número de pedido: {ref}.\nTu código de verificación es {otp}.
+challenge	de-order-plus	email	digits	Bestellnummer: {ref}.\nIhr Bestätigungscode lautet {otp}.
+challenge	ja-order-plus	email	digits	注文番号：{ref}。\n本人確認の認証コードは{otp}です。
+challenge	ko-order-plus	sms	digits	주문번호: {ref}.\n인증번호: {otp}
+challenge	de-missing-code-plus	email	none	Bestätigungscode\nBestellnummer: {ref}.\nIhr Bestätigungscode lautet: ••••••.
+challenge	es-no-code-plus	email	none	Verifica tu cuenta\nNúmero de pedido: {ref}. Usa el enlace: {url}
+challenge	model-release	toast	none	Release notes\nVersion 3.4.1024 is available. Read the changelog at {url}.
+challenge	subscribed	email	none	You're subscribed\nConfirmation number:\n{ref}
+challenge	negative-extension	sms	none	Account support\nPlease call +44 (020) 7946 0381.
+challenge	amount-vs-code	email	digits	Amount: {amount} EUR. Verification code: {otp}. Don't share it.
+challenge	german-link	email	none	E-Mail-Adresse bestätigen\nÖffne den Link: {url}. Bestellnummer: {ref}.
+challenge	no-implicit-phone	sms	none	A new phone number has been added. 348162
+challenge	no-implicit-user	email	none	Welcome to Meadow\nYour user was created. 348162) Contact us for help.
+challenge	mandarin-authorization	email	digits,mixed	确认登录活动\n如是本人操作，请使用此授权码：{otp}\n五分钟内有效。订单号：{ref}
+challenge	software-license	email	none	软件购买凭证\n软件授权码：{ref}\n请保留此收据。

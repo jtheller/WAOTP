@@ -23,7 +23,7 @@ namespace JTWorks.CodeStrip
         private bool asked, disposed;
         internal bool Starting { get; private set; }
 
-        internal ListenerLifetime(Control ui, Action<string> onCode, Action<Exception> report)
+        internal ListenerLifetime(Control ui, Action<string, bool> onCode, Action<Exception> report)
             : this(new Timer { Interval = 15000 }, () => UserNotificationListener.Current.GetAccessStatus(),
                 NotificationMonitor.RequestAccessAsync, fault => new NotificationMonitor(ui, onCode, fault), report) { }
 

@@ -77,7 +77,7 @@ namespace JTWorks.CodeStrip
             return check();
         }
 
-        private static void RunCase(IntPtr window, uint pid, int which, int expected, string name, bool switchField = false, bool failCopy = false)
+        private static void RunCase(IntPtr window, uint pid, int which, int expected, string name, bool switchField = false, bool failCopy = false, bool copyOnly = false)
         {
             uint owner;
             if (GetWindowThreadProcessId(window, out owner) == 0 || owner != pid || GetForegroundWindow() != window)
@@ -91,9 +91,10 @@ namespace JTWorks.CodeStrip
                 if (switchField) Message(window, FocusSibling);
                 if (failCopy) throw new ExternalException("Simulated clipboard contention");
             }, () => {
+                if (copyOnly) throw new InvalidOperationException("A domain-bound strip probed an input field.");
                 if (GetForegroundWindow() != window) throw new InvalidOperationException("Lost the test window before capture.");
                 return FocusedInput.Capture();
-            }))
+            }, copyOnly))
             {
                 strip.Present(false);
                 var copy = strip.Controls[0].AccessibilityObject.GetChild(1);
@@ -133,6 +134,7 @@ namespace JTWorks.CodeStrip
                     RunCase(window, pid, 5, 0, "Focused button");
                     RunCase(window, pid, 2, 0, "Another field in the same window", true);
                     RunCase(window, pid, 1, 0, "Clipboard busy", false, true);
+                    RunCase(window, pid, 1, 0, "Domain-bound strip only copies", false, false, true);
                     return 0;
                 }
                 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
