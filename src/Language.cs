@@ -51,7 +51,7 @@ namespace JTWorks.CodeStrip
                 case Caption.Unsupported: return chinese ? "监听需要 Windows 10 1607 或更高版本" : "Windows 10 version 1607 or later is required.";
                 case Caption.PermissionHelp: return chinese ? "请在系统设置中允许通知访问，监听会自动开始" : "Allow notification access in Settings. Listening will start automatically.";
                 case Caption.ReadError: return chinese ? "读取失败（0x{0:X8}），将自动重试" : "Read failed (0x{0:X8}). WAOTP will retry automatically.";
-                case Caption.Copy: return chinese ? "点击复制" : "Click to copy";
+                case Caption.Copy: return chinese ? "点击复制，有输入框时填入" : "Click to copy · fill if possible";
                 case Caption.Copied: return chinese ? "已复制" : "Copied";
                 case Caption.ClipboardBusy: return chinese ? "剪贴板正忙，点击重试" : "Clipboard busy. Click to retry.";
                 case Caption.Dismiss: return chinese ? "关闭" : "Dismiss";

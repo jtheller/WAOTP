@@ -23,6 +23,9 @@ try {
     & $render (Join-Path $PSScriptRoot 'artwork') $assets $scratch
     if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed.' }
     $options = @('/nologo','/platform:anycpu','/optimize+','/codepage:65001','/warnaserror+')
+    foreach ($name in 'WindowsBase','UIAutomationClient','UIAutomationTypes') {
+        $options += '/r:' + (Join-Path $wpf ($name + '.dll'))
+    }
     $options += '/resource:' + (Join-Path $PSScriptRoot 'ota\public-key.xml') + ',WAOTP.Update.PublicKey'
     $options += '/resource:' + (Join-Path $scratch 'tray-black.ico') + ',WAOTP.Tray.Black'
     $options += '/resource:' + (Join-Path $scratch 'tray-white.ico') + ',WAOTP.Tray.White'
@@ -58,6 +61,12 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Desktop test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Desktop notification check failed.' }
+        $runner = Join-Path $scratch 'FocusedInputSmoke.exe'
+        $ui = @('/r:System.Xaml.dll', "/r:$wpf\PresentationCore.dll", "/r:$wpf\PresentationFramework.dll", "/r:$wpf\WindowsFormsIntegration.dll")
+        & $compiler @options @ui /target:exe /main:JTWorks.CodeStrip.FocusedInputSmoke "/win32manifest:$manifest" "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\FocusedInputSmoke.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Focused field test build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'Focused field checks failed.' }
     }
     if ($MotionProbe) {
         $runner = Join-Path $scratch 'MotionProbe.exe'
@@ -69,7 +78,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

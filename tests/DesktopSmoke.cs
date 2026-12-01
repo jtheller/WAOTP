@@ -99,7 +99,7 @@ namespace JTWorks.CodeStrip
                 return 2;
             }
             string id = "JTWorks.CodeStrip.Test." + Guid.NewGuid().ToString("N");
-            string code = new String(Guid.NewGuid().ToByteArray().Take(10).Select(b => (char)('A' + b % 26)).ToArray());
+            string code = "0" + new String(Guid.NewGuid().ToByteArray().Take(5).Select(b => (char)('0' + b % 10)).ToArray());
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
             using (var accent = new WindowsAccent(null))
@@ -129,8 +129,8 @@ namespace JTWorks.CodeStrip
                                 sender.SetValue("DisplayName", "WAOTP local test");
                             await monitor.StartAsync();
                             var xml = new XmlDocument();
-                            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>WAOTP test | Email Code</text>" +
-                                "<text>Reference ID: 765432. Return to the original page.</text><text>" + code +
+                            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>WAOTP test | One-time password for a purchase</text>" +
+                                "<text>Purchase: vexiqjazz. Amount: 8,400 JPY.</text><text>Purchase authorization password: " + code +
                                 "</text></binding></visual><audio silent='true'/></toast>");
                             var toast = new ToastNotification(xml) { Tag = "test", Group = "codestrip", SuppressPopup = true,
                                 ExpirationTime = DateTimeOffset.Now.AddSeconds(30) };
@@ -166,7 +166,7 @@ namespace JTWorks.CodeStrip
                             var hint = parts.GetChild(1);
                             if (!strip.TopMost || strip.ShowInTaskbar || work.Right - strip.Right >= strip.Width / 4 ||
                                 strip.Top - work.Top >= strip.Height || first.Bounds.Bottom > hint.Bounds.Top || surface.HintFont.Size >= surface.CodeFont.Size ||
-                                first.Name != code || hint.Name != "点击复制" || parts.GetChild(2).Name != "关闭" ||
+                                first.Name != code || hint.Name != "点击复制，有输入框时填入" || parts.GetChild(2).Name != "关闭" ||
                                 GetForegroundWindow() == strip.Handle || writes != 0) throw new InvalidOperationException("Unexpected strip layout or focus.");
                             await Depart(strip, delegate {
                                 Click(strip, parts.GetChild(2));
@@ -181,7 +181,7 @@ namespace JTWorks.CodeStrip
                             hint = parts.GetChild(1);
                             Strings.Use(Language.English);
                             strips.RefreshLanguage();
-                            if (hint.Name != "Click to copy" || parts.GetChild(2).Name != "Dismiss")
+                            if (hint.Name != "Click to copy · fill if possible" || parts.GetChild(2).Name != "Dismiss")
                                 throw new InvalidOperationException("Language switch did not reach the visible strip.");
                             await Depart(strip, delegate {
                                 uint clipboard = GetClipboardSequenceNumber();

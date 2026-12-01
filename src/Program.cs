@@ -9,7 +9,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.8.0.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -66,7 +66,7 @@ namespace JTWorks.CodeStrip
         {
             dispatcher.CreateControl();
             accent = new WindowsAccent(QueueAppearanceRefresh);
-            strips = new StripStack(accent.Read);
+            strips = new StripStack(accent.Read, FocusedInput.Capture);
             tray = new NotifyIcon { ContextMenuStrip = menu };
             var target = new OtaInstall(Application.ExecutablePath);
             startup = LoginStartup.Open(Registry.CurrentUser, target.Exe, target.Mode == "portable" || target.Mode == "bundle");

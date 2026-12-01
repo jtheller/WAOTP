@@ -8,9 +8,27 @@ namespace JTWorks.CodeStrip
     internal static class CodeReader
     {
         private const RegexOptions IgnoreCase = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
-        private static readonly Regex Hint = new Regex(
+        private const string PaymentLabel =
+            @"(?<![a-z0-9])(?:(?:purchase|payment|transaction|card)[\s-]+)?authori[sz]ation[\s-]+(?:password|passcode)(?![a-z0-9])|(?:交易|支付|消[费費])(?:授[权權]|[验驗][证證])(?:密[码碼]|代[码碼]|[码碼])";
+        private const string HintPattern =
             @"[验驗][证證](?:[码碼]|代[码碼])|校[验驗](?:代)?[码碼]|[认認][证證][码碼]|(?:[动動][态態]|登[录錄入]|安全|确[认認]|核[实實])(?:口令|[码碼])|(?:一次性|[临臨][时時])(?:口令|密[码碼]|代[码碼])|口令|" +
-            @"(?<![a-z0-9])(?:(?:verification|security|confirmation|authentication|log[ -]?in|sign[ -]?in|access|e-?mail|recovery|one[ -]time|2fa|mfa)\s+(?:code|pin|password|passcode)|passcode|otp|pin|code)(?![a-z0-9])", IgnoreCase);
+            PaymentLabel + @"|(?<![a-z0-9])(?:(?:verification|security|confirmation|authentication|log[ -]?in|sign[ -]?in|access|e-?mail|recovery|one[ -]time|3[ -]?d[ -]?secure|2fa|mfa)[\s-]+(?:code|pin|password|passcode)|passcode|otp|pin|code)(?![a-z0-9])";
+        private static readonly Regex Hint = new Regex(HintPattern, IgnoreCase);
+        // A receipt's descriptive fields are not code candidates, regardless of
+        // whether the mail client keeps the table, stacks its cells, or flattens it.
+        private const string DetailLabel =
+            @"\b(?:merchant(?:[ \t]+(?:name|id|description))?|retailer|vendor|purchase(?:[ \t]+(?:at|amount|description))?|amount|(?:grand[ \t]+)?total|price|currency|" +
+            @"(?:transaction|order|invoice|reference|tracking|ticket|customer|account|card)(?:[ \t]+(?:id|number|no\.?|reference|ending(?:[ \t]+in)?|amount|date|time))?|" +
+            @"billing[ \t]+address|postal[ \t]+code|zip[ \t]+code|promo[ \t]+code|discount[ \t]+code|CVV|CVC)\b|" +
+            @"(?:商[户戶家](?:名[称稱]|名|[编編][号號])?|收款方|交易(?:金[额額]|商[户戶]|[对對]方|[编編][号號]|[时時][间間])|金[额額]|[幣币][种種]|[订訂][单單](?:[编編][号號]|[号號])?|卡[号號]|尾[号號])";
+        private static readonly Regex Field = new Regex(
+            @"(?:^[ \t]*(?<credential>" + PaymentLabel + @")[ \t]*(?<separator>(?=\n|$))|(?<detail>" + DetailLabel + @")[ \t]*[:=#]|^[ \t]*(?<detail>" + DetailLabel + @")[ \t]*(?=\n|$)|" +
+            @"(?<credential>" + HintPattern + @")[ \t]*(?:(?<separator>[:=])|(?:\bis\b|是|[为為])[ \t]*[:=]?))",
+            IgnoreCase | RegexOptions.Multiline);
+        private static readonly Regex FieldBreak = new Regex(@"[\n;；|｜。!?！？]|\.(?=\s|$)|[,，](?![0-9])|(?<![a-z])(?:enter|type|paste)\b|[请請][输輸]入", IgnoreCase);
+        private const string Currency = @"(?:USD|CAD|JPY|EUR|GBP|AUD|NZD|CNY|RMB|HKD|SGD|TWD|KRW|INR|CHF)";
+        private static readonly Regex MoneyBefore = new Regex(@"(?:\p{Sc}|\b" + Currency + @")[ \t]*$", IgnoreCase);
+        private static readonly Regex MoneyAfter = new Regex(@"^[ \t]*(?:\p{Sc}|" + Currency + @"\b|日元|美元|港元|人民[币幣])", IgnoreCase);
         // Subject and preview need not be adjacent. Require actual authentication
         // intent, not merely a provider name or the unqualified English word "code".
         private static readonly Regex AuthIntent = new Regex(
@@ -45,6 +63,7 @@ namespace JTWorks.CodeStrip
             @"^(?:code|your|this|that|will|sent|please|valid|expires?|expired|minutes?|seconds?|here|only|never|enter|login|security|verification|password|passcode|email|account|" +
             @"verify|confirm|sign[ -]?in|log[ -]?in|recovery|one-time|two-(?:factor|step)|multi-factor|authentication|authorization|confirmation|identity|device|phone|address|number|" +
             @"important|attention|notification|notice|newsletter|support|service|mail|team|message|username|reference|ticket|invoice|order|access|approved|denied|failed|success|successful|" +
+            @"confidential|private|personal|sensitive|temporary|secret|purchase|payment|merchant|amount|transaction|currency|" +
             @"required|request(?:ed)?|continue|complete|finish|below|above|following|characters?|letters?|digits?|copy|type|click|link|open|check|use|help|review|hello|thanks|thank|welcome|invalid|incorrect|wrong|missing|hidden|resent|blocked|reset)$", IgnoreCase);
         private static readonly Regex Instruction = new Regex(@"^(?:已|请|請|将|將|正在|发送|發送|过期|過期|有效|输入|輸入|无效|無效)");
         private static readonly Regex Date = new Regex(@"^(?:(?:19|20)\d{2}[ -]\d{2}[ -]\d{2}|\d{2}[ -]\d{2}[ -](?:19|20)\d{2})$");
@@ -58,6 +77,47 @@ namespace JTWorks.CodeStrip
         private static readonly Regex FormattedLength = new Regex(@"\b[0-9]{1,2}[- ](?:digits?|letters?|characters?)\b", IgnoreCase);
         private static readonly Regex SenderPrefix = new Regex(@"^\s*(?:【[^】\r\n]{1,24}】|\[[^\]\r\n]{1,24}\]|[a-z\p{IsCJKUnifiedIdeographs}][a-z0-9 .\p{IsCJKUnifiedIdeographs}]{0,20}:|use\b|请输入|請輸入)\s*$", IgnoreCase);
         private static readonly Regex Invisible = new Regex(@"[\u200B-\u200F\u2060\uFEFF]");
+        private static readonly Regex ForwardReference = new Regex(@"^(?:below\b|as follows\b|(?:please )?(?:enter|type|use)\b|如下|[请請][输輸]入)", IgnoreCase);
+        private static readonly Regex Alternative = new Regex(@"\G[ \t]*(?:\bor\b|或[者]?)[ \t]*(?<next>[a-z0-9]{4,16})(?![a-z0-9_-])", IgnoreCase);
+
+        private sealed class Fields
+        {
+            internal readonly HashSet<int> Values = new HashSet<int>();
+            internal bool HasDetails, RequiresValue;
+
+            // Preserve offsets so the same validated token can be considered both
+            // as a field value and by the ordinary title/body heuristics.
+            internal string Scan(string text)
+            {
+                var labels = Field.Matches(text);
+                char[] masked = null;
+                for (int i = 0; i < labels.Count; i++)
+                {
+                    var m = labels[i];
+                    int end = i + 1 == labels.Count ? text.Length : labels[i + 1].Index;
+                    int pos = m.Index + m.Length;
+                    while (pos < end && Char.IsWhiteSpace(text[pos])) pos++;
+                    if (m.Groups["detail"].Success)
+                    {
+                        HasDetails = true;
+                        if (masked == null) masked = text.ToCharArray();
+                        var boundary = FieldBreak.Match(text, pos, end - pos);
+                        int stop = boundary.Success ? boundary.Index : end;
+                        for (int j = m.Index; j < stop; j++) if (masked[j] != '\n') masked[j] = '|';
+                        continue;
+                    }
+                    if (String.Equals(m.Groups["credential"].Value, "code", StringComparison.OrdinalIgnoreCase) &&
+                        NonAuthCode.IsMatch(Left(text, m.Index, 24))) continue;
+                    while (pos < end && (Char.IsWhiteSpace(text[pos]) || "([（【「『“‘\"'#".IndexOf(text[pos]) >= 0)) pos++;
+                    if (pos < end) Values.Add(pos);
+                    // An empty or clipped explicit field is not an invitation to
+                    // pick another number from a receipt. "Code: enter …" is prose.
+                    if (m.Groups["separator"].Success && (pos >= end ||
+                        !ForwardReference.IsMatch(text.Substring(pos, Math.Min(28, end - pos))))) RequiresValue = true;
+                }
+                return masked == null ? text : new string(masked);
+            }
+        }
 
         internal static string Extract(IEnumerable<string> elements)
         {
@@ -66,16 +126,19 @@ namespace JTWorks.CodeStrip
             {
                 if (String.IsNullOrWhiteSpace(element)) continue;
                 int remaining = 8192 - joined.Length;
-                if (remaining <= 1) break;
+                if (remaining <= 1) { joined.Append('…'); break; }
                 if (joined.Length != 0) joined.Append('\n');
                 int take = Math.Min(element.Length, remaining - 1);
                 if (take < element.Length && take > 0 && Char.IsHighSurrogate(element[take - 1])) take--;
                 joined.Append(element, 0, take);
+                if (take != element.Length) { joined.Append('…'); break; }
             }
             string text;
             try { text = joined.ToString().Normalize(NormalizationForm.FormKC); }
             catch (ArgumentException) { return null; } // A truncated surrogate is not usable text.
             text = FormattedLength.Replace(Url.Replace(Invisible.Replace(text, "").Replace("\r\n", "\n").Replace('\r', '\n'), "…"), "…");
+            var fields = new Fields();
+            text = fields.Scan(text);
             var hints = new List<Match>();
             bool auth = AuthIntent.IsMatch(text) || AuthHeading.IsMatch(text);
             foreach (Match hint in Hint.Matches(text))
@@ -86,6 +149,8 @@ namespace JTWorks.CodeStrip
                 hints.Add(hint);
             }
 
+            var direct = new Choice();
+            var phrases = new HashSet<int>();
             var choice = new Choice();
             // Keep a complete short phrase, but don't mistake a sender tag at the
             // beginning of the body for the code described in the title.
@@ -105,9 +170,11 @@ namespace JTWorks.CodeStrip
                     Char.IsLetterOrDigit(tail[phrase.Length])) continue;
                 int score = quoted && (marked || !prefix.Contains("【")) ? 140 : 125;
                 choice.Offer(value, score);
+                int position = start + phrase.Groups["value"].Index;
+                if (fields.Values.Contains(position)) { direct.Offer(value, 1); phrases.Add(position); }
             }
 
-            bool noise = NonAuthMessage.IsMatch(text);
+            bool noise = fields.HasDetails || NonAuthMessage.IsMatch(text);
             bool supporting = text.Length <= 240 && SupportingText.IsMatch(text) && !noise;
             int firstHint = 0;
             foreach (Match token in Token.Matches(text))
@@ -121,7 +188,12 @@ namespace JTWorks.CodeStrip
                 if (letters && OrdinaryWord.IsMatch(raw)) continue;
                 int end = token.Index + token.Length;
                 string left = Left(text, token.Index, 72);
-                if (OtherField.IsMatch(left) || (digits && Units.IsMatch(text.Substring(end, Math.Min(20, text.Length - end))))) continue;
+                if (OtherField.IsMatch(left)) continue;
+                if (digits)
+                {
+                    string right = text.Substring(end, Math.Min(20, text.Length - end));
+                    if (Units.IsMatch(right) || MoneyBefore.IsMatch(left) || MoneyAfter.IsMatch(right)) continue;
+                }
                 int lineStart = text.LastIndexOf('\n', token.Index) + 1;
                 int lineEnd = text.IndexOf('\n', end);
                 if (lineEnd < 0) lineEnd = text.Length;
@@ -133,7 +205,8 @@ namespace JTWorks.CodeStrip
                 bool mixedShape = !digits && !letters && LooksMixed(compact);
                 string value = digits ? compact : raw;
                 if (raw.StartsWith("G-", StringComparison.Ordinal)) value = raw.Substring(2);
-                int score = 0;
+                bool assignedField = fields.Values.Contains(token.Index) && !phrases.Contains(token.Index);
+                int score = assignedField ? 130 : 0;
                 // Matches are ordered: each token only examines labels near it.
                 while (firstHint < hints.Count && hints[firstHint].Index + hints[firstHint].Length < token.Index - 30) firstHint++;
                 for (int i = firstHint; i < hints.Count && hints[i].Index <= end + 48; i++)
@@ -174,7 +247,10 @@ namespace JTWorks.CodeStrip
                         }
                         string flat = grouped.Value.Replace(" ", "");
                         if (good && (LooksMixed(flat) || LooksOpaque(flat)))
-                        { choice.Offer(grouped.Value, Math.Max(110, score + 2)); continue; }
+                        {
+                            if (assignedField) direct.Offer(grouped.Value, 1);
+                            choice.Offer(grouped.Value, Math.Max(110, score + 2)); continue;
+                        }
                     }
                 }
                 bool dateLike = digits && LooksLikeDate(compact);
@@ -187,7 +263,7 @@ namespace JTWorks.CodeStrip
                     {
                         if (prompted) score = 99;
                         else if (alone) score = heading ? 84 : 93;
-                        else if (opaque || mixedShape || (digits && compact.Length >= 5)) score = 78;
+                        else if (!fields.HasDetails && (opaque || mixedShape || (digits && compact.Length >= 5))) score = 78;
                     }
                 }
                 if (score == 0 && !noise && !dateLike)
@@ -200,14 +276,30 @@ namespace JTWorks.CodeStrip
                     else if (!letters && compact.Length <= 8 && supporting) score = 40;
                 }
                 if (score <= 0) continue;
+                if (assignedField)
+                {
+                    direct.Offer(value, 1);
+                    // A value explicitly offered as an alternative belongs to
+                    // the same slot; do not silently pick the first of two codes.
+                    var alternative = Alternative.Match(text, end);
+                    if (alternative.Success)
+                    {
+                        string next = alternative.Groups["next"].Value;
+                        if (!OrdinaryWord.IsMatch(next) && (Regex.IsMatch(next, @"^[0-9]{4,10}$") ||
+                            LooksMixed(next) || LooksOpaque(next) || IsUpper(next))) direct.Offer(next, 1);
+                    }
+                }
                 choice.Offer(value, score);
             }
-            return choice.Value;
+            // Conflicting assigned values stay ambiguous even if a weaker hint
+            // happens to be closer to one of them.
+            return direct.HasOffer || fields.RequiresValue ? direct.Value : choice.Value;
         }
 
         private sealed class Choice
         {
             private int highest;
+            internal bool HasOffer { get { return highest != 0; } }
             internal string Value { get; private set; }
             internal void Offer(string value, int score)
             {

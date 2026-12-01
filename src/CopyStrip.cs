@@ -4,10 +4,13 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace JTWorks.CodeStrip
 {
+    internal interface IFillTarget : IDisposable { void Insert(string value); }
+
     internal sealed class StripStack
     {
         private sealed class Slot
@@ -22,11 +25,13 @@ namespace JTWorks.CodeStrip
         private readonly List<Slot> slots = new List<Slot>();
         private readonly Func<BannerPalette> readPalette;
         private readonly Action<DataObject> writeClipboard;
+        private readonly Func<Task<IFillTarget>> captureTarget;
         internal bool HasActive { get { return slots.Count != 0; } }
 
-        internal StripStack(Func<BannerPalette> readPalette) : this(readPalette, data => Clipboard.SetDataObject(data, true, 4, 50)) { }
-        internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard)
-        { this.readPalette = readPalette; this.writeClipboard = writeClipboard; }
+        internal StripStack(Func<BannerPalette> readPalette, Func<Task<IFillTarget>> captureTarget)
+            : this(readPalette, data => Clipboard.SetDataObject(data, true, 4, 50), captureTarget) { }
+        internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null)
+        { this.readPalette = readPalette; this.writeClipboard = writeClipboard; this.captureTarget = captureTarget; }
 
         internal void Show(string code)
         {
@@ -48,7 +53,7 @@ namespace JTWorks.CodeStrip
 
         private void Present(Slot slot, string code)
         {
-            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard);
+            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, captureTarget);
             slot.Current = strip;
             strip.FormClosed += delegate {
                 string next = slot.NextCode;
@@ -64,7 +69,7 @@ namespace JTWorks.CodeStrip
             foreach (var slot in slots.ToArray())
             {
                 slot.NextCode = null;
-                slot.Current.Close(); // Pause, revoked access and exit clear codes immediately.
+                slot.Current.Close(); // Revoked access and exit clear codes immediately.
             }
         }
 
@@ -96,12 +101,15 @@ namespace JTWorks.CodeStrip
         private Caption hintCaption = Caption.Copy;
         private readonly Font codeFont, hintFont;
         private readonly Action<DataObject> writeClipboard;
-        private bool copied;
+        private readonly Func<Task<IFillTarget>> captureTarget;
+        private IFillTarget target;
+        private bool copied, copying;
 
-        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard)
+        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<Task<IFillTarget>> captureTarget = null)
         {
             this.code = code;
             this.writeClipboard = writeClipboard;
+            this.captureTarget = captureTarget;
             AutoScaleMode = AutoScaleMode.None;
             DoubleBuffered = true;
             FormBorderStyle = FormBorderStyle.None;
@@ -171,6 +179,7 @@ namespace JTWorks.CodeStrip
         internal void Dismiss()
         {
             if (IsLeaving || IsDisposed || Disposing) return;
+            CancelFill();
             if (motion == null || !MotionEnabled) { Close(); return; }
             float current = IsAtRest ? 0 : motion.CurrentOffset;
             if (current >= Width - .5f) { Close(); return; }
@@ -296,11 +305,14 @@ namespace JTWorks.CodeStrip
             base.WndProc(ref m);
         }
 
-        private void CopyCode()
+        private async void CopyCode()
         {
-            if (IsLeaving || copied || code == null) return;
+            if (IsLeaving || copied || copying || code == null) return;
+            copying = true;
             try
             {
+                target = captureTarget == null ? null : await captureTarget();
+                if (IsDisposed || IsLeaving || code == null) { CancelFill(); return; }
                 var data = new DataObject();
                 data.SetText(code, TextDataFormat.UnicodeText);
                 using (var marker = new MemoryStream(new byte[4]))
@@ -309,17 +321,23 @@ namespace JTWorks.CodeStrip
                     writeClipboard(data);
                 }
                 copied = true;
+                if (IsDisposed || IsLeaving) { CancelFill(); return; }
                 hintCaption = Caption.Copied;
                 RefreshLanguage();
                 if (IsAtRest) Hold();
+                if (target != null) target.Insert(code);
             }
-            catch (ExternalException) { hintCaption = Caption.ClipboardBusy; RefreshLanguage(); }
+            catch (ExternalException) { CancelFill(); if (!copied && !IsDisposed) { hintCaption = Caption.ClipboardBusy; RefreshLanguage(); } }
+            finally { copying = false; }
         }
+
+        private void CancelFill() { if (target != null) { target.Dispose(); target = null; } }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                CancelFill();
                 timer.Dispose();
                 if (motion != null) { motion.Dispose(); motion = null; }
                 code = null; codeFont.Dispose(); hintFont.Dispose();

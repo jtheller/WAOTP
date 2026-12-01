@@ -38,8 +38,8 @@ Var OtaClosed
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
-LangString WelcomeBody ${LANG_ENGLISH} "Install WAOTP for your Windows account. It runs in the notification area and lets you click a strip to copy a verification code.$\r$\n$\r$\nWAOTP listens while running. Allow notification access if Windows asks. Choose Exit in the tray menu to stop listening."
-LangString WelcomeBody ${LANG_SIMPCHINESE} "为当前 Windows 用户安装 WAOTP。程序位于任务栏通知区域，点击右上角的小条即可复制验证码。$\r$\n$\r$\nWAOTP 运行时会监听新通知。若 Windows 询问，请允许通知访问。要停止监听，右键托盘图标选择「退出」。"
+LangString WelcomeBody ${LANG_ENGLISH} "WAOTP runs in your notification area. Click a strip to copy a verification code and, if possible, fill it into the field you are typing in. Shift+click to copy only.$\r$\n$\r$\nAllow notification access if Windows asks. Choose Exit in the tray menu to stop listening."
+LangString WelcomeBody ${LANG_SIMPCHINESE} "WAOTP 位于任务栏通知区域。点击右上角的小条即可复制验证码；若光标在可编辑的输入框中，还会尝试填入。按住 Shift 点击可只复制。$\r$\n$\r$\n若 Windows 询问，请允许通知访问。要停止监听，右键托盘图标选择「退出」。"
 LangString FinishBody ${LANG_ENGLISH} "Right-click the WAOTP tray icon (it may be under the ^ arrow) to try a sample, open notification access settings, or exit. “Start with Windows” is on by default. You can turn it off in the same menu."
 LangString FinishBody ${LANG_SIMPCHINESE} "右键点击 WAOTP 托盘图标（可能在 ^ 展开菜单里），可以试用小条、打开系统通知访问设置或退出。「开机自启」默认开启，可在同一菜单关闭。"
 LangString StartupSkipped ${LANG_ENGLISH} "Could not register login startup. Check “Start with Windows” in the tray menu."

@@ -77,6 +77,38 @@ namespace JTWorks.CodeStrip
             Code(null, "Email code", "012345678901234567890");
         }
 
+        private static void PaymentExamples()
+        {
+            const string subject = "One-time password for your 8,400 JPY purchase";
+            const string merchant = "vexiqjazz"; // invented, but looks like a plausible letter-only OTP
+            const string pass = "Purchase authorization password";
+            string[] mail = { subject, "Here is your card one-time password for your purchase.",
+                "This one-time password verifies your identity.", "Purchase: " + merchant, "Amount: 8,400 JPY",
+                pass + ": 081729", "This password will be valid for 10 minutes.", "Support address: 6300 Example Street." };
+            Code("081729", mail);
+            Code("081729", String.Join(" ", mail));
+            Code("081729", subject, "Purchase:", merchant, "Amount:", "847500 JPY", pass + ":", "", "081729");
+            Code("081729", subject, "Purchase", merchant, "Amount", "847500 JPY", pass, "081729");
+            Code("VXQKJZMPTR", subject, "Merchant: 081729", "Transaction authorisation passcode: VXQKJZMPTR");
+            Code("009321", "交易通知", "商户名称：QXVTYKAZ", "交易金额：125000", "交易授权密码：009321");
+            Code("081729", subject, "OTP: 081729", pass + ":   081729");
+            Code(null, subject, "OTP: 716054", pass + ":   081729");
+            Code(null, subject, "Purchase: " + merchant, "Amount: 847500 JPY");
+            Code(null, subject, "Purchase:", merchant, "Total: 847500", pass + ":");
+            Code(null, subject, "Merchant: VXQKJZMPTR", pass + ": 0817…", "Suite 998421");
+            Code(null, "One-time password for a 457219 JPY purchase");
+            Code(null, "One-time password", "CAD 457219");
+            Code("Blue Moon", subject, "Merchant: VXQKJZMPTR", "Your code is “Blue Moon”.");
+            Code(null, "Receipt", "Merchant: VXQKJZMPTR", "Promo code: 065817");
+            Code("041965", "Order: 883991; enter 041965 to verify your identity.");
+            Code("081729", subject, "Amount: 857100", "Purchase authorization", "password:", "081729");
+            Code("081729", subject, "This one-time password is confidential.", pass + ": 081729");
+            Code(null, "Your one-time password is confidential.", "Purchase: " + merchant);
+            Code(null, subject, "Purchase: " + merchant, pass);
+            Code(null, "OTP: 081729 or 035894");
+            Code("081729", "OTP: 081729 or 081729");
+        }
+
         public static int Main()
         {
             LoginStartupChecks.Run(Check);
@@ -142,6 +174,7 @@ namespace JTWorks.CodeStrip
             Code(null, "HELLO");
             Code(null, "", null);
             ContextExamples();
+            PaymentExamples();
 
             var start = DateTimeOffset.UtcNow;
             var cursor = new ToastCursor(start);

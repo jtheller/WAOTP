@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · English
 
-WAOTP puts verification codes from Windows notifications in a small strip at the top right of your screen. Click the strip to copy; the field you were typing in keeps focus. There is no main window. Right-click the tray icon for all controls.
+WAOTP puts verification codes from Windows notifications in a small strip at the top right of your screen. Click to copy the code. If your cursor is already in an editable field, WAOTP also tries to fill it in. There is no main window. Right-click the tray icon for all controls.
 
 ![WAOTP strip in Chinese: 008214, Click to copy, and a dismiss glyph](preview.png)
 
@@ -30,7 +30,9 @@ Right-click the tray icon → **Updates** to see your version, check now, or tur
 
 The square, solid-color banner glides in horizontally and settles flush with the right edge of the monitor containing the pointer. The code, hint and **×** travel together. Windows desktop composition plays both transitions using the edge motion from Microsoft’s [WinJS animation library](https://github.com/winjs/winjs/blob/master/src/js/WinJS/Animations.js).
 
-Click the code, “Click to copy,” or the empty area to copy; the strip briefly shows “Copied” and slides out. Clicking **×**, or letting the **15-second** timeout expire, slides it back to the right without copying. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
+Focus the field you want to fill, then click the code, hint or empty area. WAOTP copies the code and tries to insert it at the caret, replacing only the selected text, if any. **Shift+click** to copy only. If focus changes, the field is read-only, or the app does not expose an editable field to Windows, you can still paste the copy yourself. WAOTP does not move focus or press Enter.
+
+The strip briefly shows “Copied” and slides out. Clicking **×**, or letting the **15-second** timeout expire, dismisses it without copying or filling. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
 
 The banner uses the accent colour from Windows **Settings → Personalization → Colors**. The code, copy hint and **×** use whichever has more contrast: black or white. Changing the accent also recolours banners already on screen. In a Windows contrast theme, the banner uses the theme’s selected-item background and text colours.
 
@@ -45,6 +47,7 @@ The half-torn ticket has no background. It is black on light taskbars and white 
 | Your verification code is 004812. | `004812` |
 | Your sign-in code is 120 034. | `120034` |
 | Your security code is AB12-CD34. | `AB12-CD34` |
+| Purchase: QXVTYKAZ · Amount: 8,400 JPY · Purchase authorization password: 081729 | `081729` |
 | Subject: “porkbun.com \| Email Code”; a later preview line reads VXQKJZMPTR | `VXQKJZMPTR` |
 | “Verify your identity”, then “Type 054183 on the original page.” | `054183` |
 | A7b9C2 on its own | `A7b9C2` |
@@ -53,6 +56,8 @@ The half-torn ticket has no background. It is black on light taskbars and white 
 | Error code: 004812 / Order number: 123456 | No strip |
 
 WAOTP reads the subject and preview of each notification together. “Email Code”, “two-step verification”, and “confirm your sign-in” can identify a code several lines away, regardless of the sender. It recognizes numeric codes, up to 16 letters or mixed characters, grouped codes, and explicitly marked short phrases. Case and leading zeroes are preserved.
+
+In payment notifications, a value explicitly labelled “Purchase authorization password” or its equivalent takes priority. Merchant names, amounts and transaction IDs are excluded even if they resemble codes. A preview containing only those details, or two conflicting labelled passwords, produces no strip. Labels can appear beside their values or on separate lines.
 
 Without sign-in wording, a long uppercase string on a line by itself can still qualify if it looks random. Links, email addresses and labelled order or ticket numbers are excluded. Two equally plausible values produce no strip. If Windows only shows a link or cuts off the code, open the original message.
 
@@ -73,7 +78,7 @@ The app is written to `app/WAOTP.exe`. The installer, portable ZIP and SHA-256 c
 
 Ordinary builds do not require a private key. Official OTA releases use a dedicated WAOTP RSA key. See the [maintainer guide](docs/UPDATES.md) for signing, idle-update tests, backup and publication.
 
-- On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` sends a local silent test toast and checks the Windows accent, live recolouring, language switching, copying, manual dismissal and the full 15-second timeout. It leaves the desktop colour settings and real clipboard alone.
+- On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` checks a real toast, its colours, language, copy feedback, dismissal and 15-second timeout. A separate test window checks Win32 and WPF fields, read-only controls and focus changes. The desktop colours and real clipboard are left alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.7.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.8.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.
