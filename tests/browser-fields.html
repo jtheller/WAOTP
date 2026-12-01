@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; frame-src 'self' about:; style-src 'unsafe-inline'">
+<title>WAOTP field fixture</title>
+<main></main>
+<script>
+// Local disposable fixture; signal only pass/fail via the test window title.
+const token = location.hash.slice(1), box = document.querySelector('main'), code = '031402';
+const cases = ['text', 'number', 'slots', 'keypad', 'iframe', 'switch', 'number-alpha', 'readonly', 'readonly-number', 'button'];
+let index = -1;
+function mark(state) { document.title = 'WAOTP-field-' + token + ':' + cases[index] + ':' + state; }
+function start() {
+  ++index;
+  box.replaceChildren();
+  const kind = cases[index];
+  if (kind === 'slots' || kind === 'keypad') {
+    const slots = Array.from({length: 6}, () => box.appendChild(document.createElement('input')));
+    slots.forEach((el, i) => {
+      el.maxLength = 1; el.inputMode = 'numeric'; el.size = 1; el.ariaLabel = 'Digit ' + (i + 1);
+      el.addEventListener('keydown', e => {
+        if (e.key === 'F8') return;
+        if (kind === 'keypad' && !/^(Digit|Numpad)[0-9]$/.test(e.code)) e.preventDefault();
+      });
+      el.oninput = () => {
+        if (el.value && slots[i + 1]) slots[i + 1].focus();
+        mark(slots.map(s => s.value).join('') === code ? 'pass' : 'changed');
+      };
+    });
+    slots[0].focus(); mark('ready'); return;
+  }
+  const configure = (doc, parent) => {
+    const el = parent.appendChild(doc.createElement(kind === 'button' ? 'button' : 'input'));
+    if (kind === 'button') el.textContent = 'Test button';
+    else {
+      el.type = kind.includes('number') ? 'number' : 'text';
+      el.autocomplete = 'one-time-code'; el.readOnly = kind.startsWith('readonly');
+      if (kind === 'text' || kind === 'iframe') el.value = 'abXYcd';
+      el.oninput = () => mark(el.value === (kind === 'number' ? code : 'ab' + code + 'cd') ? 'pass' : 'changed');
+    }
+    el.focus();
+    if (kind === 'switch') {
+      const other = parent.appendChild(doc.createElement('input'));
+      other.oninput = () => mark('changed');
+      el.onkeydown = e => { if (e.key === 'F7') { e.preventDefault(); other.focus(); mark('switched'); } };
+    }
+    if (kind.startsWith('readonly') || kind === 'number-alpha' || kind === 'button')
+      el.onkeydown = e => { if (e.key !== 'F8') mark('changed'); };
+    if (kind === 'text' || kind === 'iframe') el.setSelectionRange(2, 4);
+    mark('ready');
+  };
+  if (kind === 'iframe') {
+    const frame = box.appendChild(document.createElement('iframe'));
+    configure(frame.contentDocument, frame.contentDocument.body);
+    frame.contentDocument.addEventListener('keydown', next);
+  } else configure(document, box);
+}
+function next(e) { if (e.key === 'F8') { e.preventDefault(); start(); } }
+// Clicking the disposable browser to activate it must preserve the initial field and selection.
+document.addEventListener('mousedown', e => { if (index === 0) {
+  e.preventDefault(); const el = box.querySelector('input'); el.focus(); el.setSelectionRange(2, 4);
+} });
+document.addEventListener('keydown', next);
+start();
+</script>

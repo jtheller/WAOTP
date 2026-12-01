@@ -11,7 +11,7 @@ namespace JTWorks.CodeStrip
         Starting, Listening, Denied, Unavailable, Preview,
         Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError,
         Startup, StartupWindows, StartupOther, StartupUnavailable, StartupFailed, StartupWindowsHelp,
-        Copy, CopyOnly, Copied, ClipboardBusy, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
+        Copy, CopyOnly, Copied, InputSent, PasteManually, ClipboardBusy, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
         UpdateAuto, UpdateNotes, UpdateIdle, UpdateChecking, UpdateCurrent, UpdateAvailable,
         UpdateDownloading, UpdateWaiting, UpdateStarting, UpdateInvalid, UpdateFailed, UpdateManual
     }
@@ -54,6 +54,8 @@ namespace JTWorks.CodeStrip
                 case Caption.Copy: return chinese ? "点击复制或自动填入" : "Click to copy or autofill";
                 case Caption.CopyOnly: return chinese ? "点击复制" : "Click to copy";
                 case Caption.Copied: return chinese ? "已复制" : "Copied";
+                case Caption.InputSent: return chinese ? "已复制 · 已发送到输入框" : "Copied · sent to field";
+                case Caption.PasteManually: return chinese ? "已复制 · 可按 Ctrl+V 粘贴" : "Copied · press Ctrl+V to paste";
                 case Caption.ClipboardBusy: return chinese ? "剪贴板正忙，点击重试" : "Clipboard busy. Click to retry.";
                 case Caption.Dismiss: return chinese ? "关闭" : "Dismiss";
                 case Caption.DismissHelp: return chinese ? "关闭小条，不复制" : "Close this strip without copying.";

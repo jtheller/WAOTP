@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Test, [switch]$DesktopSmoke, [switch]$MotionProbe, [string]$OutputExe)
+param([switch]$Test, [switch]$DesktopSmoke, [switch]$BrowserSmoke, [switch]$MotionProbe, [string]$OutputExe)
 $ErrorActionPreference = 'Stop'
 $fw = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
 $compiler = Join-Path $fw 'csc.exe'
@@ -64,10 +64,39 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Desktop notification check failed.' }
         $runner = Join-Path $scratch 'FocusedInputSmoke.exe'
         $ui = @('/r:System.Xaml.dll', "/r:$wpf\PresentationCore.dll", "/r:$wpf\PresentationFramework.dll", "/r:$wpf\WindowsFormsIntegration.dll")
-        & $compiler @options @ui /target:exe /main:JTWorks.CodeStrip.FocusedInputSmoke "/win32manifest:$manifest" "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\FocusedInputSmoke.cs')
+        & $compiler @options @ui /target:exe /main:JTWorks.CodeStrip.FocusedInputSmoke "/win32manifest:$manifest" "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\FocusedInputSmoke.cs') (Join-Path $PSScriptRoot 'tests\BannerPointer.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Focused field test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Focused field checks failed.' }
+    }
+    if ($BrowserSmoke) {
+        $edge = @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA) | Where-Object { $_ } |
+            ForEach-Object { Join-Path $_ 'Microsoft\Edge\Application\msedge.exe' } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $edge) { throw 'BrowserSmoke requires Microsoft Edge.' }
+        $runner = Join-Path $scratch 'BrowserInputSmoke.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.BrowserInputSmoke "/win32manifest:$manifest" "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\BrowserInputSmoke.cs') (Join-Path $PSScriptRoot 'tests\BannerPointer.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Browser test build failed.' }
+        $profile = [IO.Directory]::CreateDirectory((Join-Path $scratch 'edge-profile')).FullName
+        try {
+            & $runner $edge (Join-Path $PSScriptRoot 'tests\browser-fields.html') $profile
+            if ($LASTEXITCODE -ne 0) { throw 'Browser field checks failed.' }
+        } finally {
+            $profileDir = Get-Item -LiteralPath $profile
+            if ($profileDir.FullName -ne (Join-Path $scratch 'edge-profile') -or $profileDir.Parent.FullName -ne $scratch -or
+                ($profileDir.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Unexpected browser profile path.' }
+            $dirs = New-Object 'System.Collections.Generic.Stack[System.IO.DirectoryInfo]'
+            $dirs.Push($profileDir)
+            while ($dirs.Count) {
+                foreach ($entry in $dirs.Pop().GetFileSystemInfos()) {
+                    if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected link in browser fixture profile.' }
+                    if ($entry -is [IO.DirectoryInfo]) { $dirs.Push($entry) }
+                }
+            }
+            for ($attempt = 0; $attempt -lt 8; $attempt++) {
+                try { Remove-Item -LiteralPath $profileDir.FullName -Recurse -Force -ErrorAction Stop; break }
+                catch [IO.IOException] { if ($attempt -eq 7) { throw }; Start-Sleep -Milliseconds 300 }
+            }
+        }
     }
     if ($MotionProbe) {
         $runner = Join-Path $scratch 'MotionProbe.exe'
@@ -79,7 +108,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

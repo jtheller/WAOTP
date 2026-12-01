@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 namespace JTWorks.CodeStrip
 {
-    internal interface IFillTarget : IDisposable { void Insert(string value); }
+    internal interface IFillTarget : IDisposable { Task<bool> Insert(string value); }
 
     internal sealed class StripStack
     {
@@ -243,7 +243,8 @@ namespace JTWorks.CodeStrip
         private void Tick(object sender, EventArgs e)
         {
             timer.Stop();
-            if (phase == Phase.Waiting) Dismiss();
+            if (phase == Phase.Waiting && copying) Schedule(100);
+            else if (phase == Phase.Waiting) Dismiss();
             else if (phase == Phase.Entering) Hold();
             else Close();
         }
@@ -314,7 +315,8 @@ namespace JTWorks.CodeStrip
             copying = true;
             try
             {
-                target = captureTarget == null ? null : await captureTarget();
+                bool tryFill = captureTarget != null && (ModifierKeys & Keys.Shift) == 0;
+                target = tryFill ? await captureTarget() : null;
                 if (IsDisposed || IsLeaving || code == null) { CancelFill(); return; }
                 var data = new DataObject();
                 data.SetText(code, TextDataFormat.UnicodeText);
@@ -325,13 +327,14 @@ namespace JTWorks.CodeStrip
                 }
                 copied = true;
                 if (IsDisposed || IsLeaving) { CancelFill(); return; }
-                hintCaption = Caption.Copied;
+                bool sent = target != null && await target.Insert(code);
+                if (IsDisposed || IsLeaving) return;
+                hintCaption = sent ? Caption.InputSent : tryFill ? Caption.PasteManually : Caption.Copied;
                 RefreshLanguage();
                 if (IsAtRest) Hold();
-                if (target != null) target.Insert(code);
             }
             catch (ExternalException) { CancelFill(); if (!copied && !IsDisposed) { hintCaption = Caption.ClipboardBusy; RefreshLanguage(); } }
-            finally { copying = false; }
+            finally { CancelFill(); copying = false; }
         }
 
         private void CancelFill() { if (target != null) { target.Dispose(); target = null; } }

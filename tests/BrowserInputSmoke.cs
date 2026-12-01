@@ -1,0 +1,128 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Automation;
+using System.Windows.Forms;
+
+namespace JTWorks.CodeStrip
+{
+    // Run with a new Edge profile, a local fixture and a fake clipboard writer.
+    // Only the window of the launched process with the random fixture title is used.
+    internal static class BrowserInputSmoke
+    {
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder s, int size);
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int pid);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint message, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
+
+        private static string State(IntPtr window, int pid, string prefix)
+        {
+            uint owner;
+            if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out owner) == 0 || owner != pid) return "";
+            var title = new StringBuilder(180);
+            GetWindowText(window, title, title.Capacity);
+            var s = title.ToString();
+            return s.StartsWith(prefix, StringComparison.Ordinal) ? s.Substring(prefix.Length).Split(' ')[0] : "";
+        }
+
+        private static bool Until(Func<bool> check, int ms)
+        {
+            var timer = Stopwatch.StartNew();
+            do { Application.DoEvents(); if (check()) return true; Thread.Sleep(10); } while (timer.ElapsedMilliseconds < ms);
+            return check();
+        }
+
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            if (args.Length != 3) return 2;
+            string profile = args[2], id = Guid.NewGuid().ToString("N"), prefix = "WAOTP-field-" + id + ":";
+            if (!Directory.Exists(profile) || Directory.GetFileSystemEntries(profile).Length != 0)
+                throw new IOException("The browser smoke test needs an empty, disposable profile directory.");
+            string url = new Uri(Path.GetFullPath(args[1])).AbsoluteUri + "#" + id;
+            Application.EnableVisualStyles();
+            uint clipboard = GetClipboardSequenceNumber();
+            using (var browser = Process.Start(new ProcessStartInfo(args[0], "--no-first-run --no-default-browser-check --disable-sync " +
+                "--disable-background-mode --disable-background-networking --disable-extensions --user-data-dir=\"" + profile + "\" --app=\"" + url + "\"") {
+                UseShellExecute = false }))
+            {
+                IntPtr window = IntPtr.Zero;
+                try
+                {
+                    AllowSetForegroundWindow(browser.Id);
+                    if (!Until(() => { browser.Refresh(); var h = browser.MainWindowHandle;
+                        if (State(h, browser.Id, prefix) != "text:ready") return false;
+                        window = h; return true; }, 16000)) throw new Exception("The isolated Edge fixture did not open.");
+                    SetForegroundWindow(window);
+                    using (var pointer = new BannerPointer()) pointer.ActivateFixture(window);
+                    if (!Until(() => BannerPointer.GetForegroundWindow() == window, 1500)) throw new Exception("Edge fixture did not take focus.");
+                    int failures = 0;
+                    foreach (var kind in new[] { "text", "number", "slots", "keypad", "iframe", "switch", "number-alpha", "readonly", "readonly-number", "button" })
+                    {
+                        if (kind != "text")
+                        {
+                            if (BannerPointer.GetForegroundWindow() != window || State(window, browser.Id, prefix).Length == 0)
+                                throw new Exception("Lost the Edge fixture.");
+                            SendKeys.SendWait("{F8}"); // local page advances to the next field
+                        }
+                        if (!Until(() => State(window, browser.Id, prefix) == kind + ":ready", 2000)) throw new Exception("Could not prepare " + kind);
+                        int writes = 0;
+                        string sample = kind == "number-alpha" ? "0Q-314" : "031402";
+                        using (var pointer = new BannerPointer())
+                        using (var strip = new CopyStrip(sample, Screen.FromHandle(window), 0, BannerPalette.SystemHighlight,
+                            data => { if (data.GetText() != sample) throw new Exception("Wrong test copy payload."); ++writes;
+                                if (kind == "iframe") pointer.Nudge();
+                                if (kind == "switch" && BannerPointer.GetForegroundWindow() == window &&
+                                    State(window, browser.Id, prefix) == "switch:ready") {
+                                    SendKeys.SendWait("{F7}");
+                                    if (!Until(() => State(window, browser.Id, prefix) == "switch:switched", 300)) throw new Exception("DOM focus did not switch.");
+                                } }, () => {
+                                if (BannerPointer.GetForegroundWindow() != window) return System.Threading.Tasks.Task.FromResult<IFillTarget>(null);
+                                return FocusedInput.Capture(); }))
+                        {
+                            strip.Present(false); pointer.Click(strip, window);
+                            if (!Until(() => writes != 0, 3000)) throw new Exception("No copy on click for " + kind);
+                            bool positive = kind != "button" && kind != "switch" && kind != "number-alpha" && !kind.StartsWith("readonly", StringComparison.Ordinal);
+                            var hint = strip.Controls[0].AccessibilityObject.GetChild(1);
+                            string feedback = Strings.Get(positive ? Caption.InputSent : Caption.PasteManually);
+                            bool acknowledged = Until(() => hint.Name == feedback, 700);
+                            string expected = kind + (positive ? ":pass" : kind == "switch" ? ":switched" : ":ready");
+                            if (positive) Until(() => State(window, browser.Id, prefix) == kind + ":pass", 1800);
+                            else Until(() => State(window, browser.Id, prefix) != expected, 350);
+                            var state = State(window, browser.Id, prefix);
+                            bool ok = writes == 1 && acknowledged && state == expected &&
+                                BannerPointer.GetForegroundWindow() == window && GetClipboardSequenceNumber() == clipboard;
+                            Console.WriteLine((ok ? "Passed" : "FAILED") + ": Edge " + kind + " (" + state + ")");
+                            if (!ok)
+                            {
+                                ++failures;
+                                if (BannerPointer.GetForegroundWindow() == window)
+                                {
+                                    var el = AutomationElement.FocusedElement;
+                                    if (el != null && el.Current.ProcessId == browser.Id) {
+                                        object pat;
+                                        Console.WriteLine("  Role: " + el.Current.ControlType.ProgrammaticName +
+                                            ", Value read-only: " + (el.TryGetCurrentPattern(ValuePattern.Pattern, out pat) ? ((ValuePattern)pat).Current.IsReadOnly.ToString() : "-") +
+                                            ", RangeValue read-only: " + (el.TryGetCurrentPattern(RangeValuePattern.Pattern, out pat) ? ((RangeValuePattern)pat).Current.IsReadOnly.ToString() : "-"));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    return failures == 0 ? 0 : 1;
+                }
+                catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }
+                finally
+                {
+                    if (State(window, browser.Id, prefix) != "") PostMessage(window, 0x10, IntPtr.Zero, IntPtr.Zero);
+                    if (!browser.WaitForExit(3500)) browser.Kill(); // our newly launched profile only
+                }
+            }
+        }
+    }
+}
