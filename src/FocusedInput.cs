@@ -121,18 +121,18 @@ namespace JTWorks.CodeStrip
                 bool inserted = await Task.Run(delegate {
                     if (!StillCurrent() || !NativeWritable() || !StillCurrent()) return false;
                     int start = 0, end = 0, length = 0;
-                    bool canConfirm = pressEnter && NativeSelection(out start, out end, out length);
+                    bool canConfirm = pressEnter && NativeSelection(out start, out end, out length) && start == 0 && end == length;
                     IntPtr result;
                     if (!StillCurrent() || SendMessageTimeout(focus, 0x00c2, new IntPtr(1), value, 0x0023, 100, out result) == IntPtr.Zero) return false;
                     int afterStart, afterEnd, afterLength;
                     checkValue = canConfirm && StillCurrent() && NativeSelection(out afterStart, out afterEnd, out afterLength) &&
-                        afterStart == start + value.Length && afterEnd == afterStart && afterLength == length - (end - start) + value.Length;
+                        afterStart == value.Length && afterEnd == afterStart && afterLength == value.Length;
                     return true;
                 });
                 if (checkValue) await WithinDeadline(OnWorker(delegate {
                     if (!StillCurrent()) return false;
                     var edit = AutomationElement.FromHandle(focus);
-                    if (edit != null && !edit.Current.IsPassword && FilledEdit.MatchesAtCaret(edit, value) && NativeWritable()) PressEnter(deadline);
+                    if (edit != null && !edit.Current.IsPassword && FilledEdit.MatchesWholeField(edit, value) && NativeWritable()) PressEnter(deadline);
                     return true;
                 }));
                 return inserted;

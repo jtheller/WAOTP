@@ -17,7 +17,7 @@ namespace JTWorks.CodeStrip
     internal static class FocusedInputSmoke
     {
         private const int SelectField = 0x8041, FocusSibling = 0x8042, ReadResult = 0x8043, Ready = 0x8044, FieldReady = 0x8045, ReadF11 = 0x8046;
-        private const int ReadEnters = 0x8047;
+        private const int ReadEnters = 0x8047, ReadShape = 0x8048;
         private const string Initial = "abXYcd", Sample = "0Q-314", Digits = "031402";
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -30,6 +30,8 @@ namespace JTWorks.CodeStrip
         [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr h, int id);
 
         private static int FieldResult(string value, string expected) { return value == Initial ? 0 : value == expected ? 1 : 2; }
+        private static bool NativeField(int which) { return which == 1 || which == 3 || which == 8 || which == 9 || which == 10 || which == 11; }
+        private static bool WholeField(int which) { return which >= 7; }
 
         private static int Fixture(string title)
         {
@@ -69,25 +71,35 @@ namespace JTWorks.CodeStrip
                             // SendMessage can overtake the mouse input used to activate the fixture.
                             // Select the requested field after WPF has dispatched that input.
                             window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, (Action)delegate {
-                                expected = "ab" + (which == 6 ? Digits : Sample) + "cd";
-                                fieldKind = which; enters = 0; native.MaxLength = which == 9 ? Initial.Length : 32767;
+                                string code = which == 6 || which == 13 ? Digits : Sample;
+                                expected = WholeField(which) ? code : "ab" + code + "cd";
+                                fieldKind = which; enters = 0; native.MaxLength = which == 9 ? 2 : 32767;
                                 native.CharacterCasing = which == 10 ? Forms.CharacterCasing.Lower : Forms.CharacterCasing.Normal;
                                 native.Text = edit.Text = sibling.Text = Initial;
                                 native.ReadOnly = which == 3; edit.IsReadOnly = which == 4;
-                                if (which == 1 || which == 3 || which == 8 || which == 9 || which == 10) { host.Focus(); native.Focus(); native.Select(2, 2); }
+                                int start = WholeField(which) ? 0 : 2, length = WholeField(which) ? Initial.Length : 2;
+                                if (NativeField(which)) { host.Focus(); native.Focus(); native.Select(start, length); }
                                 else if (which == 5) button.Focus();
-                                else { edit.Focus(); edit.Select(2, 2); }
+                                else { edit.Focus(); edit.Select(start, length); }
                                 selected = true;
                             });
                         }
                         else if (msg == Ready) { handled = true; return ready ? new IntPtr(1) : IntPtr.Zero; }
                         else if (msg == ReadF11) { handled = true; return new IntPtr(f11); }
                         else if (msg == ReadEnters) { handled = true; return new IntPtr(enters); }
+                        else if (msg == ReadShape)
+                        {
+                            handled = true;
+                            string text = NativeField(which) ? native.Text : edit.Text;
+                            int at = text.IndexOf(which == 6 || which == 13 ? Digits : Sample, StringComparison.Ordinal);
+                            return new IntPtr(Math.Min(65535, text.Length) + ((at + 1) << 16));
+                        }
                         else if (msg == FieldReady)
                         {
                             handled = true;
-                            bool focused = which == 1 || which == 3 || which == 8 || which == 9 || which == 10 ? native.Focused && native.SelectionStart == 2 && native.SelectionLength == 2 :
-                                which == 5 ? button.IsKeyboardFocused : edit.IsKeyboardFocused && edit.SelectionStart == 2 && edit.SelectionLength == 2;
+                            int start = WholeField(which) ? 0 : 2, length = WholeField(which) ? Initial.Length : 2;
+                            bool focused = NativeField(which) ? native.Focused && native.SelectionStart == start && native.SelectionLength == length :
+                                which == 5 ? button.IsKeyboardFocused : edit.IsKeyboardFocused && edit.SelectionStart == start && edit.SelectionLength == length;
                             return selected && focused ? new IntPtr(1) : IntPtr.Zero;
                         }
                         else if (msg == FocusSibling) { sibling.Focus(); sibling.Select(2, 2); }
@@ -125,7 +137,7 @@ namespace JTWorks.CodeStrip
                 throw new InvalidOperationException("The fixture did not focus the requested field: " + name);
             int writes = 0, bookmarks = 0; uint clipboard = GetClipboardSequenceNumber();
             IFillTarget candidate = null;
-            string sample = which == 6 ? Digits : Sample;
+            string sample = which == 6 || which == 13 ? Digits : Sample;
             using (var pointer = new BannerPointer())
             using (var strip = new CopyStrip(sample, Forms.Screen.PrimaryScreen, 0, BannerPalette.SystemHighlight, data => {
                 if (data != sample)
@@ -144,18 +156,23 @@ namespace JTWorks.CodeStrip
                     throw new Exception("The fixture field was not identified: " + name + " (foreground=" + (GetForegroundWindow() == window) +
                         ", selected=" + Message(window, FieldReady, which) + ", bookmark=" + (candidate != null) + ", modifiers=" + Forms.Control.ModifierKeys + ").");
                 var copy = strip.Controls[0].AccessibilityObject.GetChild(1);
+                if (Message(window, FieldReady, which) != 1) throw new Exception("The fixture selection changed before the action: " + name);
                 if (physical) pointer.Click(strip, window);
                 else { copy.DoDefaultAction(); if (!failCopy) copy.DoDefaultAction(); }
                 if (!Until(() => writes > 0, 2000)) throw new Exception("Copy did not complete: " + name);
                 if (copy.Name != Strings.Get(failCopy ? Caption.ClipboardBusy : Caption.Copied) || (copyOnly ? bookmarks != 0 : bookmarks == 0))
                     throw new Exception("Unexpected copy feedback or focus bookmark: " + name);
-                int expectedEnters = enterEnabled && (expected == 1 || expected == 4) && which != 7 && which != 8 ? 1 : 0;
+                int expectedEnters = enterEnabled && which >= 11 && !copyOnly && !failCopy ? 1 : 0;
                 if (expected != 0) Until(() => Message(window, ReadResult) == expected, 1200);
                 Until(() => Message(window, ReadEnters) != 0, expectedEnters == 0 ? 750 : 1000);
                 int result = Message(window, ReadResult);
                 int enters = Message(window, ReadEnters);
                 if (result != expected || enters != expectedEnters || writes != 1 || GetClipboardSequenceNumber() != clipboard)
-                    throw new Exception(name + ": result " + result + ", expected " + expected + ", writes " + writes + ", Enter " + enters + " (expected " + expectedEnters + ")");
+                {
+                    int shape = Message(window, ReadShape, which);
+                    throw new Exception(name + ": result " + result + ", expected " + expected + ", writes " + writes + ", Enter " + enters + " (expected " + expectedEnters +
+                        "), field length " + (shape & 0xffff) + ", sample offset " + ((shape >> 16) - 1));
+                }
             }
             Console.WriteLine("Passed: " + name);
         }
@@ -211,8 +228,8 @@ namespace JTWorks.CodeStrip
 
                 // Focus the field after the toast appeared; wait past the original
                 // bookmark's lifetime without touching the banner or the mouse.
-                Message(window, SelectField, 2);
-                if (!Until(() => Message(window, FieldReady, 2) == 1, 1200)) throw new Exception("Fixture edit not focused.");
+                Message(window, SelectField, 12);
+                if (!Until(() => Message(window, FieldReady, 12) == 1, 1200)) throw new Exception("Fixture edit not focused.");
                 Until(() => false, 2300);
                 BannerPointer.F11(window, delegate {
                     if (!Until(() => writes.Count == 2, 500)) throw new Exception("F11 did not copy the last strip.");
@@ -284,7 +301,10 @@ namespace JTWorks.CodeStrip
                     RunCase(window, pid, 8, 1, "Win32 moves focus after fill: no Enter");
                     RunCase(window, pid, 9, 2, "Win32 truncates the code: no Enter");
                     RunCase(window, pid, 10, 2, "Win32 changes code case: no Enter");
-                    RunCase(window, pid, 2, 4, "Fill with Enter switched off", enterEnabled: false);
+                    RunCase(window, pid, 11, 1, "Win32 complete field and exactly one Enter");
+                    RunCase(window, pid, 12, 4, "WPF complete field and exactly one Enter");
+                    RunCase(window, pid, 13, 4, "WPF leading zero and exactly one Enter");
+                    RunCase(window, pid, 12, 4, "Fill with Enter switched off", enterEnabled: false);
                     ShortcutCases(window);
                     return 0;
                 }

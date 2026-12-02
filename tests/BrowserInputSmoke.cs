@@ -75,7 +75,7 @@ namespace JTWorks.CodeStrip
                     using (var pointer = new BannerPointer()) pointer.ActivateFixture(window);
                     if (!Until(() => BannerPointer.GetForegroundWindow() == window, 1500)) throw new Exception("Edge fixture did not take focus.");
                     int failures = 0;
-                    foreach (var kind in new[] { "text", "number", "slots", "keypad", "iframe", "switch", "number-alpha", "readonly", "readonly-number", "button", "reject", "partial", "advance", "unchanged", "off" })
+                    foreach (var kind in new[] { "text", "number", "slots", "keypad", "iframe", "switch", "number-alpha", "readonly", "readonly-number", "button", "reject", "partial", "advance", "unchanged", "off", "draft" })
                     {
                         if (kind != "text")
                         {
@@ -117,7 +117,7 @@ namespace JTWorks.CodeStrip
                             var hint = strip.Controls[0].AccessibilityObject.GetChild(1);
                             bool acknowledged = hint.Name == Strings.Get(Caption.Copied);
                             string expected = kind + (kind == "switch" ? ":switched" : kind == "partial" ? ":changed" :
-                                kind == "advance" ? ":advanced" : kind == "off" ? ":filled" :
+                                kind == "advance" ? ":advanced" : kind == "off" || kind == "draft" ? ":filled" :
                                 kind == "text" || kind == "number" || kind == "slots" || kind == "keypad" || kind == "iframe" ? ":pass" : ":ready");
                             if (!Until(() => strip.IsDisposed, 2200))
                                 throw new Exception("Copy feedback did not dismiss on its own: " + kind);

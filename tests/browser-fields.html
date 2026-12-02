@@ -6,7 +6,7 @@
 <script>
 // Local disposable fixture; signal only pass/fail via the test window title.
 const token = location.hash.slice(1), box = document.querySelector('main'), code = '031402';
-const cases = ['text', 'number', 'slots', 'keypad', 'iframe', 'switch', 'number-alpha', 'readonly', 'readonly-number', 'button', 'reject', 'partial', 'advance', 'unchanged', 'off'];
+const cases = ['text', 'number', 'slots', 'keypad', 'iframe', 'switch', 'number-alpha', 'readonly', 'readonly-number', 'button', 'reject', 'partial', 'advance', 'unchanged', 'off', 'draft'];
 let index = -1;
 let finalField, filled, enters;
 function mark(state) { document.title = 'WAOTP-field-' + token + ':' + cases[index] + ':' + state; }
@@ -43,13 +43,13 @@ function start() {
     else {
       el.type = kind.includes('number') ? 'number' : 'text';
       el.autocomplete = 'one-time-code'; el.readOnly = kind.startsWith('readonly');
-      if (kind === 'text' || kind === 'iframe') el.value = 'abXYcd';
+      if (kind === 'text' || kind === 'iframe' || kind === 'draft') el.value = 'abXYcd';
       if (kind === 'partial') el.maxLength = 2;
       if (kind === 'unchanged') el.value = code;
       if (kind === 'reject' || kind === 'unchanged') el.onbeforeinput = e => e.preventDefault();
       finalField = el;
       el.oninput = () => {
-        filled = el.value === ((kind === 'text' || kind === 'iframe') ? 'ab' + code + 'cd' : code);
+        filled = el.value === (kind === 'draft' ? 'ab' + code + 'cd' : code);
         mark(filled ? 'filled' : 'changed');
         if (kind === 'advance' && filled) {
           const nextField = parent.appendChild(doc.createElement('input')); nextField.focus(); el.remove(); mark('advanced');
@@ -64,7 +64,8 @@ function start() {
     }
     if (kind.startsWith('readonly') || kind === 'number-alpha' || kind === 'button')
       el.onkeydown = e => { if (e.key !== 'F8') mark('changed'); };
-    if (kind === 'text' || kind === 'iframe') el.setSelectionRange(2, 4);
+    if (kind === 'text' || kind === 'iframe') el.select();
+    if (kind === 'draft') el.setSelectionRange(2, 4);
     mark('ready');
   };
   if (kind === 'iframe') {
@@ -77,7 +78,7 @@ function start() {
 function next(e) { if (e.key === 'F8') { e.preventDefault(); start(); } }
 // Clicking the disposable browser to activate it must preserve the initial field and selection.
 document.addEventListener('mousedown', e => { if (index === 0) {
-  e.preventDefault(); const el = box.querySelector('input'); el.focus(); el.setSelectionRange(2, 4);
+  e.preventDefault(); const el = box.querySelector('input'); el.focus(); el.select();
 } });
 document.addEventListener('keydown', next);
 document.addEventListener('keydown', checkEnter, true);

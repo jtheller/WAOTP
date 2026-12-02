@@ -34,7 +34,7 @@ The strip reads **“Click or F11 to copy or autofill”**. Click the banner or 
 
 If several strips are visible, only the newest one still available to copy shows **F11**. Holding the key copies once. When no strip can be copied, the foreground app keeps its usual F11 behavior. If another app already owns the shortcut, the strip offers just the click action.
 
-Since **2.2.0**, autofill presses **Enter** once when it can confirm that the original field received the complete code. For a row of OTP cells, every digit must match and the last cell must still have focus. A page change, truncated code or unconfirmed fill skips Enter. Uncheck **Press Enter after autofill** in the tray menu to keep autofill without submission.
+Since **2.2.0**, autofill presses **Enter** once when the original field contains exactly the verification code. For a row of OTP cells, every digit must match and the last cell must still have focus. A code inserted into a longer draft, a page change, a truncated code or an unconfirmed fill skips Enter. Uncheck **Press Enter after autofill** in the tray menu to keep autofill without submission.
 
 **Shift+click** to copy only. Domain-bound SMS codes are also copy-only. WAOTP does not move focus. Clicking **×**, or letting the **15-second** timeout expire, dismisses the strip without copying or filling. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
 

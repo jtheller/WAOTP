@@ -19,7 +19,7 @@ namespace JTWorks.CodeStrip
         {
             this.first = first;
             this.code = code;
-            single = !MatchesAtCaret(first, code);
+            single = !MatchesWholeField(first, code);
             var group = AdjacentEdits(first, code.Length);
             if (group != null && !AllCellsMatch(group, code)) cells = group;
         }
@@ -54,23 +54,16 @@ namespace JTWorks.CodeStrip
             return edit.FindFirst(TreeScope.Element, new PropertyCondition(ValuePattern.ValueProperty, expected)) != null;
         }
 
-        internal static bool MatchesAtCaret(AutomationElement edit, string expected)
+        internal static bool MatchesWholeField(AutomationElement edit, string expected)
         {
             if (Exactly(edit, expected)) return true;
             object pattern;
-            if (!edit.TryGetCurrentPattern(TextPattern.Pattern, out pattern))
-            {
-                // Value-only providers (including WPF TextBox) can confirm a
-                // newly inserted substring without disclosing the surrounding text.
-                const PropertyConditionFlags matchSubstring = (PropertyConditionFlags)2; // Windows 10 1809+
-                return Environment.OSVersion.Version.Build >= 17763 && edit.FindFirst(TreeScope.Element,
-                    new PropertyCondition(ValuePattern.ValueProperty, expected, matchSubstring)) != null;
-            }
-            var selection = ((TextPattern)pattern).GetSelection();
-            if (selection.Length != 1) return false;
-            var range = selection[0];
-            if (range.CompareEndpoints(TextPatternRangeEndpoint.Start, range, TextPatternRangeEndpoint.End) != 0 ||
-                range.MoveEndpointByUnit(TextPatternRangeEndpoint.Start, TextUnit.Character, -expected.Length) != -expected.Length) return false;
+            if (!edit.TryGetCurrentPattern(TextPattern.Pattern, out pattern)) return false;
+            var whole = ((TextPattern)pattern).DocumentRange;
+            var range = whole.Clone();
+            range.MoveEndpointByRange(TextPatternRangeEndpoint.End, whole, TextPatternRangeEndpoint.Start);
+            if (range.MoveEndpointByUnit(TextPatternRangeEndpoint.End, TextUnit.Character, expected.Length) != expected.Length ||
+                range.CompareEndpoints(TextPatternRangeEndpoint.End, whole, TextPatternRangeEndpoint.End) != 0) return false;
             var match = range.FindText(expected, false, false);
             return match != null && range.Compare(match);
         }
@@ -92,7 +85,7 @@ namespace JTWorks.CodeStrip
                 bool same = Automation.Compare(first, focused);
                 bool last = cells != null && Automation.Compare(cells[cells.Length - 1], focused);
                 if (!same && !last && (cells == null || !Array.Exists(cells, e => Automation.Compare(e, focused)))) return;
-                if ((same && single && MatchesAtCaret(first, code)) || (last && AllCellsMatch(cells, code)))
+                if ((same && single && MatchesWholeField(first, code)) || (last && AllCellsMatch(cells, code)))
                 {
                     if (!writable(focused)) return;
                     var now = AutomationElement.FocusedElement;
