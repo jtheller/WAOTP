@@ -27,6 +27,8 @@ try {
         $options += '/r:' + (Join-Path $wpf ($name + '.dll'))
     }
     $options += '/resource:' + (Join-Path $PSScriptRoot 'ota\public-key.xml') + ',WAOTP.Update.PublicKey'
+    $options += '/resource:' + (Join-Path $PSScriptRoot 'model\context.bin.gz') + ',WAOTP.Language.Context'
+    $options += '/resource:' + (Join-Path $PSScriptRoot 'model\THIRD-PARTY-NOTICE.txt') + ',WAOTP.Language.License.txt'
     $options += '/resource:' + (Join-Path $scratch 'tray-black.ico') + ',WAOTP.Tray.Black'
     $options += '/resource:' + (Join-Path $scratch 'tray-white.ico') + ',WAOTP.Tray.White'
     foreach ($name in 'System.Runtime','System.Runtime.InteropServices.WindowsRuntime','System.Runtime.WindowsRuntime','System.ObjectModel','System.Drawing','System.Windows.Forms','System.Net.Http','Accessibility') {
@@ -49,6 +51,12 @@ try {
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
         & (Join-Path $PSScriptRoot 'tests\Test-Corpus.ps1')
+        $runner = Join-Path $scratch 'ContextChecks.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.ContextChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\ContextChecks.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Context test build failed.' }
+        $evaluation = @('abstentions.tsv','holdout.tsv','reserved.tsv','scripts.tsv') | ForEach-Object { Join-Path $PSScriptRoot ('tests\semantic\'+$_) }
+        & $runner @evaluation
+        if ($LASTEXITCODE -ne 0) { throw 'Context checks failed.' }
         $runner = Join-Path $scratch 'OtaChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.OtaChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\OtaChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'OTA test build failed.' }
@@ -108,7 +116,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

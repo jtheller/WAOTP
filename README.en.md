@@ -42,10 +42,13 @@ The half-torn ticket has no background. It is black on light taskbars and white 
 
 ## Recognition and privacy
 
+Since **2.0**, an on-device multilingual model reads what the recipient is being asked to do and which value belongs to that action. An instruction to sign in can identify a credential even without the word “code”. There is no language or sender allowlist, and no first-run model download. The underlying embeddings were trained on 101 languages; accuracy varies. See the [method, 55-language comparison and known misses](model/README.md).
+
 | Notification title or text | What gets copied |
 | --- | --- |
 | Your verification code is 004812. | `004812` |
 | Phone Link SMS: Your Apple Account code is: 048316. Do not share it with anyone. | `048316` |
+| Riferimento della spedizione: 810492. Per accedere al tuo profilo, inserisci 037561. | `037561` |
 | Your sign-in code is 120 034. | `120034` |
 | Your security code is AB12-CD34. | `AB12-CD34` |
 | Purchase: QXVTYKAZ · Amount: 8,400 JPY · Purchase authorization password: 081729 | `081729` |
@@ -84,5 +87,5 @@ Ordinary builds do not require a private key. Official OTA releases use a dedica
 - On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` checks a real toast, its colours, language, copy feedback, dismissal and 15-second timeout. A separate test window checks Win32 and WPF fields, read-only controls and focus changes. The desktop colours and real clipboard are left alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
 - On an interactive desktop with Edge, `.\build.ps1 -BrowserSmoke` uses a new browser profile and a local page to check copy feedback, number fields, segmented inputs, iframes and focus changes. It does not inspect existing tabs or change the clipboard.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.9.3-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.0.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

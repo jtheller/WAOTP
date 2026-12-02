@@ -1,0 +1,58 @@
+# Final evaluation. Locale is for reporting only; never sent to the extractor. All identifiers and values are invented. No training or calibration reads this file.
+# locale<TAB>expected (- means no strip)<TAB>notification text (\n for a separate element)
+en	037561	The laptop is waiting for you to prove who you are. Key in 037561 there to finish.
+en	-	The laptop was delivered this morning. The packing slip lists 037561 as the serial number.
+zh	037561	新手机还在等你确认是本人。把 037561 填回刚才那个页面就好了。
+zh	-	新手机已经发货，快递回执上写的是 037561。
+it	037561	Per terminare l’accesso sul nuovo telefono, digita 037561 nella schermata rimasta aperta.
+it	-	Il tuo pacco è in viaggio. Il numero di spedizione è 037561.
+pt	037561	Para concluir a entrada na sua conta, digite 037561 na janela que ficou aberta.
+pt	-	Guarde o número da encomenda 037561 para consultar a entrega.
+nl	037561	Vul 037561 in op het aanmeldscherm om te laten zien dat jij het bent.
+nl	-	Je pakket is onderweg. Het verzendnummer is 037561.
+sv	037561	Skriv in 037561 på inloggningssidan så att vi vet att det är du.
+sv	-	Ditt paket har försändelsenummer 037561.
+fi	037561	Syötä 037561 kirjautumisikkunaan vahvistaaksesi henkilöllisyytesi.
+fi	-	Lähetyksesi seurantatunnus on 037561.
+pl	037561	Aby dokończyć logowanie, wpisz 037561 w otwartym wcześniej oknie.
+pl	-	Numer nadania twojej przesyłki to 037561.
+cs	037561	Pro dokončení přihlášení zadejte 037561 do otevřeného okna.
+cs	-	Zásilka byla předána dopravci pod číslem 037561.
+ro	037561	Pentru a finaliza autentificarea, introdu 037561 pe ecranul de unde ai început.
+ro	-	Numărul de urmărire al coletului tău este 037561.
+tr	037561	Oturum açma işlemini bitirmek için açık ekrana 037561 yazın.
+tr	-	Kargonuzun takip numarası 037561 olarak kaydedildi.
+id	037561	Untuk menyelesaikan proses masuk, ketik 037561 di layar yang masih terbuka.
+id	-	Nomor resi paket yang sedang dikirim adalah 037561.
+vi	037561	Nhập 037561 vào màn hình đăng nhập để chứng minh đó là bạn.
+vi	-	Bưu kiện đang được giao với số vận đơn 037561.
+el	037561	Για να ολοκληρώσεις τη σύνδεση, πληκτρολόγησε 037561 στην ανοιχτή οθόνη.
+el	-	Ο αριθμός αποστολής του δέματός σου είναι 037561.
+uk	037561	Щоб завершити вхід, наберіть 037561 у вікні, яке залишилось відкритим.
+uk	-	Номер відправлення вашої посилки — 037561.
+he	037561	כדי להשלים את הכניסה לחשבון, הקלד 037561 בחלון הפתוח.
+he	-	מספר המעקב של החבילה שלך הוא 037561.
+fa	037561	برای تکمیل ورود به حساب، ۰۳۷۵۶۱ را در پنجره باز وارد کنید.
+fa	-	شماره پیگیری بسته شما ۰۳۷۵۶۱ است.
+bn	037561	প্রবেশ শেষ করতে খোলা পর্দায় ০৩৭৫৬১ লিখুন।
+bn	-	আপনার পার্সেলের ট্র্যাকিং নম্বর ০৩৭৫৬১।
+ko	037561	열어 둔 화면에 037561을 입력하면 본인 확인이 끝납니다.
+ko	-	배송 중인 소포의 운송장 번호는 037561입니다.
+th	037561	กรอก 037561 ในหน้าที่เปิดอยู่เพื่อยืนยันตัวตนและเข้าสู่ระบบ
+th	-	หมายเลขติดตามพัสดุที่ส่งให้คุณคือ 037561
+sw	037561	Ili kukamilisha kuingia katika akaunti yako, andika 037561 kwenye dirisha lililo wazi.
+sw	-	Nambari ya kufuatilia kifurushi chako ni 037561.
+ta	037561	உள்நுழைவை முடிக்க திறந்திருக்கும் திரையில் 037561 ஐ உள்ளிடவும்.
+ta	-	உங்கள் பார்சலின் கண்காணிப்பு எண் 037561.
+mr	037561	खात्यात प्रवेश पूर्ण करण्यासाठी उघड्या पडद्यावर ०३७५६१ टाका.
+mr	-	तुमच्या पार्सलचा मागोवा क्रमांक ०३७५६१ आहे.
+et	037561	Sisselogimise lõpuleviimiseks sisesta avatud aknasse 037561.
+et	-	Sinu paki jälgimisnumber on 037561.
+is	037561	Sláðu inn 037561 í opna gluggann til að ljúka innskráningunni.
+is	-	Rakningarnúmer pakkans þíns er 037561.
+en	037561	Shipment 810492 is on its way. To prove this sign-in is yours, key in 037561.
+it	037561	Riferimento della spedizione: 810492. Per accedere al tuo profilo, inserisci 037561.
+nl	037561	Gebruik 037561 om je identiteit te bevestigen. Het factuurnummer is 810492.
+tr	037561	Gönderi numarası 810492. Kimliğinizi doğrulamak için 037561 girin.
+en	-	Two devices requested access. Enter 037561 on the first login screen, or 810492 on the second login screen.
+en	-	Open the link in your email to sign in. The shipment reference is 037561.

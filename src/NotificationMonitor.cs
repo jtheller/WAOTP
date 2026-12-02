@@ -128,7 +128,7 @@ namespace JTWorks.CodeStrip
             CheckAccess(); // Revocation can return an empty snapshot without an exception.
             foreach (var item in cursor.Advance(items, n => n.Id, n => n.CreationTime).OrderBy(n => n.CreationTime))
             {
-                string code; bool copyOnly;
+                string code; bool copyOnly=false;
                 try
                 {
                     var notification = item.Notification;
@@ -137,7 +137,10 @@ namespace JTWorks.CodeStrip
                     var binding = visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                     var lines = binding != null ? binding.GetTextElements().Select(t => t.Text)
                         : visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text);
-                    code = CodeReader.Extract(lines, out copyOnly);
+                    // Read WinRT on its owner thread; model initialization and inference
+                    // must not delay a click, a clipboard write or banner dismissal.
+                    string[] snapshot=lines.ToArray();
+                    code=await Task.Run(() => CodeReader.Extract(snapshot,out copyOnly));
                 }
                 catch (Exception ex)
                 {
@@ -145,7 +148,8 @@ namespace JTWorks.CodeStrip
                     if (ex is ArgumentException || ex is COMException || ex.HResult == unchecked((int)0x80070490)) continue;
                     throw;
                 }
-                if (code != null) onCode(code, copyOnly);
+                if (stopped) return;
+                if (code != null) { CheckAccess(); onCode(code, copyOnly); }
             }
         }
 

@@ -8,7 +8,8 @@ $files=@(foreach ($f in $Corpus) { (Get-Item -LiteralPath $f).FullName })
 $exe=Join-Path ([IO.Path]::GetTempPath()) ('WAOTP-corpus-test-'+[guid]::NewGuid().ToString('N')+'.exe')
 try {
     $csc=Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
-    & $csc /nologo /codepage:65001 /optimize+ /warnaserror+ "/out:$exe" (Join-Path $root 'src\CodeReader.cs') (Join-Path $root 'src\MessageContext.cs') (Join-Path $PSScriptRoot 'CorpusChecks.cs')
+    $resource='/resource:'+(Join-Path $root 'model\context.bin.gz')+',WAOTP.Language.Context'
+    & $csc /nologo /codepage:65001 /optimize+ /warnaserror+ "/out:$exe" $resource (Join-Path $root 'src\CodeReader.cs') (Join-Path $root 'src\MessageContext.cs') (Join-Path $root 'src\SemanticReader.cs') (Join-Path $root 'src\ContextModel.cs') (Join-Path $PSScriptRoot 'CorpusChecks.cs')
     if ($LASTEXITCODE) { throw 'Corpus runner build failed.' }
     if ($ShowFailures) { $files+='--verbose' }
     if ($PublicBenchmark) { $files+='--known-misses='+(Join-Path $PSScriptRoot 'corpus\known-abstentions.tsv') }

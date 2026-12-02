@@ -1,0 +1,163 @@
+# Natural supervision, one message per line. {v} is the credential; {n} is a competing non-credential. The runtime sees neither marker nor language tag.
+en	To finish signing in, enter {v} on the screen you just opened.
+en	Put {v} in the box to prove this device belongs to you.
+en	Someone is trying to access your account. Use {v} to confirm it is you.
+en	Type these characters into the original browser: {v}.
+en	{v} will let you into your account once; keep it to yourself.
+en	Your temporary password is {v}. It is good for ten minutes.
+en	Use the following number to complete your registration: {v}.
+en	We need to check your identity before approving this purchase. Enter {v}.
+en	Your account code is: {v}. Do not share it with anyone.
+en	Confirm the transfer with {v}. The amount is {n} yen.
+en	To approve the charge, type {v} in the app. Merchant reference: {n}.
+en	The previous code was {n}. Use {v} for this attempt instead.
+en	{n} has expired. Your replacement for this login is {v}.
+en	Use {v} this time, not the old value {n}.
+en	Enter {v} on the device where you started signing in. Do not tell anyone this number.
+en	Password reset requested. To choose a new password, enter {v}.
+en	{v} is your one time password.
+en	We sent you this sign-in key: {v}.
+en	Give the verification screen the following answer: {v}.
+en	Finish linking your phone by entering {v}.
+en	Your temporary PIN: {v}. We will never ask you to read it out.
+en	The number to enter is {v}; it expires in five minutes.
+en	Is this you signing in? Prove it with {v}.
+en	Finish setting up your profile.\n{v}\nEnter this on the screen to continue.
+en	Account access\n{v}\nThis expires shortly; keep it private.
+en	Your security code equals {v}; ticket number {n} is for support.
+en	{v}\nUse this value on the login page to continue.
+en	Unlock your account with the phrase “{v}”.
+en	The merchant is Example. The cardholder authorization password is {v}.
+en	Confirm your email address: {v}.
+en	A code expires in {n} minutes.
+en	Your order number is {n}. The parcel will arrive tomorrow.
+en	The shipment tracking number is {n}.
+en	There are {n} reward points in your account.
+en	Payment received. Total: {n} dollars.
+en	{n} is your invoice reference. Keep it for your records.
+en	The tournament ended with {n} points today.
+en	Your support ticket is {n}. Reply if you need more help.
+en	You called us from extension {n}.
+en	Use {n} at checkout to receive a discount.
+en	{n} units remain in the warehouse.
+en	Your train is delayed. Booking reference: {n}.
+en	Medical test results are available. Patient ID {n}.
+en	The payment of {n} was declined.
+en	Your balance is {n}. Do not share your account details.
+en	The temperature sensor has serial number {n}.
+en	Recovery requested. Open the link to change your password. Case: {n}.
+en	A login code will be sent separately. Reference number: {n}.
+en	Your password has changed. If this was you, no action is needed. Device {n}.
+en	For help with verification call extension {n}.
+en	The code {n} has expired; request another.
+en	Do not use {n} to sign in. Your new password will arrive later.
+en	Your previous authentication code was {n}. It no longer works.
+en	Error code {n}: could not sign in.
+en	Today's newspaper had {n} readers.
+en	Parcel locker pickup number: {n}.
+en	You saved {n} photos on your phone.
+zh	请在刚才登录的页面填入 {v}，以确认是你本人。
+zh	输入 {v} 即可完成身份核验，不要告诉任何人。
+zh	本次交易须本人确认：{v}。订单号是 {n}。
+zh	重置密码时请输入 {v}。此口令短时有效。
+zh	上次用的是 {n}，这次请填 {v} 才能继续登录。
+zh	{v}，请将这串字符填入新设备的确认框。
+zh	发票编号 {n}，请留作报销。
+zh	包裹物流单号为 {n}，明天到达。
+zh	您的余额为 {n} 元。登录账户可以查看账单。
+zh	上次的验证码 {n} 已经失效。
+fr	Pour terminer la connexion, saisissez {v} dans la fenêtre ouverte.
+fr	{v} vous permet de confirmer votre identité. Ne le communiquez à personne.
+fr	Pour autoriser cet achat, entrez {v}. La référence de la commande est {n}.
+fr	Réinitialisez votre mot de passe avec {v}.
+fr	Le colis porte le numéro de suivi {n}.
+fr	Le montant de la facture est de {n} euros.
+fr	Le précédent mot de passe {n} a expiré.
+de	Um die Anmeldung abzuschließen, geben Sie {v} im geöffneten Fenster ein.
+de	Bestätigen Sie Ihre Identität mit {v}. Geben Sie diese Zahl nicht weiter.
+de	Die Sendungsnummer Ihres Pakets lautet {n}.
+de	Der Rechnungsbetrag beträgt {n} Euro.
+es	Para terminar de entrar en tu cuenta, escribe {v} en la pantalla.
+es	Usa {v} para comprobar tu identidad. No se lo digas a nadie.
+es	Introduce {v} para autorizar el pago. El número de pedido es {n}.
+es	El número de seguimiento de tu envío es {n}.
+es	Tienes {n} puntos en tu cuenta.
+ru	Для входа в учётную запись введите {v}. Никому не сообщайте эти цифры.
+ru	Чтобы подтвердить личность, наберите {v} в открытом окне.
+ru	Номер заказа {n}. Посылка уже в пути.
+ru	Сумма платежа составляет {n} рублей.
+ar	أدخل {v} في نافذة تسجيل الدخول لتأكيد هويتك.
+ar	لإتمام عملية الشراء اكتب {v}. رقم الطلب {n}.
+ar	رقم تتبع الشحنة هو {n}.
+ar	رصيد حسابك الآن {n} نقطة.
+ja	本人確認のため、先ほどの画面に {v} を入力してください。
+ja	ログインに使う番号は {v} です。他人に教えないでください。
+ja	荷物の追跡番号は {n} です。
+ja	お支払い金額は {n} 円です。
+hi	अपनी पहचान की पुष्टि के लिए खुले पन्ने पर {v} दर्ज करें।
+hi	प्रवेश पूरा करने के लिए {v} लिखें। इसे किसी से साझा न करें।
+hi	आपके पार्सल की ट्रैकिंग संख्या {n} है।
+hi	आपके खाते में {n} अंक हैं।
+en	Your standing password is {n}. Store it for all future sessions.
+en	Your new staff account is ready. This is the initial password you must change after signing in: {n}.
+en	Welcome to your new account. Use the temporary password {n} to create a permanent password.
+en	We assigned your business a permanent account identifier: {n}. Print it on future invoices.
+en	Billing profile\n{n}\nUse this account identifier every time you pay us.
+en	{n}\nThis is the serial number of your replacement device.
+en	To reach the verification department, call {n}.
+en	Your card ends in {n}. The purchase was approved.
+en	Confirm your shipping address. Postal code {n}.
+en	Verify your identity before changing the billing address. The current postal code is {n}.
+en	The last digits of your card are {n}. For security we hide the rest.
+en	We noticed a new sign-in. It was from software version {n}. You do not have to enter anything.
+en	There is no numeric password in this message. Your booking ID is {n}.
+en	Do not enter the old number {n}. We will send a new one separately.
+en	Booking details\nReservation reference\n{n}
+en	Delivery address\nPostal code\n{n}
+en	Statement for this month\nCustomer identifier\n{n}
+en	Please enter the amount you paid: {n}.
+en	To retrieve your parcel, give the warehouse pickup number {n}.
+en	Your current verification number is {v}. It replaces the previous one, {n}.
+en	Here is what to type on your new device\n{v}
+en	Sign-in pending\n{v}\nEnter it before this page closes.
+fr	Adresse d’expédition\nNuméro de suivi\n{n}
+fr	Inscription d'un nouveau salarié. Son mot de passe initial est {n} ; il devra le changer.
+es	La tarjeta utilizada termina en {n}. La compra fue aprobada.
+es	Datos del paquete\nReferencia de envío\n{n}
+de	Lieferanschrift\nPostleitzahl\n{n}
+ru	Сведения о доставке\nНомер отправления\n{n}
+ar	تفاصيل الفاتورة\nرقم العميل\n{n}
+ja	お届け先の郵便番号は {n} です。
+zh	账户永久编号是 {n}，报税时请填写这个编号。
+hi	यह आपके ग्राहक खाते की स्थायी संख्या है: {n}।
+en	Your other browser is waiting. Key in {v} there so we know the person trying to enter is you.
+en	A number appeared on your new tablet. In the waiting box, type {v} to unlock it.
+en	Return to the page you came from. When it asks who is signing in, answer with {v}.
+en	For the next few minutes, {v} can open your personal space. Use it only on the site you visited.
+en	They are sending your new phone today. The paperwork shows {n} as the dispatch number.
+en	The delivery slip for your new device shows {n}; it is already on its way.
+en	We have boxed the new laptop. Read {n} to our support team if the package doesn't arrive.
+en	The shipment document lists {n}. You will not need to sign in to receive it.
+en	You have not been asked to authenticate. The reference for this sale is {n}.
+en	You have an access request. To confirm this request use {v}, not your staff number {n}.
+en	{v} belongs in the identity screen. The other number {n} identifies the parcel.
+en	The number beside the delivery address, {n}, is for the courier. To open the account, type {v}.
+en	There are two waiting devices; use {v} on the first. Use {v} on the other.
+zh	换机后要确认是同一个人，返回原来的界面键入 {v}。
+zh	请把 {v} 写在验证身份的那一栏，操作才会生效。
+zh	这台电脑已经出库，装箱清单上标记的货号为 {n}。
+zh	寄给你的商品已交承运商，面单上印着 {n} 供查询。
+zh	送货签收的存根写有 {n}，这只是本次包裹的编号。
+zh	刚才的登录提醒是真的，账户并没有变化。维修单号 {n} 只作记录。
+ru	Вернитесь к открытому экрану и напечатайте {v}, чтобы войти с другого устройства.
+ru	Новый компьютер ждёт подтверждения. В пустом поле напишите {v}.
+ru	Компьютер уже отправлен; в квитанции о доставке указан {n}.
+fr	L’écran sur votre autre appareil attend une réponse. Tapez {v} pour accéder à votre espace.
+fr	Le téléphone neuf est parti. Son bon de livraison indique {n}.
+de	Das Gerät wartet noch. Tippe {v} auf dem anderen Bildschirm ein, damit die Sitzung beginnen kann.
+de	Das neue Gerät ist unterwegs; auf dem Lieferschein steht {n}.
+es	Regresa a la pestaña anterior y teclea {v} cuando te pida acreditar quién eres.
+es	El recibo del mensajero lleva {n} como referencia.
+ar	عد إلى الشاشة السابقة واكتب {v} لإثبات أنك صاحب الحساب.
+ja	もう一方の端末が待っています。自分の操作であることを示すには {v} と打ってください。
+hi	दूसरे उपकरण पर वापस जाकर {v} टाइप करें, तभी खाते में प्रवेश मिलेगा।

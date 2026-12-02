@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+
+namespace JTWorks.CodeStrip
+{
+    // A local extractive classifier: only the words around a proposed span vote.
+    // Four learned projections correspond to left, right, same clause, and context
+    // outside that clause. No sender, locale, code value, network or UI dependency.
+    internal sealed class ContextModel
+    {
+        private readonly ulong[] keys;
+        private readonly int[] rows;
+        private readonly ushort[] cost;
+        private readonly short[] weights;
+        private readonly float[] scales = new float[4];
+        private readonly int mask, spaceCost;
+        private readonly float bias;
+        internal static readonly Lazy<ContextModel> Local = new Lazy<ContextModel>(() => new ContextModel());
+
+        private ContextModel()
+        {
+            using (var input = typeof(ContextModel).Assembly.GetManifestResourceStream("WAOTP.Language.Context"))
+            using (var zip = new GZipStream(input, CompressionMode.Decompress))
+            using (var stream = new BufferedStream(zip, 65536))
+            using (var r = new BinaryReader(stream))
+            {
+                if (r.ReadUInt32() != 0x31434157) throw new InvalidDataException("Unknown context model.");
+                int n = r.ReadInt32(), slots = 1;
+                if (n < 1 || n > 600000) throw new InvalidDataException("Invalid vocabulary.");
+                while (slots < n*2) slots *= 2;
+                mask=slots-1; keys=new ulong[slots]; rows=new int[slots];
+                cost=new ushort[n+1]; weights=new short[(n+1)*4];
+                bias=r.ReadSingle();
+                for (int k=0;k<4;k++) scales[k]=r.ReadSingle();
+                spaceCost=r.ReadUInt16();
+                for(int i=1;i<=n;i++)
+                {
+                    ulong key=r.ReadUInt64();
+                    int p=Slot(key); keys[p]=key; rows[p]=i; cost[i]=r.ReadUInt16();
+                    for(int k=0;k<4;k++) weights[i*4+k]=r.ReadInt16();
+                }
+            }
+        }
+
+        private int Slot(ulong key)
+        {
+            int p=(int)(key^(key>>32)) & mask;
+            while(rows[p]!=0 && keys[p]!=key) p=(p+1)&mask;
+            return p;
+        }
+        private const ulong Offset=14695981039346656037UL, Prime=1099511628211UL;
+        private static ulong Add(ulong h,int b) { return unchecked((h^(byte)b)*Prime); }
+        private static ulong Rune(ulong h,int c)
+        {
+            if(c<128) return Add(h,c);
+            if(c<2048) return Add(Add(h,192|(c>>6)),128|(c&63));
+            if(c<65536) return Add(Add(Add(h,224|(c>>12)),128|((c>>6)&63)),128|(c&63));
+            return Add(Add(Add(Add(h,240|(c>>18)),128|((c>>12)&63)),128|((c>>6)&63)),128|(c&63));
+        }
+        private struct Piece { internal int Row, Start, End; }
+        // Minimum-cost Unigram segmentation of a normalized lexical run. All
+        // Unicode scalars including unknown ones advance; no language is selected.
+        private void Word(List<Piece> list,string word,int start,int end)
+        {
+            string lower=word.ToLowerInvariant();
+            var cp=new int[lower.Length+1]; int n=1; cp[0]=0x2581;
+            for(int i=0;i<lower.Length;i++)
+            {
+                cp[n++]=Char.ConvertToUtf32(lower,i);
+                if(cp[n-1]>0xffff)i++;
+            }
+            var best=new int[n+1]; var from=new int[n+1]; var row=new int[n+1];
+            for(int i=1;i<=n;i++)best[i]=Int32.MaxValue;
+            for(int i=0;i<n;i++)
+            {
+                ulong h=Offset;
+                for(int j=i;j<n && j<i+64;j++)
+                {
+                    h=Rune(h,cp[j]);
+                    int id=rows[Slot(h)];
+                    if(id==0 && j!=i)continue;
+                    int score=best[i]+(id!=0 ? cost[id] : (i==0 ? spaceCost : 20000));
+                    if(score<best[j+1]) {best[j+1]=score;from[j+1]=i;row[j+1]=id;}
+                }
+            }
+            int first=list.Count;
+            for(int j=n;j>0;j=from[j])
+                if(row[j]!=0)list.Add(new Piece{Row=row[j],Start=start,End=end});
+            list.Reverse(first,list.Count-first);
+        }
+        internal sealed class Document
+        {
+            private readonly ContextModel model;
+            private readonly List<Piece> pieces=new List<Piece>();
+            private readonly List<int> boundaries=new List<int>();
+            private readonly int length;
+            internal Document(ContextModel model,string text)
+            {
+                this.model=model;length=text.Length;
+                int start=-1;
+                for(int i=0;i<=length;)
+                {
+                    int step=i<length && Char.IsSurrogatePair(text,i)?2:1;
+                    var cat=i==length ? UnicodeCategory.SpaceSeparator : CharUnicodeInfo.GetUnicodeCategory(text,i);
+                    bool word=cat<=UnicodeCategory.EnclosingMark;
+                    if(word) {if(start<0)start=i;}
+                    else if(start>=0)
+                    {
+                        // Bound pathological uninterrupted runs without splitting surrogate pairs.
+                        for(int j=start;j<i;) {
+                            int take=Math.Min(i-j,256);
+                            if(Char.IsHighSurrogate(text[j+take-1]))take--;
+                            model.Word(pieces,text.Substring(j,take),j,j+take); j+=take;
+                        }
+                        start=-1;
+                    }
+                    if(i<length && "\n.!?;,。！？；，؟।॥።".IndexOf(text[i])>=0)boundaries.Add(i);
+                    i+=step;
+                }
+            }
+            private int Before(int at) { int i=boundaries.BinarySearch(at);return i<0?~i:i; }
+            internal double Score(int a,int b)
+            {
+                int j=Before(a), k=Before(b);
+                int left=j==0?0:boundaries[j-1]+1, right=k==boundaries.Count?length:boundaries[k];
+                int lo=0,hi=pieces.Count;
+                while(lo<hi){int m=(lo+hi)/2;if(pieces[m].End<=a)lo=m+1;else hi=m;}
+                int last=lo-1;
+                while(lo<pieces.Count && pieces[lo].Start<b)lo++;
+                int first=lo;
+                int outerLeft=left, outerRight=right;
+                if((last<0 || pieces[last].Start<left) && (first>=pieces.Count || pieces[first].End>right))
+                {
+                    if(last>=0) {int prev=Before(pieces[last].Start);left=prev==0?0:boundaries[prev-1]+1;}
+                    if(first<pieces.Count) {int next=Before(pieces[first].End);right=next>=boundaries.Count?length:boundaries[next];}
+                }
+                int[] sums=new int[4], counts=new int[4];
+                for(int i=last;i>=0 && last-i<20 && pieces[i].Start>=left;i--) {
+                    if(last-i<12)Vote(0,pieces[i],sums,counts);
+                    Vote(2,pieces[i],sums,counts);
+                }
+                for(int i=first;i<pieces.Count && i-first<20 && pieces[i].End<=right;i++){
+                    if(i-first<12)Vote(1,pieces[i],sums,counts);
+                    Vote(2,pieces[i],sums,counts);
+                }
+                for(int i=0;i<pieces.Count && counts[3]<48;i++) {
+                    var p=pieces[i];
+                    if(p.End<=outerLeft || p.Start>=outerRight)Vote(3,p,sums,counts);
+                }
+                double total=model.bias;
+                for(int i=0;i<4;i++)total+=model.scales[i]*sums[i]/Math.Sqrt(counts[i]+2);
+                return total;
+            }
+            private void Vote(int k,Piece p,int[] sums,int[] counts)
+            { sums[k]+=model.weights[p.Row*4+k]; counts[k]++; }
+        }
+    }
+}

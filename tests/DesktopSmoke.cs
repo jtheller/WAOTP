@@ -118,6 +118,7 @@ namespace JTWorks.CodeStrip
             string id = "JTWorks.CodeStrip.Test." + Guid.NewGuid().ToString("N");
             string code = "0" + new String(Guid.NewGuid().ToByteArray().Take(5).Select(b => (char)('0' + b % 10)).ToArray());
             string paymentCode = "1" + code.Substring(1);
+            string semanticCode = "2" + code.Substring(1);
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
             using (var accent = new WindowsAccent(null))
@@ -128,6 +129,7 @@ namespace JTWorks.CodeStrip
                 dispatcher.BeginInvoke((Action)(async delegate {
                     var seen = new TaskCompletionSource<CopyStrip>(TaskCreationOptions.RunContinuationsAsynchronously);
                     var payment = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    var semantic = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     int writes = 0;
                     bool payloadOk = false;
                     BannerPalette? simulated = null;
@@ -138,17 +140,24 @@ namespace JTWorks.CodeStrip
                     }, () => slow = new SlowField());
                     using (var monitor = new ListenerLifetime(dispatcher, (value, copyOnly) => {
                         if (value == paymentCode) { payment.TrySetResult(true); return; }
+                        if (value == semanticCode) { semantic.TrySetResult(true); return; }
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
                         strips.Show(value, copyOnly);
                         seen.TrySetResult(Application.OpenForms.OfType<CopyStrip>().Single());
-                    }, ex => { if (ex != null) { seen.TrySetException(ex); payment.TrySetException(ex); } }))
+                    }, ex => { if (ex != null) { seen.TrySetException(ex); payment.TrySetException(ex); semantic.TrySetException(ex); } }))
                     {
                         try
                         {
                             using (var sender = Registry.CurrentUser.CreateSubKey(key))
                                 sender.SetValue("DisplayName", "WAOTP local test");
                             await monitor.StartAsync();
+                            PostToast(id, "context", "<toast><visual><binding template='ToastGeneric'><text>WAOTP local test</text>" +
+                                "<text>Riferimento della spedizione: 810492. Per accedere al tuo profilo, inserisci " + semanticCode +
+                                ".</text></binding></visual><audio silent='true'/></toast>");
+                            if (await Task.WhenAny(semantic.Task, Task.Delay(12000)) != semantic.Task)
+                                throw new TimeoutException("The Italian sign-in instruction did not produce the right number.");
+                            await semantic.Task;
                             PostToast(id, "payment", "<toast><visual><binding template='ToastGeneric'><text>WAOTP test | One-time password for a purchase</text>" +
                                 "<text>Purchase: vexiqjazz. Amount: 8,400 JPY.</text><text>Purchase authorization password: " + paymentCode +
                                 "</text></binding></visual><audio silent='true'/></toast>");
@@ -245,7 +254,7 @@ namespace JTWorks.CodeStrip
                             await Depart(strip, null, 14500, 18000); // The production 15-second timeout.
                             if (writes != 1) throw new InvalidOperationException("Timeout wrote to the clipboard.");
                             result = 0;
-                            Console.WriteLine("Real Windows notifications: account SMS strip and purchase password verified. Accent, copy, dismissal, focus and timeout checks passed.");
+                            Console.WriteLine("Real Windows notifications: Italian sign-in amongst two numbers, account SMS and purchase password verified. Accent, copy, dismissal, focus and timeout checks passed.");
                         }
                         catch (Exception ex) { Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message); }
                         finally

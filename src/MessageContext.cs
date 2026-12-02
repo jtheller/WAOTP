@@ -120,15 +120,17 @@ namespace JTWorks.CodeStrip
         internal static string DecimalDigits(string text)
         {
             StringBuilder copy = null;
+            int chunk=0;
             for (int i = 0; i < text.Length; i++) {
-                char ch = text[i];
-                if (ch < 128 || Char.GetUnicodeCategory(ch) != UnicodeCategory.DecimalDigitNumber) continue;
-                int d = CharUnicodeInfo.GetDecimalDigitValue(ch);
+                if (text[i] < 128 || CharUnicodeInfo.GetUnicodeCategory(text,i) != UnicodeCategory.DecimalDigitNumber) continue;
+                int d = CharUnicodeInfo.GetDecimalDigitValue(text,i);
                 if (d < 0 || d > 9) continue;
-                if (copy == null) copy = new StringBuilder(text);
-                copy[i] = (char)('0' + d);
+                if (copy == null) copy = new StringBuilder(text.Length);
+                copy.Append(text,chunk,i-chunk).Append((char)('0'+d));
+                if (Char.IsSurrogatePair(text,i)) i++;
+                chunk=i+1;
             }
-            return copy == null ? text : copy.ToString();
+            return copy == null ? text : copy.Append(text,chunk,text.Length-chunk).ToString();
         }
     }
 }

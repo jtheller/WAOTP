@@ -1,0 +1,3 @@
+# Only abstention on the exact message is allowed. A wrong answer or false alert fails.
+holdout.tsv	pt	Para concluir a entrada na sua conta, digite 037561 na janela que ficou aberta.
+holdout.tsv	uk	Щоб завершити вхід, наберіть 037561 у вікні, яке залишилось відкритим.

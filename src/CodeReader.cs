@@ -58,6 +58,12 @@ namespace JTWorks.CodeStrip
             @"(?:\b(?:order|invoice|tracking|reference|ref|ticket|case|account|customer|user|username|phone|serial|promo|discount|coupon|error|status|postal|zip|version)(?:[ \t]+(?:id|code|no\.?|number|ending in))?|" +
             @"(?:[订訂][单單]|[运運][单單]|[参參]考|工[单單]|客[户戶]|[账帳賬][户戶]|物流|[电電][话話]|尾[号號]|折扣|[优優]惠)(?:[编編][号號]|[号號][码碼]?|[码碼])?)" +
             @"[ \t]*(?:(?:is|为|為|是)[ \t]*)?[:#=\-]?[ \t]*(?:\n[ \t]*)?$", IgnoreCase);
+        private static readonly Regex Ending = new Regex(@"\b(?:card|account)\s+ending\s+in\s*\z", IgnoreCase);
+        internal static bool IsReferenceSlot(string text,int pos)
+        {
+            string left=Left(text,pos,72);
+            return OtherField.IsMatch(left) || Ending.IsMatch(left);
+        }
         private static readonly Regex Units = new Regex(@"^[ \t]*(?:(?:seconds?|minutes?|hours?|days?)\b|秒|分[钟鐘]|小[时時])", IgnoreCase);
         private static readonly Regex SupportingText = new Regex(
             @"(?:分钟|分鐘|秒)(?:内|內)?有效|请勿(?:向他人)?[泄透]|請勿(?:向他人)?[洩透]|do not share|don.t share|valid for|to (?:verify|sign in|log in)\b", IgnoreCase);
@@ -75,6 +81,7 @@ namespace JTWorks.CodeStrip
             @"confidential|private|personal|sensitive|temporary|secret|purchase|payment|merchant|amount|transaction|currency|" +
             @"required|request(?:ed)?|continue|complete|finish|below|above|following|characters?|letters?|digits?|copy|type|click|link|open|check|use|help|review|hello|thanks|thank|welcome|invalid|incorrect|wrong|missing|hidden|resent|blocked|reset)$", IgnoreCase);
         private static readonly Regex Instruction = new Regex(@"^(?:已|请|請|将|將|正在|发送|發送|过期|過期|有效|输入|輸入|无效|無效)");
+        internal static bool IsInstruction(string value) { return Instruction.IsMatch(value); }
         private static readonly Regex Date = new Regex(@"^(?:(?:19|20)\d{2}[ -]\d{2}[ -]\d{2}|\d{2}[ -]\d{2}[ -](?:19|20)\d{2})$");
         private static readonly Regex Url = new Regex(
             @"(?:https?://|www\.)[^\s<>""，。；、]+|(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}\b|" +
@@ -166,6 +173,17 @@ namespace JTWorks.CodeStrip
             }
             string text = joined.ToString().Replace("\r\n", "\n").Replace('\r', '\n')
                 .Replace(@"\r\n\r\n", "\n\n").Replace(@"\n\n", "\n\n");
+            bool bound; string context; HashSet<int> requiredSlots;
+            string fallback=ReadFields(text,out copyOnly,out bound,out context,out requiredSlots);
+            // Machine-bound SMS, explicit password assignments (including contradictions),
+            // and visibly redacted messages have stronger evidence than an inference.
+            if(copyOnly || bound || String.IsNullOrEmpty(context) || context.Contains("••"))return fallback;
+            return SemanticReader.Choose(context,fallback,requiredSlots);
+        }
+
+        private static string ReadFields(string text,out bool copyOnly,out bool bound,out string context,out HashSet<int> requiredSlots)
+        {
+            bound=false; context=null; requiredSlots=null;
             bool needsRepeat, repeated = false;
             string domainCode = MessageContext.ReadDomainTail(ref text, out copyOnly, out needsRepeat);
             try { text = MessageContext.DecimalDigits(text.Normalize(NormalizationForm.FormKC)); }
@@ -173,6 +191,7 @@ namespace JTWorks.CodeStrip
             text = FormattedLength.Replace(Url.Replace(MessageContext.MaskNoise(Invisible.Replace(text, "")), "…"), "…");
             var fields = new Fields();
             text = fields.Scan(text);
+            context=text; // references, links and stale values already masked; all other prose is retained
             var hints = new List<Match>();
             bool localIntent = MessageContext.Authentication(text);
             bool auth = localIntent || AuthIntent.IsMatch(text) || AuthHeading.IsMatch(text);
@@ -351,7 +370,9 @@ namespace JTWorks.CodeStrip
             // happens to be closer to one of them.
             if (domainCode != null && (!needsRepeat || repeated)) return (direct.HasOffer && direct.Value != domainCode) ||
                 (choice.Labelled && choice.Value != domainCode) ? null : domainCode;
-            return direct.HasOffer || fields.RequiresValue ? direct.Value : choice.Value;
+            bound=direct.HasOffer;
+            if(fields.RequiresValue)requiredSlots=fields.Values;
+            return bound || fields.RequiresValue ? direct.Value : choice.Value;
         }
 
         private sealed class Choice
@@ -377,7 +398,7 @@ namespace JTWorks.CodeStrip
             return true;
         }
 
-        private static bool LooksMixed(string word)
+        internal static bool LooksMixed(string word)
         {
             int digits = 0, changes = 0;
             for (int i = 0; i < word.Length; i++)
@@ -390,7 +411,7 @@ namespace JTWorks.CodeStrip
 
         // Unlabelled alphabetic strings need a stronger shape than numbers.
         // Explicit labels can still carry real dictionary words such as BLUE.
-        private static bool LooksOpaque(string word)
+        internal static bool LooksOpaque(string word)
         {
             if (word.Length < 8) return false;
             int mask = 0, distinct = 0, run = 0, longest = 0, rare = 0, vowels = 0;
@@ -419,7 +440,9 @@ namespace JTWorks.CodeStrip
                 && date.Year >= 1900 && date.Year <= 2099;
         }
 
-        private static bool IsPartOfNumberOrAddress(string text, Match token)
+        internal static bool IsDisplayDate(string digits) { return LooksLikeDate(digits); }
+
+        internal static bool IsPartOfNumberOrAddress(string text, Match token)
         {
             int left = token.Index - 1, right = token.Index + token.Length;
             if (right < text.Length && (text[right] == '…' || String.CompareOrdinal(text, right, "...", 0, 3) == 0)) return true;

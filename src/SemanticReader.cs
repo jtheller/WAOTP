@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+
+namespace JTWorks.CodeStrip
+{
+    internal static class SemanticReader
+    {
+        // Propose verbatim spans, not translated words. Formatting is evidence about
+        // span boundaries only; the model never sees the proposed value or sender ID.
+        private static readonly Regex Tokens = new Regex(
+            @"(?<![A-Za-z0-9_+-])(?:G-[0-9]{6}|[0-9](?: [0-9]){3,7}|[0-9]{2,4}(?:[ -][0-9]{2,4}){1,2}|[A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{2,8}){1,2}|[A-Za-z0-9]{4,16})(?![A-Za-z0-9_-])");
+        private static readonly Regex Quotes = new Regex(@"(?:“(?<v>[^”\n]+)”|「(?<v>[^」\n]+)」|『(?<v>[^』\n]+)』|«(?<v>[^»\n]+)»|""(?<v>[^""\n]+)"")");
+        private static readonly Regex Telephone = new Regex(@"^[0-9]{3}[- ][0-9]{3}[- ][0-9]{4}$");
+        private static readonly Regex UnicodeToken = new Regex(@"(?<![\p{L}\p{M}\p{Nd}_-])[\p{L}\p{M}\p{Nd}]{4,16}(?![\p{L}\p{M}\p{Nd}_-])");
+        private static readonly Regex FieldWord = new Regex(@"\G[\p{L}\p{M}]{2,16}(?=[ \t]*(?:[\n.。!！?？;；]|$))");
+        private sealed class Span { internal int Start, End; internal string Value; internal double Score; }
+        private static void Add(List<Span> spans,int a,int b,string value)
+        {
+            if(spans.Count<96 && !spans.Exists(s=>s.Start==a && s.End==b && s.Value==value))
+                spans.Add(new Span{Start=a,End=b,Value=value});
+        }
+        private static bool InRange(string t, int i, string set) { return i>=0 && i<t.Length && set.IndexOf(t[i])>=0; }
+        private static List<Span> Propose(string text,string fallback)
+        {
+            var spans=new List<Span>();
+            foreach(Match m in UnicodeToken.Matches(text)) {
+                bool nonAscii=false; int digitRuns=0,run=0,maxDigits=0;
+                for(int i=0;i<m.Length;i++) {
+                    char ch=m.Value[i]; if(ch>127)nonAscii=true;
+                    bool digit=Char.IsDigit(ch); run=digit?run+1:0;maxDigits=Math.Max(run,maxDigits);
+                    if(digit && run==1)digitRuns++;
+                }
+                // Adjacent particles in unspaced writing are prose, whereas
+                // alternating letters and short digit runs can be one identifier.
+                if(nonAscii && digitRuns>=2 && maxDigits<4 && !CodeReader.IsReferenceSlot(text,m.Index) &&
+                    !CodeReader.IsPartOfNumberOrAddress(text,m)) Add(spans,m.Index,m.Index+m.Length,m.Value);
+            }
+            foreach(Match m in Tokens.Matches(text)) {
+                if(CodeReader.IsPartOfNumberOrAddress(text,m) || CodeReader.IsReferenceSlot(text,m.Index)) continue;
+                string raw=m.Value, flat=raw.Replace(" ","").Replace("-","");
+                int digits=0,letters=0;
+                foreach(char c in flat) if(c>='0' && c<='9') digits++; else if(Char.IsLetter(c)) letters++;
+                int end=m.Index+m.Length;
+                if(digits>0 && letters==0) {
+                    if(flat.Length<4 || flat.Length>10)continue;
+                    if(Telephone.IsMatch(raw) || InRange(text,m.Index-1,"#＃") || InRange(text,end,"‰％"))continue;
+                    Add(spans,m.Index,end,flat);
+                } else if((digits>0 && letters>0 && CodeReader.LooksMixed(flat)) || (CodeReader.LooksOpaque(flat) &&
+                    (raw==raw.ToUpperInvariant() || Regex.IsMatch(raw,@"[a-z][A-Z].*[a-z][A-Z]"))) || raw==fallback) {
+                    Add(spans,m.Index,end,raw.StartsWith("G-",StringComparison.Ordinal) && digits==6 && letters==1 ? flat.Substring(1):raw);
+                }
+            }
+            foreach(Match m in Quotes.Matches(text)) {
+                Group g=m.Groups["v"];string value=g.Value;
+                if(value.Length<2 || value.Length>24 || value.Trim()!=value)continue;
+                bool good=true;
+                for(int i=0;i<value.Length;i++){
+                    var cat=System.Globalization.CharUnicodeInfo.GetUnicodeCategory(value,i);
+                    if(!Char.IsLetterOrDigit(value,i) && cat!=System.Globalization.UnicodeCategory.NonSpacingMark &&
+                        cat!=System.Globalization.UnicodeCategory.SpacingCombiningMark && value[i]!=' ' && value[i]!='-')good=false;
+                    if(Char.IsSurrogatePair(value,i))i++;
+                }
+                if(good)Add(spans,g.Index,g.Index+g.Length,value);
+            }
+            return spans;
+        }
+        // High confidence can select a value that the old field parser missed or
+        // wrongly rejected. An inconclusive semantic reading leaves precisely
+        // formatted passwords, bare codes and other structural evidence available.
+        internal static string Choose(string text,string fallback,HashSet<int> requiredSlots)
+        {
+            var spans=Propose(text,fallback);
+            if(requiredSlots!=null)
+            {
+                foreach(int pos in requiredSlots) {
+                    var word=FieldWord.Match(text,pos);
+                    if(word.Success && Regex.IsMatch(word.Value,@"[^\u0000-\u007f]") && !CodeReader.IsInstruction(word.Value))
+                        Add(spans,pos,pos+word.Length,word.Value);
+                }
+                spans.RemoveAll(s=>!requiredSlots.Contains(s.Start));
+            }
+            if(spans.Count==0 || spans.Count>=96)return fallback;
+            if(fallback==null && AdjacentAlternatives(text,spans))return null;
+            var doc=new ContextModel.Document(ContextModel.Local.Value,text);
+            Span best=null;
+            double prior=Double.NegativeInfinity;
+            foreach(var span in spans) {
+                // A literal field points to this exact offset, including when its
+                // printed alphabet is outside the legacy token grammar.
+                span.Score=doc.Score(span.Start,span.End)+(requiredSlots!=null?4.0:0);
+                if(span.Value==fallback)prior=Math.Max(prior,span.Score);
+                if(best==null || span.Score>best.Score)best=span;
+            }
+            // Compare distinct values, not repeated mentions of the same password.
+            Span second=null;
+            foreach(var span in spans)
+                if(span.Value!=best.Value && (second==null || span.Score>second.Score))second=span;
+            if(fallback==null && second!=null && Credible(best,1.25) && Credible(second,1.25))return null;
+            if(best.Value==fallback)return best.Score<=-6.5 ? null : fallback;
+            // Ordinary quoted names and words are much more common than spelled-out
+            // passwords. Require stronger semantic evidence to promote those spans.
+            if(Credible(best,1.65) && (second==null || best.Score-second.Score>=1.8) &&
+                (fallback==null || (!Double.IsNegativeInfinity(prior) && prior<=-2.0 && best.Score>=3.5)))return best.Value;
+            return fallback;
+        }
+        private static bool Credible(Span span,double numericThreshold)
+        {
+            if(CodeReader.IsDisplayDate(span.Value))return span.Score>=5.5;
+            foreach(char ch in span.Value) if(Char.IsDigit(ch))return span.Score>=numericThreshold;
+            return span.Score>=3.5;
+        }
+        // Two bare values on consecutive lines have equal claim to the same
+        // instruction. Their distance from that instruction cannot pick one.
+        private static bool AdjacentAlternatives(string text,List<Span> spans)
+        {
+            if(spans.Count<2)return false;
+            spans.Sort((a,b)=>a.Start.CompareTo(b.Start));
+            Span last=null;
+            foreach(var s in spans) {
+                int a=s.Start-1, b=s.End;
+                while(a>=0 && text[a]!='\n' && Char.IsWhiteSpace(text[a]))a--;
+                while(b<text.Length && text[b]!='\n' && Char.IsWhiteSpace(text[b]))b++;
+                if((a>=0 && text[a]!='\n') || (b<text.Length && text[b]!='\n'))continue;
+                if(last!=null && last.End<s.Start && last.Value!=s.Value &&
+                    String.IsNullOrWhiteSpace(text.Substring(last.End,s.Start-last.End)))return true;
+                last=s;
+            }
+            return false;
+        }
+    }
+}
