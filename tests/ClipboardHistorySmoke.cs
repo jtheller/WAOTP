@@ -73,8 +73,10 @@ namespace JTWorks.CodeStrip
             {
                 try
                 {
-                    if (!HistoryClipboard.IsHistoryEnabled() || CountClipboardFormats() != 0 || Items().Length != 0)
-                    { Console.Error.WriteLine("Requires an empty live clipboard and empty enabled Win+V history in a disposable account. Nothing was changed."); return 2; }
+                    if (!HistoryClipboard.IsHistoryEnabled())
+                    { Console.Error.WriteLine("Win+V history is disabled for the test session. Nothing was changed."); return 2; }
+                    if (CountClipboardFormats() != 0 || Items().Length != 0)
+                    { Console.Error.WriteLine("Requires an empty live clipboard and empty history in a disposable account. Nothing was changed."); return 2; }
                     string id = Guid.NewGuid().ToString("N");
                     var texts = new[] { "WAOTP test A " + id, "WAOTP test B " + id, "000821", "VXQKJZMPTR" };
                     sequence = GetClipboardSequenceNumber();

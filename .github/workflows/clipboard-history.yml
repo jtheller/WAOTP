@@ -28,4 +28,12 @@ jobs:
           $key = 'HKCU:\Software\Microsoft\Clipboard'
           New-Item -Path $key -Force | Out-Null
           New-ItemProperty -Path $key -Name EnableClipboardHistory -Value 1 -PropertyType DWord -Force | Out-Null
+          Write-Host "Test session: $((Get-Process -Id $PID).SessionId); desktop sessions: $((Get-Process explorer -ErrorAction SilentlyContinue).SessionId -join ',')"
+          Get-Service -Name 'cbdhsvc*' -ErrorAction SilentlyContinue | Select-Object Name,Status,StartType | Format-Table
+          $policy = Get-ItemProperty 'HKLM:\Software\Policies\Microsoft\Windows\System' -Name AllowClipboardHistory -ErrorAction SilentlyContinue
+          if ($policy -and $policy.AllowClipboardHistory -eq 0) {
+            Set-ItemProperty -Path $policy.PSPath -Name AllowClipboardHistory -Value 1
+          }
+          $clip = [Windows.ApplicationModel.DataTransfer.Clipboard,Windows.ApplicationModel.DataTransfer,ContentType=WindowsRuntime]
+          Write-Host "Local history enabled in the test account: $($clip::IsHistoryEnabled())"
           .\build.ps1 -ClipboardHistorySmoke
