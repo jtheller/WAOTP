@@ -1,5 +1,7 @@
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
@@ -14,7 +16,7 @@ namespace JTWorks.CodeStrip
     // No clipboard contents, third-party field values or window titles are read.
     internal static class FocusedInputSmoke
     {
-        private const int SelectField = 0x8041, FocusSibling = 0x8042, ReadResult = 0x8043, Ready = 0x8044, FieldReady = 0x8045;
+        private const int SelectField = 0x8041, FocusSibling = 0x8042, ReadResult = 0x8043, Ready = 0x8044, FieldReady = 0x8045, ReadF11 = 0x8046;
         private const string Initial = "abXYcd", Sample = "0Q-314", Digits = "031402";
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -23,6 +25,8 @@ namespace JTWorks.CodeStrip
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint pid);
         [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint vk);
+        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr h, int id);
 
         private static int FieldResult(string value, string expected) { return value == Initial ? 0 : value == expected ? 1 : 2; }
 
@@ -40,6 +44,10 @@ namespace JTWorks.CodeStrip
             panel.Children.Add(host); panel.Children.Add(edit); panel.Children.Add(sibling); panel.Children.Add(button);
             window.Content = panel;
             bool ready = false, selected = false;
+            int f11 = 0;
+            window.PreviewKeyDown += (sender, e) => {
+                if (e.Key == System.Windows.Input.Key.F11) { f11++; e.Handled = true; }
+            };
             string expected = "ab" + Sample + "cd";
             window.SourceInitialized += delegate {
                 HwndSource.FromHwnd(new WindowInteropHelper(window).Handle).AddHook(
@@ -61,6 +69,7 @@ namespace JTWorks.CodeStrip
                             });
                         }
                         else if (msg == Ready) { handled = true; return ready ? new IntPtr(1) : IntPtr.Zero; }
+                        else if (msg == ReadF11) { handled = true; return new IntPtr(f11); }
                         else if (msg == FieldReady)
                         {
                             handled = true;
@@ -119,7 +128,8 @@ namespace JTWorks.CodeStrip
             {
                 strip.Present(false);
                 if ((expected != 0 || switchField) && !Until(() => candidate != null && candidate.IsReady, 950))
-                    throw new Exception("The fixture field was not identified: " + name);
+                    throw new Exception("The fixture field was not identified: " + name + " (foreground=" + (GetForegroundWindow() == window) +
+                        ", selected=" + Message(window, FieldReady, which) + ", bookmark=" + (candidate != null) + ", modifiers=" + Forms.Control.ModifierKeys + ").");
                 var copy = strip.Controls[0].AccessibilityObject.GetChild(1);
                 if (physical) pointer.Click(strip, window);
                 else { copy.DoDefaultAction(); if (!failCopy) copy.DoDefaultAction(); }
@@ -133,6 +143,97 @@ namespace JTWorks.CodeStrip
                     throw new Exception(name + ": result " + result + ", expected " + expected + ", writes " + writes);
             }
             Console.WriteLine("Passed: " + name);
+        }
+
+        private static Forms.AccessibleObject Hint(string code)
+        {
+            return Forms.Application.OpenForms.OfType<CopyStrip>().Select(s => s.Controls[0].AccessibilityObject)
+                .Single(a => a.GetChild(0).Name == code).GetChild(1);
+        }
+
+        private static void ShortcutCases(IntPtr window)
+        {
+            uint clipboard = GetClipboardSequenceNumber();
+            var writes = new List<string>(); bool busy = false; int bookmarks = 0;
+            var stack = new StripStack(() => BannerPalette.SystemHighlight, data => {
+                if (!data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")) throw new Exception("Missing clipboard exclusion.");
+                if (busy) { busy = false; throw new ExternalException("Test clipboard busy"); }
+                writes.Add(data.GetText());
+            }, () => { ++bookmarks; return GetForegroundWindow() == window ? FocusedInput.Bookmark() : null; });
+            try
+            {
+                Message(window, SelectField, 5);
+                if (!Until(() => Message(window, FieldReady, 5) == 1, 1200)) throw new Exception("Fixture button not focused.");
+                using (var owner = new Forms.Control())
+                {
+                    if (!RegisterHotKey(owner.Handle, 1, 0x4000, (uint)Forms.Keys.F11)) throw new Exception("Another application owns the fixture's F11.");
+                    try
+                    {
+                        stack.Show(Digits, true);
+                        var hint = Hint(Digits);
+                        if (hint.KeyboardShortcut == "F11" || hint.Name.Contains("F11")) throw new Exception("Unavailable F11 was advertised.");
+                        hint.DoDefaultAction();
+                        if (!writes.SequenceEqual(new[] { Digits })) throw new Exception("F11 conflict prevented clicking.");
+                    }
+                    finally { stack.Clear(); UnregisterHotKey(owner.Handle, 1); }
+                }
+                int delivered = Message(window, ReadF11);
+                BannerPointer.F11(window);
+                if (!Until(() => Message(window, ReadF11) == delivered + 1, 500)) throw new Exception("Idle F11 did not reach the foreground.");
+                ++delivered;
+                writes.Clear();
+                stack.Show(Sample);
+                stack.Show(Digits, true);
+                var older = Hint(Sample); var newer = Hint(Digits);
+                if (older.Name.Contains("F11") || newer.Name != Strings.Get(Caption.CopyOnlyKey) || newer.KeyboardShortcut != "F11")
+                    throw new Exception("Only the newest actionable strip should advertise F11.");
+                BannerPointer.F11(window, delegate {
+                    if (!Until(() => writes.Count == 1, 500) || newer.Name != Strings.Get(Caption.Copied) || older.KeyboardShortcut != "F11")
+                        throw new Exception("F11 did not copy the newest strip and transfer to the older one.");
+                });
+                Until(() => writes.Count > 1, 150);
+                if (!writes.SequenceEqual(new[] { Digits }) || Message(window, ReadF11) != delivered)
+                    throw new Exception("Holding F11 copied twice or leaked the key.");
+
+                // Focus the field after the toast appeared; wait past the original
+                // bookmark's lifetime without touching the banner or the mouse.
+                Message(window, SelectField, 2);
+                if (!Until(() => Message(window, FieldReady, 2) == 1, 1200)) throw new Exception("Fixture edit not focused.");
+                Until(() => false, 2300);
+                BannerPointer.F11(window, delegate {
+                    if (!Until(() => writes.Count == 2, 500)) throw new Exception("F11 did not copy the last strip.");
+                });
+                if (!Until(() => Message(window, ReadResult) == 4, 1400) || !writes.SequenceEqual(new[] { Digits, Sample }) ||
+                    GetForegroundWindow() != window || Message(window, ReadF11) != delivered)
+                    throw new Exception("F11 failed in the late-focused WPF field: field=" + Message(window, ReadResult) + ", copies=" + writes.Count +
+                        ", foreground=" + (GetForegroundWindow() == window) + ", extra F11 events=" + (Message(window, ReadF11) - delivered) + ".");
+                using (var probe = new Forms.Control())
+                    if (!Until(() => RegisterHotKey(probe.Handle, 1, 0x4000, (uint)Forms.Keys.F11) && UnregisterHotKey(probe.Handle, 1), 300))
+                        throw new Exception("F11 was not released after key-up.");
+                BannerPointer.F11(window);
+                ++delivered;
+                if (!Until(() => Message(window, ReadF11) == delivered, 500)) throw new Exception("Processed banners retained F11.");
+
+                stack.Clear();
+                int beforeRetry = bookmarks;
+                busy = true; stack.Show(Digits, true);
+                newer = Hint(Digits);
+                BannerPointer.F11(window);
+                if (!Until(() => newer.Name == Strings.Get(Caption.ClipboardBusyKey), 500)) throw new Exception("Busy copy lost the retry shortcut.");
+                BannerPointer.F11(window);
+                if (!Until(() => writes.Count == 3, 500) || newer.Name != Strings.Get(Caption.Copied) || bookmarks != beforeRetry)
+                    throw new Exception("F11 retry failed or a domain-bound strip requested an input field.");
+                stack.Clear();
+                stack.Show(Sample); stack.Show(Digits);
+                Hint(Digits).Parent.GetChild(2).DoDefaultAction();
+                if (Hint(Sample).KeyboardShortcut != "F11") throw new Exception("Dismissing the latest strip did not restore the earlier shortcut.");
+                stack.Clear();
+                BannerPointer.F11(window); ++delivered;
+                if (!Until(() => Message(window, ReadF11) == delivered, 500) || writes.Count != 3 || GetClipboardSequenceNumber() != clipboard)
+                    throw new Exception("Clear retained F11 or changed the clipboard.");
+            }
+            finally { stack.Clear(); }
+            Console.WriteLine("Passed: OS F11 passthrough, conflict/click fallback, newest strip, no repeat, late WPF focus, retry, dismiss and clear.");
         }
 
         [STAThread]
@@ -165,6 +266,7 @@ namespace JTWorks.CodeStrip
                     RunCase(window, pid, 2, 0, "Another field in the same window", true);
                     RunCase(window, pid, 1, 0, "Clipboard busy", false, true);
                     RunCase(window, pid, 1, 0, "Domain-bound strip only copies", false, false, true);
+                    ShortcutCases(window);
                     return 0;
                 }
                 catch (Exception ex) { Console.Error.WriteLine(ex.Message); return 1; }

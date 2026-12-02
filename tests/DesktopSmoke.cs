@@ -28,6 +28,8 @@ namespace JTWorks.CodeStrip
         [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point screenPoint);
+        [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr h, int id, uint modifiers, uint key);
+        [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr h, int id);
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wparam, IntPtr lparam);
 
         private static void PostToast(string sender, string tag, string payload)
@@ -203,7 +205,7 @@ namespace JTWorks.CodeStrip
                                 throw new InvalidOperationException("Unexpected strip position: " + strip.Bounds + ", work area " + work);
                             if (first.Bounds.Bottom > hint.Bounds.Top || surface.HintFont.Size >= surface.CodeFont.Size)
                                 throw new InvalidOperationException("The code and copy hint overlap or have incorrect font sizes.");
-                            if (first.Name != code || hint.Name != "点击复制或自动填入" || parts.GetChild(2).Name != "关闭")
+                            if (first.Name != code || hint.Name != (hint.KeyboardShortcut == "F11" ? "点击或按 F11 复制或自动填入" : "点击复制或自动填入") || parts.GetChild(2).Name != "关闭")
                                 throw new InvalidOperationException("Unexpected code, hint or dismiss text on the synthetic strip.");
                             if (GetForegroundWindow() == strip.Handle || writes != 0)
                                 throw new InvalidOperationException("The untouched strip took focus or copied.");
@@ -220,7 +222,7 @@ namespace JTWorks.CodeStrip
                             hint = parts.GetChild(1);
                             Strings.Use(Language.English);
                             strips.RefreshLanguage();
-                            if (hint.Name != "Click to copy or autofill" || parts.GetChild(2).Name != "Dismiss")
+                            if (hint.Name != (hint.KeyboardShortcut == "F11" ? "Click or F11 to copy or autofill" : "Click to copy or autofill") || parts.GetChild(2).Name != "Dismiss")
                                 throw new InvalidOperationException("Language switch did not reach the visible strip.");
                             await Depart(strip, delegate {
                                 uint clipboard = GetClipboardSequenceNumber();
@@ -251,8 +253,11 @@ namespace JTWorks.CodeStrip
                             strips.Show(code);
                             strip = Application.OpenForms.OfType<CopyStrip>().Single();
                             await Arrive(strip);
+                            bool hadShortcut = Content(strip).AccessibilityObject.GetChild(1).KeyboardShortcut == "F11";
                             await Depart(strip, null, 14500, 18000); // The production 15-second timeout.
                             if (writes != 1) throw new InvalidOperationException("Timeout wrote to the clipboard.");
+                            if (hadShortcut && !(RegisterHotKey(dispatcher.Handle, 1, 0x4000, (uint)Keys.F11) && UnregisterHotKey(dispatcher.Handle, 1)))
+                                throw new InvalidOperationException("Timeout retained F11.");
                             result = 0;
                             Console.WriteLine("Real Windows notifications: Italian sign-in amongst two numbers, account SMS and purchase password verified. Accent, copy, dismissal, focus and timeout checks passed.");
                         }

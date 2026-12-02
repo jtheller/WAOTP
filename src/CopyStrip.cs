@@ -11,7 +11,7 @@ namespace JTWorks.CodeStrip
 {
     internal interface IFillTarget : IDisposable { bool IsReady { get; } Task<bool> Insert(string value); }
 
-    internal sealed class StripStack
+    internal sealed class StripStack : IDisposable
     {
         private sealed class Slot
         {
@@ -24,6 +24,7 @@ namespace JTWorks.CodeStrip
 
         // In arrival order. A slot stays occupied until its outgoing strip has closed.
         private readonly List<Slot> slots = new List<Slot>();
+        private readonly BannerShortcut shortcut = new BannerShortcut();
         private readonly Func<BannerPalette> readPalette;
         private readonly Action<DataObject> writeClipboard;
         private readonly Func<IFillTarget> bookmarkFocus;
@@ -57,23 +58,36 @@ namespace JTWorks.CodeStrip
         {
             var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, bookmarkFocus, copyOnly);
             slot.Current = strip;
+            strip.ActionEnded += RefreshShortcut;
             strip.FormClosed += delegate {
                 string next = slot.NextCode;
                 slot.NextCode = null;
-                if (next == null) slots.Remove(slot);
+                if (next == null) { slots.Remove(slot); RefreshShortcut(); }
                 else Present(slot, next, slot.NextCopyOnly);
             };
             strip.Present();
+            RefreshShortcut();
+        }
+
+        private void RefreshShortcut()
+        {
+            var latest = slots.LastOrDefault(s => s.Current != null && s.Current.CanCopy);
+            shortcut.Follow(latest == null ? null : latest.Current);
         }
 
         internal void Clear()
         {
-            foreach (var slot in slots.ToArray())
+            var closing = slots.ToArray();
+            slots.Clear();
+            shortcut.Clear();
+            foreach (var slot in closing)
             {
                 slot.NextCode = null;
                 slot.Current.Close(); // Revoked access and exit clear codes immediately.
             }
         }
+
+        public void Dispose() { Clear(); }
 
         internal void RefreshLanguage()
         {
@@ -105,9 +119,12 @@ namespace JTWorks.CodeStrip
         private readonly Action<DataObject> writeClipboard;
         private readonly Func<IFillTarget> bookmarkFocus;
         private static CopyStrip pendingFill;
-        private IFillTarget prepared, target;
+        private IFillTarget prepared, previous, target;
         private int preparedAt;
         private bool copied, copying;
+        internal bool CanCopy { get { return Visible && !IsDisposed && !Disposing && !IsLeaving && !copied; } }
+        internal bool CanAutofill { get { return bookmarkFocus != null; } }
+        internal event Action ActionEnded;
 
         internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<IFillTarget> bookmarkFocus = null, bool copyOnly = false)
         {
@@ -158,7 +175,21 @@ namespace JTWorks.CodeStrip
 
         internal void RefreshLanguage()
         {
-            panel.SetHint(Strings.Get(hintCaption));
+            var caption = hintCaption;
+            if (panel.HasShortcut)
+            {
+                if (caption == Caption.Copy) caption = Caption.CopyKey;
+                else if (caption == Caption.CopyOnly) caption = Caption.CopyOnlyKey;
+                else if (caption == Caption.ClipboardBusy) caption = Caption.ClipboardBusyKey;
+            }
+            panel.SetHint(Strings.Get(caption));
+        }
+
+        internal void ShowShortcut(bool show)
+        {
+            if (IsDisposed || Disposing || panel.HasShortcut == show) return;
+            panel.HasShortcut = show;
+            RefreshLanguage();
         }
 
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
@@ -187,11 +218,12 @@ namespace JTWorks.CodeStrip
         {
             if (IsLeaving || IsDisposed || Disposing) return;
             CancelFill();
-            Release(ref prepared);
+            ReleasePrepared();
             if (motion == null || !MotionEnabled) { Close(); return; }
             float current = IsAtRest ? 0 : motion.CurrentOffset;
             if (current >= Width - .5f) { Close(); return; }
             Slide(Phase.Leaving, current, Width);
+            if (ActionEnded != null) ActionEnded();
         }
 
         private static bool CompositionFailure(Exception ex)
@@ -318,30 +350,52 @@ namespace JTWorks.CodeStrip
             base.WndProc(ref m);
         }
 
+        internal void WarmShortcutFocus()
+        {
+            // Give the copy already in progress first use of the UIA worker.
+            if (pendingFill == null) PrepareFocus();
+        }
+
         private void PrepareFocus()
         {
             if (bookmarkFocus == null || copied || copying || IsDisposed || IsLeaving || (ModifierKeys & Keys.Shift) != 0) return;
             int now = Environment.TickCount;
             if (prepared != null && unchecked((uint)(now - preparedAt)) < 1000) return;
-            Release(ref prepared);
+            // Keep the previous bookmark until its replacement has identified the
+            // field. Insert still rechecks the exact focused element before writing.
+            Release(ref previous);
+            previous = prepared;
+            prepared = null;
             preparedAt = now;
             try { prepared = bookmarkFocus(); } catch (Exception) { /* Copy is still available. */ }
         }
 
-        private void CopyCode()
+        private static IFillTarget TakeReady(ref IFillTarget slot)
         {
-            if (IsLeaving || copied || copying || code == null) return;
+            try
+            {
+                if (slot != null && slot.IsReady) { var ready = slot; slot = null; return ready; }
+            }
+            catch (Exception) { /* Never wait for or guess a missing field. */ }
+            return null;
+        }
+
+        private void ReleasePrepared() { Release(ref prepared); Release(ref previous); }
+
+        internal void CopyCode()
+        {
+            if (!CanCopy || copying || code == null) return;
             PrepareFocus();
             copying = true;
             try
             {
                 if (pendingFill != null) pendingFill.CancelFill();
-                if (prepared != null && (ModifierKeys & Keys.Shift) == 0)
+                if ((ModifierKeys & Keys.Shift) == 0)
                 {
-                    try { if (prepared.IsReady) { target = prepared; prepared = null; pendingFill = this; } }
-                    catch (Exception) { /* Never wait for or guess a missing field. */ }
+                    target = TakeReady(ref prepared) ?? TakeReady(ref previous);
+                    if (target != null) pendingFill = this;
                 }
-                Release(ref prepared);
+                ReleasePrepared();
                 var data = new DataObject();
                 data.SetText(code, TextDataFormat.UnicodeText);
                 using (var marker = new MemoryStream(new byte[4]))
@@ -353,6 +407,7 @@ namespace JTWorks.CodeStrip
                 if (IsDisposed || IsLeaving) { CancelFill(); return; }
                 hintCaption = Caption.Copied;
                 RefreshLanguage();
+                if (ActionEnded != null) ActionEnded();
                 if (IsAtRest) Hold();
             }
             catch (ExternalException) { CancelFill(); if (!copied && !IsDisposed) { hintCaption = Caption.ClipboardBusy; RefreshLanguage(); } }
@@ -389,7 +444,7 @@ namespace JTWorks.CodeStrip
             if (disposing)
             {
                 CancelFill();
-                Release(ref prepared);
+                ReleasePrepared();
                 timer.Dispose();
                 if (motion != null) { motion.Dispose(); motion = null; }
                 code = null; codeFont.Dispose(); hintFont.Dispose();

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -75,7 +76,7 @@ namespace JTWorks.CodeStrip
                         IFillTarget candidate = null;
                         string sample = kind == "number-alpha" ? "0Q-314" : "031402";
                         using (var pointer = new BannerPointer())
-                        using (var strip = new CopyStrip(sample, Screen.FromHandle(window), 0, BannerPalette.SystemHighlight,
+                        using (var stack = new StripStack(() => BannerPalette.SystemHighlight,
                             data => { if (data.GetText() != sample) throw new Exception("Wrong test copy payload."); ++writes;
                                 if (kind == "iframe") pointer.Nudge();
                                 if (kind == "switch" && BannerPointer.GetForegroundWindow() == window &&
@@ -86,12 +87,20 @@ namespace JTWorks.CodeStrip
                                 if (BannerPointer.GetForegroundWindow() != window) return null;
                                 return candidate = FocusedInput.Bookmark(); }))
                         {
-                            strip.Present(false);
+                            stack.Show(sample);
+                            var strip = Application.OpenForms.OfType<CopyStrip>().Single();
+                            if (!Until(() => strip.IsAtRest, 1200)) throw new Exception("Browser test banner did not arrive.");
                             if (kind != "button" && !kind.StartsWith("readonly", StringComparison.Ordinal)
                                 && !Until(() => candidate != null && candidate.IsReady, 950))
                                 throw new Exception("The browser field was not identified: " + kind);
-                            pointer.Click(strip, window);
-                            if (!Until(() => writes != 0, 3000)) throw new Exception("No copy on click for " + kind);
+                            if (kind == "slots")
+                            {
+                                if (strip.Controls[0].AccessibilityObject.GetChild(1).KeyboardShortcut != "F11")
+                                    throw new Exception("F11 is unavailable in the Edge fixture.");
+                                BannerPointer.F11(window);
+                            }
+                            else pointer.Click(strip, window);
+                            if (!Until(() => writes != 0, 3000)) throw new Exception("No copy for " + kind);
                             bool positive = kind != "button" && kind != "switch" && kind != "number-alpha" && !kind.StartsWith("readonly", StringComparison.Ordinal);
                             var hint = strip.Controls[0].AccessibilityObject.GetChild(1);
                             bool acknowledged = hint.Name == Strings.Get(Caption.Copied);
@@ -102,7 +111,7 @@ namespace JTWorks.CodeStrip
                             var state = State(window, browser.Id, prefix);
                             bool ok = writes == 1 && acknowledged && state == expected &&
                                 BannerPointer.GetForegroundWindow() == window && GetClipboardSequenceNumber() == clipboard;
-                            Console.WriteLine((ok ? "Passed" : "FAILED") + ": Edge " + kind + " (" + state + ")");
+                            Console.WriteLine((ok ? "Passed" : "FAILED") + ": Edge " + kind + (kind == "slots" ? " via F11" : "") + " (" + state + ")");
                             if (!ok)
                             {
                                 ++failures;

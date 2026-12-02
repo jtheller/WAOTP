@@ -158,6 +158,7 @@ namespace JTWorks.CodeStrip
         internal Rectangle DismissBounds { get; set; }
         internal Font CodeFont, HintFont;
         internal string Value, Hint;
+        internal bool HasShortcut;
         internal Action Copy, Dismiss;
 
         internal BannerSurface()
@@ -215,6 +216,7 @@ namespace JTWorks.CodeStrip
             public override AccessibleRole Role { get { return index == 2 ? AccessibleRole.PushButton : AccessibleRole.StaticText; } }
             public override string Name { get { return index == 0 ? view.Value : index == 1 ? view.Hint : Strings.Get(Caption.Dismiss); } }
             public override string Description { get { return index == 2 ? Strings.Get(Caption.DismissHelp) : null; } }
+            public override string KeyboardShortcut { get { return index != 2 && view.HasShortcut ? "F11" : null; } }
             public override string DefaultAction { get { return Strings.Get(index == 2 ? Caption.Dismiss : Caption.Copy); } }
             public override Rectangle Bounds { get { return view.RectangleToScreen(index == 0 ? view.CodeBounds : index == 1 ? view.HintBounds : view.DismissBounds); } }
             public override void DoDefaultAction()

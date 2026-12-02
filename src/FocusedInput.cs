@@ -8,7 +8,7 @@ using System.Windows.Automation;
 
 namespace JTWorks.CodeStrip
 {
-    // No field values or document contents are read; only a click can insert.
+    // No field values or document contents are read; only a click or F11 can insert.
     internal sealed class FocusedInput : IFillTarget
     {
         private readonly IntPtr foreground, focus;

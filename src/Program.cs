@@ -8,8 +8,8 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyTitle("WAOTP")]
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
-[assembly: System.Reflection.AssemblyDescription("Click to copy verification codes from Windows notifications.")]
-[assembly: System.Reflection.AssemblyVersion("2.0.0.0")]
+[assembly: System.Reflection.AssemblyDescription("Copy verification codes from Windows notifications with a click or F11.")]
+[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -223,7 +223,7 @@ namespace JTWorks.CodeStrip
                 SystemEvents.DisplaySettingsChanged -= AppearanceChanged;
                 accent.Dispose();
                 if (listener != null) listener.Dispose();
-                strips.Clear();
+                strips.Dispose();
                 tray.Visible = false;
                 tray.Dispose();
                 if (icon != null) icon.Dispose();

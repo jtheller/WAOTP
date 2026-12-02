@@ -11,7 +11,7 @@ namespace JTWorks.CodeStrip
         Starting, Listening, Denied, Unavailable, Preview,
         Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError,
         Startup, StartupWindows, StartupOther, StartupUnavailable, StartupFailed, StartupWindowsHelp,
-        Copy, CopyOnly, Copied, ClipboardBusy, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
+        Copy, CopyOnly, Copied, ClipboardBusy, CopyKey, CopyOnlyKey, ClipboardBusyKey, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
         UpdateAuto, UpdateNotes, UpdateIdle, UpdateChecking, UpdateCurrent, UpdateAvailable,
         UpdateDownloading, UpdateWaiting, UpdateStarting, UpdateInvalid, UpdateFailed, UpdateManual
     }
@@ -53,6 +53,9 @@ namespace JTWorks.CodeStrip
                 case Caption.ReadError: return chinese ? "读取失败（0x{0:X8}），将自动重试" : "Read failed (0x{0:X8}). WAOTP will retry automatically.";
                 case Caption.Copy: return chinese ? "点击复制或自动填入" : "Click to copy or autofill";
                 case Caption.CopyOnly: return chinese ? "点击复制" : "Click to copy";
+                case Caption.CopyKey: return chinese ? "点击或按 F11 复制或自动填入" : "Click or F11 to copy or autofill";
+                case Caption.CopyOnlyKey: return chinese ? "点击或按 F11 复制" : "Click or F11 to copy";
+                case Caption.ClipboardBusyKey: return chinese ? "剪贴板正忙，点击或按 F11 重试" : "Clipboard busy. Click or press F11 to retry.";
                 case Caption.Copied: return chinese ? "已复制" : "Copied";
                 case Caption.ClipboardBusy: return chinese ? "剪贴板正忙，点击重试" : "Clipboard busy. Click to retry.";
                 case Caption.Dismiss: return chinese ? "关闭" : "Dismiss";

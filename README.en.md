@@ -2,9 +2,9 @@
 
 [简体中文](README.md) · English
 
-WAOTP puts verification codes from Windows notifications in a small strip at the top right of your screen. Click to copy the code. If your cursor is already in an editable field, WAOTP also tries to fill it in. There is no main window. Right-click the tray icon for all controls.
+WAOTP puts verification codes from Windows notifications in a small strip at the top right of your screen. Click the strip or press **F11** to copy the code. If your cursor is already in an editable field, WAOTP also tries to fill it in. There is no main window. Right-click the tray icon for settings.
 
-![WAOTP strip: 008214, Click to copy or autofill, and a dismiss glyph](preview.en.png)
+![WAOTP strip: 008214, Click or F11 to copy or autofill, and a dismiss glyph](preview.en.png)
 
 ## Install and get started
 
@@ -30,7 +30,9 @@ Right-click the tray icon → **Updates** to see your version, check now, or tur
 
 The square, solid-color banner glides in horizontally and settles flush with the right edge of the monitor containing the pointer. The code, hint and **×** travel together. Windows desktop composition plays both transitions using the edge motion from Microsoft’s [WinJS animation library](https://github.com/winjs/winjs/blob/master/src/js/WinJS/Animations.js).
 
-The strip reads **“Click to copy or autofill.”** Click the code, hint or empty area to copy. The strip shows **“Copied”** as soon as the clipboard is ready, then slides out. If a writable field already had focus, WAOTP also tries to insert the code at the caret, replacing only the selection. A missing field, a focus change or a website that rejects input has no effect on the copy and produces no extra message.
+The strip reads **“Click or F11 to copy or autofill”**. Click the banner or press **F11** to copy. The strip shows **“Copied”** as soon as the clipboard is ready, then slides out. If a writable field already had focus, WAOTP also tries to insert the code at the caret, replacing only the selection. A missing field, a focus change or a website that rejects input has no effect on the copy and produces no extra message.
+
+If several strips are visible, only the newest one still available to copy shows **F11**. Holding the key copies once. When no strip can be copied, the foreground app keeps its usual F11 behavior. If another app already owns the shortcut, the strip offers just the click action.
 
 **Shift+click** to copy only. Domain-bound SMS codes are also copy-only. WAOTP does not move focus or press Enter. Clicking **×**, or letting the **15-second** timeout expire, dismisses the strip without copying or filling. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
 
@@ -67,7 +69,7 @@ The parser handles localized verification prompts, SMS domain footers and decima
 
 Without sign-in wording, a long uppercase string on a line by itself can still qualify if it looks random. Links, email addresses and labelled order or ticket numbers are excluded. Two equally plausible values produce no strip. If Windows only shows a link or cuts off the code, open the original message.
 
-WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). Notifications and codes stay on the device: they are never logged or uploaded with update requests. The updater anonymously reads this project’s GitHub release assets and their official download hosts; it does not read the clipboard. Only clicking the strip writes to the clipboard and sets the [Windows flag excluding it from clipboard history and cloud sync](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats). Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
+WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). Notifications and codes stay on the device: they are never logged or uploaded with update requests. The updater anonymously reads this project’s GitHub release assets and their official download hosts; it does not read the clipboard. Only clicking the strip or pressing its advertised F11 shortcut writes to the clipboard and sets the [Windows flag excluding it from clipboard history and cloud sync](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats). Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
 
 Targets Windows 10 version 1607 and later, and Windows 11. Real notifications were tested on Windows 10 22H2. If the sample works but no codes appear, check that the original notification reached Windows Notification Center with readable text, then check **Notification access settings** in the tray menu. On desktops that expose snapshots but no change events, WAOTP checks about once a second.
 
@@ -87,5 +89,5 @@ Ordinary builds do not require a private key. Official OTA releases use a dedica
 - On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` checks a real toast, its colours, language, copy feedback, dismissal and 15-second timeout. A separate test window checks Win32 and WPF fields, read-only controls and focus changes. The desktop colours and real clipboard are left alone.
 - On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
 - On an interactive desktop with Edge, `.\build.ps1 -BrowserSmoke` uses a new browser profile and a local page to check copy feedback, number fields, segmented inputs, iframes and focus changes. It does not inspect existing tabs or change the clipboard.
-- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.0.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.1.0-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
 - For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.

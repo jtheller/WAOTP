@@ -47,7 +47,7 @@ try {
         '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Net.Http.dll','/r:Accessibility.dll',
         ('/win32manifest:'+(Join-Path $root 'src\application.manifest')),('/out:'+$app),
         ('/resource:'+(Join-Path $root 'ota\public-key.xml')+',WAOTP.Update.PublicKey'))
-    $sources = foreach ($name in 'OtaFeed','OtaInstall','TrayUpdates','Language','CopyStrip','BannerMotion','BannerPalette') { Join-Path $root ('src\'+$name+'.cs') }
+    $sources = foreach ($name in 'OtaFeed','OtaInstall','TrayUpdates','Language','CopyStrip','BannerMotion','BannerPalette','BannerShortcut') { Join-Path $root ('src\'+$name+'.cs') }
     & (Join-Path $fw 'csc.exe') @opts @sources (Join-Path $PSScriptRoot 'OtaClientSmoke.cs')
     if ($LASTEXITCODE) { throw 'Test client compile failed.' }
     if (-not $Standalone) {
