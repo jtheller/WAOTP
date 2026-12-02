@@ -4,7 +4,7 @@ The tests call the same `CodeReader.Extract` method that consumes Windows notifi
 
 ## Sources and scope
 
-[formats.tsv](formats.tsv) contains 182 original scenarios: payment authorizations, sign-in and account recovery, SMS, quoted phrases, letter-only codes, localized digits, flattened previews, and messages that should produce no strip. Examples model the [WICG origin-bound SMS format](https://wicg.github.io/sms-one-time-codes/), [Google SMS Retriever](https://developers.google.com/identity/sms-retriever/verify), [Twilio Verify](https://www.twilio.com/docs/verify/verification-templates), [Amazon Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pool-settings-message-customizations.html), [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates), [Alibaba Cloud SMS](https://help.aliyun.com/zh/sms/user-guide/verification-code-template-specifications) and [Tencent Cloud SMS](https://cloud.tencent.com/document/faq/382/13301). These scenarios use original wording and fake values.
+[formats.tsv](formats.tsv) contains 202 scenarios: payment authorizations, sign-in and account recovery, SMS, quoted phrases, letter-only codes, localized digits, flattened previews, and messages that should produce no strip. Examples model the [WICG origin-bound SMS format](https://wicg.github.io/sms-one-time-codes/), [Google SMS Retriever](https://developers.google.com/identity/sms-retriever/verify), [Twilio Verify](https://www.twilio.com/docs/verify/verification-templates), [Amazon Cognito](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pool-settings-message-customizations.html), [Supabase email templates](https://supabase.com/docs/guides/auth/auth-email-templates), [Alibaba Cloud SMS](https://help.aliyun.com/zh/sms/user-guide/verification-code-template-specifications) and [Tencent Cloud SMS](https://cloud.tencent.com/document/faq/382/13301). The Phone Link regression uses the reported Apple Account wording with a fictional sender number and test codes.
 
 The optional importer reads **actual published bodies**, not example verification requests or users’ received messages. It downloads 256 source files at these Git revisions, substitutes test values and renders the visible text. The bodies are not redistributed with WAOTP.
 
@@ -20,14 +20,16 @@ The importer produces 1,077 upstream records. It also produces 1,887 separate st
 
 ## Measured results
 
-Same **6,134 distinct inputs**, same answers and same runner for the last release and this release. A wrong value on a positive is counted separately from a false alert when there is no code.
+The original comparison used the same **6,134 distinct inputs**, same answers and same runner for both releases. A wrong value on a positive is counted separately from a false alert when there is no code.
 
 | Version | Exact code (2,387 positives) | Missed | Wrong code | Correctly silent (3,747 negatives) | False alerts |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 1.8.0 | 1,180 | 1,187 | 20 | 3,691 | 56 |
 | 1.9.0 | 2,373 | 14 | 0 | 3,747 | 0 |
 
-The checked-in suite is 991 cases. The unmodified upstream bodies produce 1,760 cases (891 distinct records contributed a new input); their modified counterparts produce 3,383. Mozilla was added after the initial four-source pass: the first run got 754/814 original Mozilla cases right, without a wrong code or false alert. Its flattened prompts exposed a missing relationship between a localized field name ending in a colon and the following credential. After that change the same 814 cases pass; those final results are **regression results**, not an independent accuracy estimate.
+In 1.9.3 the checked-in suite grew from 991 to **1,063** distinct notifications. On the 72 additional account-code cases, 1.9.2 found 6 of 56 codes and raised one false alert on 16 negatives. Version 1.9.3 found all 56 and stayed silent on all 16. Across the combined **6,206** cases, the only misses were the same 14 documented below, with no wrong code or false alert.
+
+The unmodified upstream bodies produce 1,760 cases (891 distinct records contributed a new input); their modified counterparts produce 3,383. Mozilla was added after the initial four-source pass: the first run got 754/814 original Mozilla cases right, without a wrong code or false alert. Its flattened prompts exposed a missing relationship between a localized field name ending in a colon and the following credential. After that change the same 814 cases pass; those final results are **regression results**, not an independent accuracy estimate.
 
 The [14 documented misses](known-abstentions.tsv) are variants of four Bulgarian/Indonesian account-creation and phone-added bodies with an unexplained number. The upstream template confirms that it is an OTP; the text shown to the user does not identify it as one. WAOTP leaves it alone. These misses are still counted in the table. There is no sender or template-ID exception in the application. These results do not estimate correctness on a random inbox.
 

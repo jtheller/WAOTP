@@ -45,6 +45,7 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角。点一下就�
 | 通知标题或正文 | 点击复制的内容 |
 | --- | --- |
 | 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
+| 手机连接短信：Your Apple Account code is: 048316. Do not share it with anyone. | `048316` |
 | 标题「驗證碼」，正文「００３９」 | `0039` |
 | Your sign-in code is 120 034. | `120034` |
 | Your security code is AB12-CD34. | `AB12-CD34` |
@@ -83,5 +84,5 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 - 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送本地静音通知，验证换色、切换语言、复制反馈、关闭及 15 秒超时；另用独立窗口验证 Win32 和 WPF 输入框、只读框和焦点变化。不会更改 Windows 配色或剪贴板。
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
 - 已安装 Edge 的交互式桌面：`.\build.ps1 -BrowserSmoke` 用临时浏览器配置打开本地测试页，实际点击横幅并检查复制反馈、数字框、分格框、内嵌页面和焦点切换。不会读取现有网页或更改剪贴板。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.9.2-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-1.9.3-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

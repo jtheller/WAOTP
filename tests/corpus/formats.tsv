@@ -1,4 +1,24 @@
 # family	id	channel	shapes	body (\n separates notification text elements)
+account-sms	apple-phone-link	sms	six	+12025550147\nYour Apple Account code is: {otp}. Do not share it with anyone.
+account-sms	preview-ends-after-code	sms	digits,mixed	Your Example Account code is: {otp}.
+account-sms	account-code-wrapped	sms	digits,wide	+12025550147\nYour North Lake account code is:\n{otp}.\nDo not share it with anyone.
+account-sms	account-code-purpose	sms	digits,grouped	Account code: {otp}. Enter it to sign in.
+account-sms	account-code-expiry	sms	digits	Account code: {otp}. It expires in 10 minutes.
+account-sms	account-code-before-ref	sms	digits	Your Meadow Account code is: {otp}. Order number: {ref}.
+account-sms	both-credentials	sms	none	Your Example account code is: 048316. Your other account code is: 671839.
+account-sms	account-id-and-otp	sms	digits	Your account ID is: {ref}. Your Example account code is: {otp}.
+account-sms	billing-code-and-otp	email	digits	Billing account code: {ref}. Verification code: {otp}. Do not share it with anyone.
+account-sms	clipped	sms	none	+12025550147\nYour Apple Account code is: 048… Do not share it with anyone.
+account-sms	reference-only	email	none	Account code: {ref}.
+account-sms	billing-only	email	none	Your billing account code is: {ref}. Include it on invoices.
+account-sms	private-account-id	sms	none	Your account number is: {ref}. Do not share it with anyone.
+account-sms	private-order-code	sms	none	Your order code is: {ref}. Do not share it with anyone.
+account-sms	auth-heading	email	digits	Verify your identity\nAccount code: {otp}.
+account-sms	account-code-letters	sms	letters	Your Meadow account code is: {otp}. Do not share it with anyone.
+account-sms	no-value	sms	none	611611\nYour Apple Account code is:
+account-sms	account-status	sms	none	Your Apple Account code is unavailable.
+account-sms	standing-code	email	none	Your permanent account code is: {ref}. Use it on every invoice.
+account-sms	old-code	sms	digits	Your previous account code is: {ref}. Your Meadow Account code is: {otp}.
 protocol	webotp-only	sms	lines:digits,mixed,letters	@login.example.test #{otp}
 protocol	webotp-embedded	sms	lines:digits,mixed	Purchase with Meadow.\n@pay.example.test #{otp} @shop.example.test
 protocol	webotp-repeated	sms	digits,mixed	Enter {otp} to confirm your sign-in.\n@login.example.test #{otp}

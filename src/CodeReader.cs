@@ -23,10 +23,16 @@ namespace JTWorks.CodeStrip
             MessageContext.DetailLabel + @"|(?:[软軟]件|[产產]品)授[权權][码碼]|" +
             @"(?:商[户戶家](?:名[称稱]|名|[编編][号號])?|收款方|交易(?:金[额額]|商[户戶]|[对對]方|[编編][号號]|[时時][间間])|金[额額]|[幣币][种種]|[订訂][单單](?:[编編][号號]|[号號])?|卡[号號]|尾[号號])";
         private static readonly Regex Field = new Regex(
-            @"(?:^[ \t]*(?<credential>" + PaymentLabel + @")[ \t]*(?<separator>(?=\n|$))|(?<detail>" + DetailLabel + @")[ \t]*[:=#]|^[ \t]*(?<detail>" + DetailLabel + @")[ \t]*(?=\n|$)|" +
+            @"(?:\b(?<account>account[ \t]+code)\b[ \t]*(?:(?<delivery>is\b)[ \t]*[:=]?|(?<separator>[:=])|(?=\n|$))|" +
+            @"^[ \t]*(?<credential>" + PaymentLabel + @")[ \t]*(?<separator>(?=\n|$))|(?<detail>" + DetailLabel + @")[ \t]*[:=#]|^[ \t]*(?<detail>" + DetailLabel + @")[ \t]*(?=\n|$)|" +
             @"(?<credential>" + MessageContext.LocalLabel + @")[ \t]*(?:\b(?:est|es|é|ist|lautet|är|to|adalah)\b|は|는)[ \t]*[:=]?|" +
             @"(?<credential>" + HintPattern + @")[ \t]*(?:(?<separator>[:=])|(?:\bis\b|是|[为為])[ \t]*[:=]?))",
             IgnoreCase | RegexOptions.Multiline);
+        private static readonly Regex AddressedToYou = new Regex(@"\byour[ \t]+(?:[\p{L}\p{N}'’&-]+[ \t]+){0,4}\z", IgnoreCase);
+        private static readonly Regex ReferenceAccount = new Regex(
+            @"\b(?:billing|ledger|expense|invoice|vendor|merchant|customer|permanent|static|old|previous|expired|revoked)[ \t]+\z", IgnoreCase);
+        private static readonly Regex AccountInstructions = new Regex(
+            @"\b(?:(?:do not|don['’]t|never)\s+share\b|to\s+(?:sign[ -]?in|log[ -]?in|verify your identity)\b|(?:expires? in|valid for)\s+\d+\s+(?:minutes?|seconds?)\b)", IgnoreCase);
         private static readonly Regex FieldBreak = new Regex(@"[\n;；|｜。!?！？]|\.(?=\s|$)|[,，](?![0-9])|(?<![a-z])(?:enter|type|paste)\b|[请請][输輸]入", IgnoreCase);
         private const string Currency = @"(?:USD|CAD|JPY|EUR|GBP|AUD|NZD|CNY|RMB|HKD|SGD|TWD|KRW|INR|CHF)";
         private static readonly Regex MoneyBefore = new Regex(@"(?:\p{Sc}|\b" + Currency + @")[ \t]*$", IgnoreCase);
@@ -83,9 +89,20 @@ namespace JTWorks.CodeStrip
         private static readonly Regex ForwardReference = new Regex(@"^(?:below\b|as follows\b|(?:please )?(?:enter|type|use)\b|如下|[请請][输輸]入)", IgnoreCase);
         private static readonly Regex Alternative = new Regex(@"\G[ \t]*(?:\bor\b|或[者]?)[ \t]*(?<next>[a-z0-9]{4,16})(?![a-z0-9_-])", IgnoreCase);
 
+        private static bool IsAccountCredential(string text, Match label, int pos, int end)
+        {
+            string before = Left(text, label.Index, 96);
+            if (ReferenceAccount.IsMatch(before)) return false;
+            if (label.Groups["delivery"].Success && AddressedToYou.IsMatch(before)) return true;
+            foreach (Match prompt in AuthIntent.Matches(before))
+                if (Padding(before, prompt.Index + prompt.Length, before.Length)) return true;
+            return AccountInstructions.IsMatch(text.Substring(pos, Math.Min(end - pos, 160)));
+        }
+
         private sealed class Fields
         {
             internal readonly HashSet<int> Values = new HashSet<int>();
+            internal readonly HashSet<int> AccountCredentials = new HashSet<int>();
             internal bool HasDetails, RequiresValue;
 
             // Preserve offsets so the same validated token can be considered both
@@ -100,7 +117,10 @@ namespace JTWorks.CodeStrip
                     int end = i + 1 == labels.Count ? text.Length : labels[i + 1].Index;
                     int pos = m.Index + m.Length;
                     while (pos < end && Char.IsWhiteSpace(text[pos])) pos++;
-                    if (m.Groups["detail"].Success)
+                    // "Account code" can name a ledger field or deliver a secret. Bind
+                    // the evidence to this field; a later OTP's warning is not its own.
+                    bool account = m.Groups["account"].Success;
+                    if (m.Groups["detail"].Success || (account && !IsAccountCredential(text, m, pos, end)))
                     {
                         HasDetails = true;
                         if (masked == null) masked = text.ToCharArray();
@@ -112,10 +132,14 @@ namespace JTWorks.CodeStrip
                     if (String.Equals(m.Groups["credential"].Value, "code", StringComparison.OrdinalIgnoreCase) &&
                         NonAuthCode.IsMatch(Left(text, m.Index, 24))) continue;
                     while (pos < end && (Char.IsWhiteSpace(text[pos]) || "([（【「『“‘\"'#".IndexOf(text[pos]) >= 0)) pos++;
-                    if (pos < end) Values.Add(pos);
+                    if (pos < end)
+                    {
+                        Values.Add(pos);
+                        if (account) AccountCredentials.Add(pos);
+                    }
                     // An empty or clipped explicit field is not an invitation to
                     // pick another number from a receipt. "Code: enter …" is prose.
-                    if (m.Groups["separator"].Success && (pos >= end ||
+                    if (account || m.Groups["separator"].Success && (pos >= end ||
                         !ForwardReference.IsMatch(text.Substring(pos, Math.Min(28, end - pos))))) RequiresValue = true;
                 }
                 return masked == null ? text : new string(masked);
@@ -209,7 +233,9 @@ namespace JTWorks.CodeStrip
                     (Regex.IsMatch(text.Substring(end, Math.Min(24, text.Length - end)), @"^[ \t]+[a-zA-Z]") ||
                      (token.Index > 0 && text[token.Index-1] > 127 && text[token.Index-1] < 0x300 && Char.IsLetter(text[token.Index-1])))) continue;
                 string left = Left(text, token.Index, 72);
-                if (OtherField.IsMatch(left)) continue;
+                bool accountValue = fields.AccountCredentials.Contains(token.Index);
+                if (accountValue && letters && !LooksOpaque(compact) && !(IsUpper(raw) && compact.Length <= 6)) continue;
+                if (!accountValue && OtherField.IsMatch(left)) continue;
                 if (digits)
                 {
                     string right = text.Substring(end, Math.Min(20, text.Length - end));

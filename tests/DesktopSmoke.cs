@@ -13,7 +13,7 @@ using Windows.UI.ViewManagement;
 
 namespace JTWorks.CodeStrip
 {
-    // Explicit integration check: one local, silent, short-lived toast from a unique
+    // Explicit integration check: local, silent, short-lived toasts from a unique
     // test sender. Never print notification contents or change the user's clipboard.
     internal static class DesktopSmoke
     {
@@ -29,6 +29,15 @@ namespace JTWorks.CodeStrip
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point screenPoint);
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wparam, IntPtr lparam);
+
+        private static void PostToast(string sender, string tag, string payload)
+        {
+            var xml = new XmlDocument();
+            xml.LoadXml(payload);
+            ToastNotificationManager.CreateToastNotifier(sender).Show(new ToastNotification(xml) {
+                Tag = tag, Group = "codestrip", SuppressPopup = true, ExpirationTime = DateTimeOffset.Now.AddSeconds(30)
+            });
+        }
 
         // Exercise actual hit testing and WinForms mouse messages without moving the user's mouse.
         private static void Click(CopyStrip strip, AccessibleObject area)
@@ -108,6 +117,7 @@ namespace JTWorks.CodeStrip
             }
             string id = "JTWorks.CodeStrip.Test." + Guid.NewGuid().ToString("N");
             string code = "0" + new String(Guid.NewGuid().ToByteArray().Take(5).Select(b => (char)('0' + b % 10)).ToArray());
+            string paymentCode = "1" + code.Substring(1);
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
             using (var accent = new WindowsAccent(null))
@@ -117,6 +127,7 @@ namespace JTWorks.CodeStrip
                 dispatcher.CreateControl();
                 dispatcher.BeginInvoke((Action)(async delegate {
                     var seen = new TaskCompletionSource<CopyStrip>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    var payment = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     int writes = 0;
                     bool payloadOk = false;
                     BannerPalette? simulated = null;
@@ -126,26 +137,31 @@ namespace JTWorks.CodeStrip
                         payloadOk = data.GetText() == code && data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing");
                     }, () => slow = new SlowField());
                     using (var monitor = new ListenerLifetime(dispatcher, (value, copyOnly) => {
+                        if (value == paymentCode) { payment.TrySetResult(true); return; }
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
                         strips.Show(value, copyOnly);
                         seen.TrySetResult(Application.OpenForms.OfType<CopyStrip>().Single());
-                    }, ex => { if (ex != null) seen.TrySetException(ex); }))
+                    }, ex => { if (ex != null) { seen.TrySetException(ex); payment.TrySetException(ex); } }))
                     {
                         try
                         {
                             using (var sender = Registry.CurrentUser.CreateSubKey(key))
                                 sender.SetValue("DisplayName", "WAOTP local test");
                             await monitor.StartAsync();
-                            var xml = new XmlDocument();
-                            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>WAOTP test | One-time password for a purchase</text>" +
-                                "<text>Purchase: vexiqjazz. Amount: 8,400 JPY.</text><text>Purchase authorization password: " + code +
+                            PostToast(id, "payment", "<toast><visual><binding template='ToastGeneric'><text>WAOTP test | One-time password for a purchase</text>" +
+                                "<text>Purchase: vexiqjazz. Amount: 8,400 JPY.</text><text>Purchase authorization password: " + paymentCode +
                                 "</text></binding></visual><audio silent='true'/></toast>");
-                            var toast = new ToastNotification(xml) { Tag = "test", Group = "codestrip", SuppressPopup = true,
-                                ExpirationTime = DateTimeOffset.Now.AddSeconds(30) };
-                            ToastNotificationManager.CreateToastNotifier(id).Show(toast);
+                            if (await Task.WhenAny(payment.Task, Task.Delay(12000)) != payment.Task)
+                                throw new TimeoutException("The purchase notification did not produce its authorization code.");
+                            await payment.Task;
+                            PostToast(id, "account", "<toast><visual><binding template='ToastGeneric'><text>+12025550147</text>" +
+                                "<text>Your Apple Account code is: " + code + ". Do not share it with anyone.</text>" +
+                                "<text placement='attribution'>Phone Link format test</text></binding></visual>" +
+                                "<actions><input id='reply' type='text' placeHolderContent='Reply'/>" +
+                                "<action content='Reply' arguments='reply' hint-inputId='reply'/></actions><audio silent='true'/></toast>");
                             if (await Task.WhenAny(seen.Task, Task.Delay(12000)) != seen.Task)
-                                throw new TimeoutException("The synthetic toast did not reach the listener.");
+                                throw new TimeoutException("The account SMS did not produce its code strip.");
                             var strip = await seen.Task;
                             await Arrive(strip);
                             var originalHandle = strip.Handle;
@@ -229,13 +245,13 @@ namespace JTWorks.CodeStrip
                             await Depart(strip, null, 14500, 18000); // The production 15-second timeout.
                             if (writes != 1) throw new InvalidOperationException("Timeout wrote to the clipboard.");
                             result = 0;
-                            Console.WriteLine("Real toast: system accent, live light/dark recolouring and contrast-theme colours verified on the same window. Copy, dismissal, focus and timeout checks passed.");
+                            Console.WriteLine("Real Windows notifications: account SMS strip and purchase password verified. Accent, copy, dismissal, focus and timeout checks passed.");
                         }
                         catch (Exception ex) { Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message); }
                         finally
                         {
                             strips.Clear();
-                            try { ToastNotificationManager.History.Remove("test", "codestrip", id); }
+                            try { ToastNotificationManager.History.RemoveGroup("codestrip", id); }
                             catch (Exception ex) { Console.Error.WriteLine("Test toast cleanup: 0x" + ex.HResult.ToString("X8")); }
                             Registry.CurrentUser.DeleteSubKey(key, false);
                             Registry.CurrentUser.DeleteSubKey(@"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\" + id, false);
