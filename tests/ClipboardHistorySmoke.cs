@@ -33,12 +33,21 @@ namespace JTWorks.CodeStrip
         private static T Result<T>(IAsyncOperation<T> operation)
         {
             var wait = Stopwatch.StartNew();
-            while (operation.Status == AsyncStatus.Started)
+            try
             {
-                if (wait.ElapsedMilliseconds > 3500) { operation.Cancel(); throw new TimeoutException("Clipboard history did not respond."); }
-                Application.DoEvents(); Thread.Sleep(10);
+                while (operation.Status == AsyncStatus.Started)
+                {
+                    if (wait.ElapsedMilliseconds > 3500) { operation.Cancel(); throw new TimeoutException("Clipboard history did not respond."); }
+                    Application.DoEvents(); Thread.Sleep(10);
+                }
+                return operation.GetResults();
             }
-            try { return operation.GetResults(); } finally { operation.Close(); }
+            finally
+            {
+                // The Windows clipboard broker can return E_NOTIMPL from Close
+                // even after GetResults has successfully returned the history.
+                try { operation.Close(); } catch (NotImplementedException) { }
+            }
         }
         private static void Check(bool ok, string error) { if (!ok) throw new Exception(error); }
         private static void CheckSequence(uint sequence)
