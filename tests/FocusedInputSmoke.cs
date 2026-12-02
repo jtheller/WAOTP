@@ -14,7 +14,7 @@ namespace JTWorks.CodeStrip
     // No clipboard contents, third-party field values or window titles are read.
     internal static class FocusedInputSmoke
     {
-        private const int SelectField = 0x8041, FocusSibling = 0x8042, ReadResult = 0x8043, Ready = 0x8044;
+        private const int SelectField = 0x8041, FocusSibling = 0x8042, ReadResult = 0x8043, Ready = 0x8044, FieldReady = 0x8045;
         private const string Initial = "abXYcd", Sample = "0Q-314", Digits = "031402";
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -39,7 +39,7 @@ namespace JTWorks.CodeStrip
             var host = new WindowsFormsHost { Child = native, Height = 26 };
             panel.Children.Add(host); panel.Children.Add(edit); panel.Children.Add(sibling); panel.Children.Add(button);
             window.Content = panel;
-            bool ready = false;
+            bool ready = false, selected = false;
             string expected = "ab" + Sample + "cd";
             window.SourceInitialized += delegate {
                 HwndSource.FromHwnd(new WindowInteropHelper(window).Handle).AddHook(
@@ -47,14 +47,27 @@ namespace JTWorks.CodeStrip
                         int which = w.ToInt32();
                         if (msg == SelectField)
                         {
-                            expected = "ab" + (which == 6 ? Digits : Sample) + "cd";
-                            native.Text = edit.Text = sibling.Text = Initial;
-                            native.ReadOnly = which == 3; edit.IsReadOnly = which == 4;
-                            if (which == 1 || which == 3) { host.Focus(); native.Focus(); native.Select(2, 2); }
-                            else if (which == 5) button.Focus();
-                            else { edit.Focus(); edit.Select(2, 2); }
+                            selected = false;
+                            // SendMessage can overtake the mouse input used to activate the fixture.
+                            // Select the requested field after WPF has dispatched that input.
+                            window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, (Action)delegate {
+                                expected = "ab" + (which == 6 ? Digits : Sample) + "cd";
+                                native.Text = edit.Text = sibling.Text = Initial;
+                                native.ReadOnly = which == 3; edit.IsReadOnly = which == 4;
+                                if (which == 1 || which == 3) { host.Focus(); native.Focus(); native.Select(2, 2); }
+                                else if (which == 5) button.Focus();
+                                else { edit.Focus(); edit.Select(2, 2); }
+                                selected = true;
+                            });
                         }
                         else if (msg == Ready) { handled = true; return ready ? new IntPtr(1) : IntPtr.Zero; }
+                        else if (msg == FieldReady)
+                        {
+                            handled = true;
+                            bool focused = which == 1 || which == 3 ? native.Focused && native.SelectionStart == 2 && native.SelectionLength == 2 :
+                                which == 5 ? button.IsKeyboardFocused : edit.IsKeyboardFocused && edit.SelectionStart == 2 && edit.SelectionLength == 2;
+                            return selected && focused ? new IntPtr(1) : IntPtr.Zero;
+                        }
                         else if (msg == FocusSibling) { sibling.Focus(); sibling.Select(2, 2); }
                         else if (msg == ReadResult)
                         {
@@ -86,6 +99,8 @@ namespace JTWorks.CodeStrip
             if (GetWindowThreadProcessId(window, out owner) == 0 || owner != pid || GetForegroundWindow() != window)
                 throw new InvalidOperationException("The dedicated fixture must have foreground focus: " + name);
             Message(window, SelectField, which);
+            if (!Until(() => Message(window, FieldReady, which) == 1, 1200))
+                throw new InvalidOperationException("The fixture did not focus the requested field: " + name);
             int writes = 0, bookmarks = 0; uint clipboard = GetClipboardSequenceNumber();
             IFillTarget candidate = null;
             string sample = which == 6 ? Digits : Sample;
