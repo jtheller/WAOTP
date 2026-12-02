@@ -25,7 +25,10 @@ namespace JTWorks.CodeStrip
         {
             var result = Result(HistoryClipboard.GetHistoryItemsAsync());
             if (result.Status != ClipboardHistoryItemsResultStatus.Success) throw new Exception("History is unavailable.");
-            return result.Items.ToArray();
+            var view = result.Items;
+            var items = new ClipboardHistoryItem[view.Count];
+            for (int i = 0; i < items.Length; ++i) items[i] = view[i];
+            return items;
         }
         private static T Result<T>(IAsyncOperation<T> operation)
         {
@@ -41,11 +44,6 @@ namespace JTWorks.CodeStrip
         private static void CheckSequence(uint sequence)
         {
             Check(GetClipboardSequenceNumber() == sequence, "Another app copied during the fixture.");
-        }
-        private static void Seed(string text)
-        {
-            var data = new DataPackage(); data.SetText(text);
-            Check(HistoryClipboard.SetContentWithOptions(data, new ClipboardContentOptions { IsAllowedInHistory = true, IsRoamable = false }), "Could not seed the fixture.");
         }
         private static void ExpectNewEntry(string text, List<ClipboardHistoryItem> owned, uint sequence)
         {
@@ -69,22 +67,30 @@ namespace JTWorks.CodeStrip
         [STAThread] public static int Main()
         {
             var owned = new List<ClipboardHistoryItem>(); uint sequence = 0;
+            string stage = "Checking test account";
+            using (var window = new Form { Text = "WAOTP clipboard history test", ShowInTaskbar = false })
             using (var edit = new TextBox())
             {
                 try
                 {
                     if (!HistoryClipboard.IsHistoryEnabled())
                     { Console.Error.WriteLine("Win+V history is disabled for the test session. Nothing was changed."); return 2; }
-                    if (CountClipboardFormats() != 0 || Items().Length != 0)
-                    { Console.Error.WriteLine("Requires an empty live clipboard and empty history in a disposable account. Nothing was changed."); return 2; }
+                    if (CountClipboardFormats() != 0)
+                    { Console.Error.WriteLine("The live clipboard is not empty. Nothing was changed."); return 2; }
+                    window.Controls.Add(edit); window.Show(); window.Activate(); edit.Focus(); Application.DoEvents();
+                    if (Items().Length != 0)
+                    { Console.Error.WriteLine("Win+V history is not empty. Nothing was changed."); return 2; }
                     string id = Guid.NewGuid().ToString("N");
                     var texts = new[] { "WAOTP test A " + id, "WAOTP test B " + id, "000821", "VXQKJZMPTR" };
                     sequence = GetClipboardSequenceNumber();
                     for (int i = 0; i < texts.Length; ++i)
                     {
                         CheckSequence(sequence);
-                        if (i < 2) Seed(texts[i]); else CodeClipboard.Write(edit.Handle, texts[i]);
+                        stage = "Copying synthetic item " + (i + 1);
+                        if (i < 2) { edit.Text = texts[i]; edit.SelectAll(); edit.Copy(); }
+                        else CodeClipboard.Write(edit.Handle, texts[i]);
                         sequence = GetClipboardSequenceNumber();
+                        stage = "Waiting for history item " + (i + 1);
                         ExpectNewEntry(texts[i], owned, sequence);
                         edit.Clear(); edit.Paste(); Check(edit.Text == texts[i], "The live clipboard pasted the wrong text.");
                     }
@@ -92,6 +98,7 @@ namespace JTWorks.CodeStrip
                     // while a code is current, then reselect the codes by their IDs.
                     foreach (int i in new[] { 1, 2, 0, 3 })
                     {
+                        stage = "Selecting history item " + (i + 1);
                         CheckSequence(sequence);
                         Check(HistoryClipboard.SetHistoryItemAsContent(owned[i]) == SetHistoryItemAsContentStatus.Success, "History selection failed.");
                         sequence = GetClipboardSequenceNumber();
@@ -101,7 +108,7 @@ namespace JTWorks.CodeStrip
                     Console.WriteLine("Win+V added both codes as new items; all four history IDs retained their own pasteable text.");
                     return 0;
                 }
-                catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }
+                catch (Exception e) { Console.Error.WriteLine(stage + ": " + e); return 1; }
                 finally
                 {
                     if (sequence != 0 && OpenClipboard(edit.Handle))
