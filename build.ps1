@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Test, [switch]$DesktopSmoke, [switch]$BrowserSmoke, [switch]$MotionProbe, [string]$OutputExe)
+param([switch]$Test, [switch]$DesktopSmoke, [switch]$BrowserSmoke, [switch]$MotionProbe, [switch]$ClipboardHistorySmoke, [string]$OutputExe)
 $ErrorActionPreference = 'Stop'
 $fw = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
 $compiler = Join-Path $fw 'csc.exe'
@@ -50,6 +50,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
+        $runner = Join-Path $scratch 'ClipboardChecks.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardChecks "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardChecks.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Clipboard checks build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'Isolated clipboard checks failed.' }
         & (Join-Path $PSScriptRoot 'tests\Test-Corpus.ps1')
         $runner = Join-Path $scratch 'ContextChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.ContextChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\ContextChecks.cs')
@@ -62,6 +67,13 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'OTA test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'OTA checks failed.' }
+    }
+    if ($ClipboardHistorySmoke) {
+        $runner = Join-Path $scratch 'ClipboardHistorySmoke.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardHistorySmoke "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardHistorySmoke.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'History smoke build failed.' }
+        & $runner
+        if ($LASTEXITCODE -ne 0) { throw 'Live clipboard history smoke did not run to completion.' }
     }
     if ($DesktopSmoke) {
         $runner = Join-Path $scratch 'DesktopSmoke.exe'
@@ -116,7 +128,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

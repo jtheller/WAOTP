@@ -107,20 +107,35 @@ namespace JTWorks.CodeStrip
 
         private bool NativeWritable() { return (GetWindowLong(focus, -16) & 0x0800) == 0; }
 
-        public async Task<bool> Insert(string value)
+        public async Task<bool> Insert(string value, bool pressEnter)
         {
             if (String.IsNullOrEmpty(value) || value.Length > 32 || !IsReady) return false;
-            // Never generate a command, tab, line break, or submission.
+            long deadline = Stopwatch.GetTimestamp() + Stopwatch.Frequency * SendMs / 1000;
+            // Notification text never supplies control keys. Enter is a separate action.
             foreach (char c in value)
                 if (!Char.IsLetterOrDigit(c) && c != '-' && c != ' ') return false;
             if (native)
             {
                 // EM_REPLACESEL edits only the caret/selection in this exact HWND.
-                return await Task.Run(delegate {
+                bool checkValue = false;
+                bool inserted = await Task.Run(delegate {
                     if (!StillCurrent() || !NativeWritable() || !StillCurrent()) return false;
+                    int start = 0, end = 0, length = 0;
+                    bool canConfirm = pressEnter && NativeSelection(out start, out end, out length);
                     IntPtr result;
-                    return SendMessageTimeout(focus, 0x00c2, new IntPtr(1), value, 0x0023, 100, out result) != IntPtr.Zero;
+                    if (!StillCurrent() || SendMessageTimeout(focus, 0x00c2, new IntPtr(1), value, 0x0023, 100, out result) == IntPtr.Zero) return false;
+                    int afterStart, afterEnd, afterLength;
+                    checkValue = canConfirm && StillCurrent() && NativeSelection(out afterStart, out afterEnd, out afterLength) &&
+                        afterStart == start + value.Length && afterEnd == afterStart && afterLength == length - (end - start) + value.Length;
+                    return true;
                 });
+                if (checkValue) await WithinDeadline(OnWorker(delegate {
+                    if (!StillCurrent()) return false;
+                    var edit = AutomationElement.FromHandle(focus);
+                    if (edit != null && !edit.Current.IsPassword && FilledEdit.MatchesAtCaret(edit, value) && NativeWritable()) PressEnter(deadline);
+                    return true;
+                }));
+                return inserted;
             }
 
             var send = OnWorker(delegate {
@@ -129,13 +144,41 @@ namespace JTWorks.CodeStrip
                 if (!Writable(originalEdit)) return false;
                 if (originalEdit.Current.ControlType == ControlType.Spinner)
                     foreach (char c in value) if (c < '0' || c > '9') return false;
+                var receipt = pressEnter ? FilledEdit.Observe(originalEdit, value) : null;
                 var now = AutomationElement.FocusedElement;
-                if (now == null || !Automation.Compare(originalEdit, now) || !StillCurrent()) return false;
-                // One batch, no focus changes, no Enter, no retry on a partial write.
-                return SendInput((uint)keys.Length, keys, Marshal.SizeOf(typeof(Input))) == keys.Length;
+                if (now == null || !Automation.Compare(originalEdit, now) || !StillCurrent() || Stopwatch.GetTimestamp() >= deadline) return false;
+                if (SendInput((uint)keys.Length, keys, Marshal.SizeOf(typeof(Input))) != keys.Length) return false;
+                if (receipt != null) receipt.Confirm(StillCurrent, Writable, () => PressEnter(deadline));
+                return true;
             });
+            return await WithinDeadline(send);
+        }
+
+        private async Task<bool> WithinDeadline(Task<bool> send)
+        {
             if (await Task.WhenAny(send, Task.Delay(SendMs)) == send) return await send;
             cancelled = true; return false;
+        }
+
+        private bool NativeSelection(out int start, out int end, out int length)
+        {
+            // Both messages return numbers; never read the text of the native edit.
+            IntPtr sel, len; start = end = length = 0;
+            if (SendMessageTimeout(focus, 0x00b0, IntPtr.Zero, IntPtr.Zero, 0x0023, 75, out sel) == IntPtr.Zero ||
+                unchecked((uint)sel.ToInt64()) == UInt32.MaxValue ||
+                SendMessageTimeout(focus, 0x000e, IntPtr.Zero, IntPtr.Zero, 0x0023, 75, out len) == IntPtr.Zero) return false;
+            uint packed = unchecked((uint)sel.ToInt64());
+            start = (int)(packed & 0xffff); end = (int)(packed >> 16); length = len.ToInt32();
+            return start <= end && end <= length;
+        }
+
+        private void PressEnter(long deadline)
+        {
+            var key = new Key { vk = 0x0d, scan = (ushort)MapVirtualKeyEx(0x0d, 0, GetKeyboardLayout(thread)) };
+            var input = new Input[2]; input[0].type = input[1].type = 1;
+            input[0].data.key = key; key.flags = 2; input[1].data.key = key;
+            if (StillCurrent() && GetAsyncKeyState(0x0d) >= 0 && Stopwatch.GetTimestamp() < deadline)
+                SendInput(2, input, Marshal.SizeOf(typeof(Input)));
         }
 
         // UIA providers are out of process and can stall or disappear. Never
@@ -213,6 +256,7 @@ namespace JTWorks.CodeStrip
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr h, StringBuilder name, int capacity);
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW")] private static extern int GetWindowLong(IntPtr h, int index);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, string text, uint flags, uint ms, out IntPtr result);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
         [DllImport("user32.dll")] private static extern uint SendInput(uint count, Input[] input, int size);
     }
 }

@@ -34,7 +34,9 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角。点击横幅�
 
 多条横幅同时出现时，只有最新一条可复制的横幅显示 **F11**。按住不放不会连续复制；没有可复制的横幅时，F11 仍由当前应用使用。如果其他应用已经注册了 F11，横幅只提示点击。
 
-按住 **Shift** 点击可只复制。带网站域名绑定标记的短信也只复制。WAOTP 不切换焦点、不按回车。点 **×** 或等满 **15 秒** 会关闭小条，不复制也不填入。每屏最多同时显示三条。关闭 Windows 动画效果时，小条直接出现和消失。
+从 **2.2.0** 起，自动填入后，能确认原输入框已收到完整验证码时会按一次 **Enter**。会逐格跳转的验证码框，需要最后一格仍有焦点、每一格都匹配。页面已经跳走、验证码被截短或无法确认时，就跳过 Enter。右键托盘取消勾选 **自动填入后按 Enter**，即可只填不提交。
+
+按住 **Shift** 点击可只复制。带网站域名绑定标记的短信也只复制。WAOTP 不切换焦点。点 **×** 或等满 **15 秒** 会关闭小条，不复制也不填入。每屏最多同时显示三条。关闭 Windows 动画效果时，小条直接出现和消失。
 
 横幅背景跟随 Windows **设置 → 个性化 → 颜色** 中的强调色，验证码、「点击复制」和 **×** 自动选用对比度更高的黑色或白色。更换强调色时，屏幕上的小条也会立即换色。开启 Windows 高对比度或对比度主题时，改用该主题的选中项背景和文字色。
 
@@ -69,7 +71,9 @@ WAOTP 会把同一条通知的标题和正文预览一起判断。像「Email Co
 
 没有验证提示时，独占一行、看起来像随机串的长大写字母也能识别。链接、邮箱和标成订单号或工单号的值不会作为候选；若两个不同的值同样可信，则不弹条。Windows 预览只显示链接或把码截断时，仍需打开原消息。
 
-WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。通知和验证码只在本机处理，不记录，也不会随更新请求上传。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。只有点击横幅或按其提示的 F11 才写剪贴板，并设置 [Windows 剪贴板历史和云同步排除标记](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats)。监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
+WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。通知和验证码只在本机处理，不记录，也不会随更新请求上传。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。只有点击横幅或按其提示的 F11 才复制：**Ctrl+V** 可粘贴验证码；这次写入同时[明确禁用 Win+V 历史和云同步](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats)。WAOTP 不读取、删除或重写已有的历史项。
+
+监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
 
 目标系统是 Windows 10 1607 及以上、Windows 11；已在 Windows 10 22H2 验证真实通知。若试用小条正常但收不到验证码，先确认原消息进入了 Windows 通知中心并含有可读文字，再从托盘菜单打开 **系统通知访问设置** 检查权限。某些桌面配置只提供通知列表、不提供变化事件，此时约每秒检查一次。
 
@@ -89,5 +93,6 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 - 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送本地静音通知，验证换色、切换语言、复制反馈、关闭及 15 秒超时；另用独立窗口验证 Win32 和 WPF 输入框、只读框和焦点变化。不会更改 Windows 配色或剪贴板。
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
 - 已安装 Edge 的交互式桌面：`.\build.ps1 -BrowserSmoke` 用临时浏览器配置打开本地测试页，实际点击横幅并检查复制反馈、数字框、分格框、内嵌页面和焦点切换。不会读取现有网页或更改剪贴板。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.1.0-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
+- 常规测试在隔离的 Windows 剪贴板上验证原生粘贴和历史策略。在已启用 Win+V、剪贴板和历史均为空的临时账号，可运行 `.\build.ps1 -ClipboardHistorySmoke`：先复制两条普通测试文本，再复制两个验证码，检查选择原历史项后实际粘贴的文本。测试不会清空现有历史来准备环境。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.2.0-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

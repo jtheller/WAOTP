@@ -22,7 +22,7 @@ namespace JTWorks.CodeStrip
             internal readonly TaskCompletionSource<bool> Reply = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             internal bool Ready = true, Started, Cancelled;
             public bool IsReady { get { return Ready; } }
-            public Task<bool> Insert(string value) { Started = true; return Reply.Task; }
+            public Task<bool> Insert(string value, bool pressEnter) { Started = true; return Reply.Task; }
             public void Dispose() { Cancelled = true; }
         }
         [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
@@ -138,7 +138,7 @@ namespace JTWorks.CodeStrip
                     SlowField slow = null;
                     var strips = new StripStack(() => simulated ?? accent.Read(), data => {
                         writes++;
-                        payloadOk = data.GetText() == code && data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing");
+                        payloadOk = data == code;
                     }, () => slow = new SlowField());
                     using (var monitor = new ListenerLifetime(dispatcher, (value, copyOnly) => {
                         if (value == paymentCode) { payment.TrySetResult(true); return; }

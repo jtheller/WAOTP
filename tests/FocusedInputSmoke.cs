@@ -17,6 +17,7 @@ namespace JTWorks.CodeStrip
     internal static class FocusedInputSmoke
     {
         private const int SelectField = 0x8041, FocusSibling = 0x8042, ReadResult = 0x8043, Ready = 0x8044, FieldReady = 0x8045, ReadF11 = 0x8046;
+        private const int ReadEnters = 0x8047;
         private const string Initial = "abXYcd", Sample = "0Q-314", Digits = "031402";
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string cls, string title);
         [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
@@ -44,11 +45,20 @@ namespace JTWorks.CodeStrip
             panel.Children.Add(host); panel.Children.Add(edit); panel.Children.Add(sibling); panel.Children.Add(button);
             window.Content = panel;
             bool ready = false, selected = false;
-            int f11 = 0;
+            int f11 = 0, enters = 0, fieldKind = 0;
+            string expected = "ab" + Sample + "cd";
+            ComponentDispatcher.ThreadFilterMessage += delegate(ref MSG msg, ref bool handled) {
+                if (msg.message == 0x100 && msg.wParam == new IntPtr(13))
+                {
+                    enters += (native.Focused && native.Text == expected) || (edit.IsKeyboardFocused && edit.Text == expected) ? 1 : 100;
+                    handled = true;
+                }
+            };
             window.PreviewKeyDown += (sender, e) => {
                 if (e.Key == System.Windows.Input.Key.F11) { f11++; e.Handled = true; }
             };
-            string expected = "ab" + Sample + "cd";
+            edit.TextChanged += delegate { if (selected && fieldKind == 7 && edit.Text == expected) sibling.Focus(); };
+            native.TextChanged += delegate { if (selected && fieldKind == 8 && native.Text == expected) sibling.Focus(); };
             window.SourceInitialized += delegate {
                 HwndSource.FromHwnd(new WindowInteropHelper(window).Handle).AddHook(
                     delegate(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) {
@@ -60,9 +70,11 @@ namespace JTWorks.CodeStrip
                             // Select the requested field after WPF has dispatched that input.
                             window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, (Action)delegate {
                                 expected = "ab" + (which == 6 ? Digits : Sample) + "cd";
+                                fieldKind = which; enters = 0; native.MaxLength = which == 9 ? Initial.Length : 32767;
+                                native.CharacterCasing = which == 10 ? Forms.CharacterCasing.Lower : Forms.CharacterCasing.Normal;
                                 native.Text = edit.Text = sibling.Text = Initial;
                                 native.ReadOnly = which == 3; edit.IsReadOnly = which == 4;
-                                if (which == 1 || which == 3) { host.Focus(); native.Focus(); native.Select(2, 2); }
+                                if (which == 1 || which == 3 || which == 8 || which == 9 || which == 10) { host.Focus(); native.Focus(); native.Select(2, 2); }
                                 else if (which == 5) button.Focus();
                                 else { edit.Focus(); edit.Select(2, 2); }
                                 selected = true;
@@ -70,10 +82,11 @@ namespace JTWorks.CodeStrip
                         }
                         else if (msg == Ready) { handled = true; return ready ? new IntPtr(1) : IntPtr.Zero; }
                         else if (msg == ReadF11) { handled = true; return new IntPtr(f11); }
+                        else if (msg == ReadEnters) { handled = true; return new IntPtr(enters); }
                         else if (msg == FieldReady)
                         {
                             handled = true;
-                            bool focused = which == 1 || which == 3 ? native.Focused && native.SelectionStart == 2 && native.SelectionLength == 2 :
+                            bool focused = which == 1 || which == 3 || which == 8 || which == 9 || which == 10 ? native.Focused && native.SelectionStart == 2 && native.SelectionLength == 2 :
                                 which == 5 ? button.IsKeyboardFocused : edit.IsKeyboardFocused && edit.SelectionStart == 2 && edit.SelectionLength == 2;
                             return selected && focused ? new IntPtr(1) : IntPtr.Zero;
                         }
@@ -102,7 +115,7 @@ namespace JTWorks.CodeStrip
             return check();
         }
 
-        private static void RunCase(IntPtr window, uint pid, int which, int expected, string name, bool switchField = false, bool failCopy = false, bool copyOnly = false, bool physical = false, bool move = false)
+        private static void RunCase(IntPtr window, uint pid, int which, int expected, string name, bool switchField = false, bool failCopy = false, bool copyOnly = false, bool physical = false, bool move = false, bool enterEnabled = true)
         {
             uint owner;
             if (GetWindowThreadProcessId(window, out owner) == 0 || owner != pid || GetForegroundWindow() != window)
@@ -115,7 +128,7 @@ namespace JTWorks.CodeStrip
             string sample = which == 6 ? Digits : Sample;
             using (var pointer = new BannerPointer())
             using (var strip = new CopyStrip(sample, Forms.Screen.PrimaryScreen, 0, BannerPalette.SystemHighlight, data => {
-                if (data.GetText() != sample || !data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing"))
+                if (data != sample)
                     throw new InvalidOperationException("Incorrect copy payload.");
                 writes++;
                 if (move) pointer.Nudge();
@@ -124,7 +137,7 @@ namespace JTWorks.CodeStrip
             }, () => {
                 ++bookmarks;
                 return candidate = GetForegroundWindow() == window ? FocusedInput.Bookmark() : null;
-            }, copyOnly))
+            }, copyOnly, () => enterEnabled))
             {
                 strip.Present(false);
                 if ((expected != 0 || switchField) && !Until(() => candidate != null && candidate.IsReady, 950))
@@ -136,11 +149,13 @@ namespace JTWorks.CodeStrip
                 if (!Until(() => writes > 0, 2000)) throw new Exception("Copy did not complete: " + name);
                 if (copy.Name != Strings.Get(failCopy ? Caption.ClipboardBusy : Caption.Copied) || (copyOnly ? bookmarks != 0 : bookmarks == 0))
                     throw new Exception("Unexpected copy feedback or focus bookmark: " + name);
-                if (expected == 0) Until(() => Message(window, ReadResult) != 0, 350);
-                else Until(() => Message(window, ReadResult) == expected, 1200);
+                int expectedEnters = enterEnabled && (expected == 1 || expected == 4) && which != 7 && which != 8 ? 1 : 0;
+                if (expected != 0) Until(() => Message(window, ReadResult) == expected, 1200);
+                Until(() => Message(window, ReadEnters) != 0, expectedEnters == 0 ? 750 : 1000);
                 int result = Message(window, ReadResult);
-                if (result != expected || writes != 1 || GetClipboardSequenceNumber() != clipboard)
-                    throw new Exception(name + ": result " + result + ", expected " + expected + ", writes " + writes);
+                int enters = Message(window, ReadEnters);
+                if (result != expected || enters != expectedEnters || writes != 1 || GetClipboardSequenceNumber() != clipboard)
+                    throw new Exception(name + ": result " + result + ", expected " + expected + ", writes " + writes + ", Enter " + enters + " (expected " + expectedEnters + ")");
             }
             Console.WriteLine("Passed: " + name);
         }
@@ -156,9 +171,8 @@ namespace JTWorks.CodeStrip
             uint clipboard = GetClipboardSequenceNumber();
             var writes = new List<string>(); bool busy = false; int bookmarks = 0;
             var stack = new StripStack(() => BannerPalette.SystemHighlight, data => {
-                if (!data.GetDataPresent("ExcludeClipboardContentFromMonitorProcessing")) throw new Exception("Missing clipboard exclusion.");
                 if (busy) { busy = false; throw new ExternalException("Test clipboard busy"); }
-                writes.Add(data.GetText());
+                writes.Add(data);
             }, () => { ++bookmarks; return GetForegroundWindow() == window ? FocusedInput.Bookmark() : null; });
             try
             {
@@ -203,7 +217,7 @@ namespace JTWorks.CodeStrip
                 BannerPointer.F11(window, delegate {
                     if (!Until(() => writes.Count == 2, 500)) throw new Exception("F11 did not copy the last strip.");
                 });
-                if (!Until(() => Message(window, ReadResult) == 4, 1400) || !writes.SequenceEqual(new[] { Digits, Sample }) ||
+                if (!Until(() => Message(window, ReadResult) == 4 && Message(window, ReadEnters) == 1, 1400) || !writes.SequenceEqual(new[] { Digits, Sample }) ||
                     GetForegroundWindow() != window || Message(window, ReadF11) != delivered)
                     throw new Exception("F11 failed in the late-focused WPF field: field=" + Message(window, ReadResult) + ", copies=" + writes.Count +
                         ", foreground=" + (GetForegroundWindow() == window) + ", extra F11 events=" + (Message(window, ReadF11) - delivered) + ".");
@@ -266,6 +280,11 @@ namespace JTWorks.CodeStrip
                     RunCase(window, pid, 2, 0, "Another field in the same window", true);
                     RunCase(window, pid, 1, 0, "Clipboard busy", false, true);
                     RunCase(window, pid, 1, 0, "Domain-bound strip only copies", false, false, true);
+                    RunCase(window, pid, 7, 4, "WPF moves focus after fill: no Enter");
+                    RunCase(window, pid, 8, 1, "Win32 moves focus after fill: no Enter");
+                    RunCase(window, pid, 9, 2, "Win32 truncates the code: no Enter");
+                    RunCase(window, pid, 10, 2, "Win32 changes code case: no Enter");
+                    RunCase(window, pid, 2, 4, "Fill with Enter switched off", enterEnabled: false);
                     ShortcutCases(window);
                     return 0;
                 }

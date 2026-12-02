@@ -6,15 +6,23 @@
 <script>
 // Local disposable fixture; signal only pass/fail via the test window title.
 const token = location.hash.slice(1), box = document.querySelector('main'), code = '031402';
-const cases = ['text', 'number', 'slots', 'keypad', 'iframe', 'switch', 'number-alpha', 'readonly', 'readonly-number', 'button'];
+const cases = ['text', 'number', 'slots', 'keypad', 'iframe', 'switch', 'number-alpha', 'readonly', 'readonly-number', 'button', 'reject', 'partial', 'advance', 'unchanged', 'off'];
 let index = -1;
+let finalField, filled, enters;
 function mark(state) { document.title = 'WAOTP-field-' + token + ':' + cases[index] + ':' + state; }
+function checkEnter(e) {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  mark(++enters === 1 && filled && e.target === finalField ? 'pass' : 'unexpected-enter');
+}
 function start() {
   ++index;
+  finalField = null; filled = false; enters = 0;
   box.replaceChildren();
   const kind = cases[index];
   if (kind === 'slots' || kind === 'keypad') {
     const slots = Array.from({length: 6}, () => box.appendChild(document.createElement('input')));
+    finalField = slots[slots.length - 1];
     slots.forEach((el, i) => {
       el.maxLength = 1; el.inputMode = 'numeric'; el.size = 1; el.ariaLabel = 'Digit ' + (i + 1);
       el.addEventListener('keydown', e => {
@@ -23,7 +31,8 @@ function start() {
       });
       el.oninput = () => {
         if (el.value && slots[i + 1]) slots[i + 1].focus();
-        mark(slots.map(s => s.value).join('') === code ? 'pass' : 'changed');
+        filled = slots.map(s => s.value).join('') === code;
+        mark(filled ? 'filled' : 'changed');
       };
     });
     slots[0].focus(); mark('ready'); return;
@@ -35,7 +44,17 @@ function start() {
       el.type = kind.includes('number') ? 'number' : 'text';
       el.autocomplete = 'one-time-code'; el.readOnly = kind.startsWith('readonly');
       if (kind === 'text' || kind === 'iframe') el.value = 'abXYcd';
-      el.oninput = () => mark(el.value === (kind === 'number' ? code : 'ab' + code + 'cd') ? 'pass' : 'changed');
+      if (kind === 'partial') el.maxLength = 2;
+      if (kind === 'unchanged') el.value = code;
+      if (kind === 'reject' || kind === 'unchanged') el.onbeforeinput = e => e.preventDefault();
+      finalField = el;
+      el.oninput = () => {
+        filled = el.value === ((kind === 'text' || kind === 'iframe') ? 'ab' + code + 'cd' : code);
+        mark(filled ? 'filled' : 'changed');
+        if (kind === 'advance' && filled) {
+          const nextField = parent.appendChild(doc.createElement('input')); nextField.focus(); el.remove(); mark('advanced');
+        }
+      };
     }
     el.focus();
     if (kind === 'switch') {
@@ -51,6 +70,7 @@ function start() {
   if (kind === 'iframe') {
     const frame = box.appendChild(document.createElement('iframe'));
     configure(frame.contentDocument, frame.contentDocument.body);
+    frame.contentDocument.addEventListener('keydown', checkEnter, true);
     frame.contentDocument.addEventListener('keydown', next);
   } else configure(document, box);
 }
@@ -60,5 +80,6 @@ document.addEventListener('mousedown', e => { if (index === 0) {
   e.preventDefault(); const el = box.querySelector('input'); el.focus(); el.setSelectionRange(2, 4);
 } });
 document.addEventListener('keydown', next);
+document.addEventListener('keydown', checkEnter, true);
 start();
 </script>

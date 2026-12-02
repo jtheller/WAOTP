@@ -9,7 +9,7 @@ namespace JTWorks.CodeStrip
     internal enum Caption
     {
         Starting, Listening, Denied, Unavailable, Preview,
-        Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError,
+        Settings, Exit, SettingsHelp, Unsupported, PermissionHelp, ReadError, EnterAfterFill,
         Startup, StartupWindows, StartupOther, StartupUnavailable, StartupFailed, StartupWindowsHelp,
         Copy, CopyOnly, Copied, ClipboardBusy, CopyKey, CopyOnlyKey, ClipboardBusyKey, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
         UpdateAuto, UpdateNotes, UpdateIdle, UpdateChecking, UpdateCurrent, UpdateAvailable,
@@ -39,6 +39,7 @@ namespace JTWorks.CodeStrip
                 case Caption.Denied: return chinese ? "需要通知访问权限" : "Notification access needed";
                 case Caption.Unavailable: return chinese ? "监听不可用" : "Listener unavailable";
                 case Caption.Preview: return chinese ? "试用小条" : "Try a sample strip";
+                case Caption.EnterAfterFill: return chinese ? "自动填入后按 Enter" : "Press Enter after autofill";
                 case Caption.Settings: return chinese ? "系统通知访问设置" : "Notification access settings";
                 case Caption.Startup: return chinese ? "开机自启" : "Start with Windows";
                 case Caption.StartupWindows: return chinese ? "开机自启（在 Windows 中启用…）" : "Start with Windows (enable in Windows…)";
@@ -99,6 +100,12 @@ namespace JTWorks.CodeStrip
             catch (System.Security.SecurityException) { }
             catch (UnauthorizedAccessException) { }
             catch (IOException) { }
+        }
+
+        internal static bool EnterAfterFill
+        {
+            get { return !Equals(Read("EnterAfterFill", 1), 0); }
+            set { Write("EnterAfterFill", value ? 1 : 0, RegistryValueKind.DWord); }
         }
 
         internal static bool AutoUpdates

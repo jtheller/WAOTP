@@ -48,7 +48,7 @@ namespace JTWorks.CodeStrip
             string url = new Uri(Path.GetFullPath(args[1])).AbsoluteUri + "#" + id;
             Application.EnableVisualStyles();
             uint clipboard = GetClipboardSequenceNumber();
-            using (var browser = Process.Start(new ProcessStartInfo(args[0], "--no-first-run --no-default-browser-check --disable-sync " +
+            using (var browser = Process.Start(new ProcessStartInfo(args[0], "--no-first-run --no-default-browser-check --disable-sync --window-position=90,90 --window-size=780,540 " +
                 "--disable-background-mode --disable-background-networking --disable-extensions --user-data-dir=\"" + profile + "\" --app=\"" + url + "\"") {
                 UseShellExecute = false }))
             {
@@ -60,10 +60,22 @@ namespace JTWorks.CodeStrip
                         if (State(h, browser.Id, prefix) != "text:ready") return false;
                         window = h; return true; }, 16000)) throw new Exception("The isolated Edge fixture did not open.");
                     SetForegroundWindow(window);
+                    // A background build cannot always activate a newly launched
+                    // browser. Give the test process foreground rights through its
+                    // own fixture first, then hand them to the verified local page.
+                    if (BannerPointer.GetForegroundWindow() != window)
+                    using (var launcher = new Form { Text = "WAOTP browser test", Width = 210, Height = 85,
+                        StartPosition = FormStartPosition.CenterScreen, ShowInTaskbar = false, TopMost = true })
+                    using (var pointer = new BannerPointer())
+                    {
+                        launcher.Show(); Application.DoEvents();
+                        pointer.ActivateFixture(launcher.Handle);
+                        if (BannerPointer.GetForegroundWindow() == launcher.Handle) SetForegroundWindow(window);
+                    }
                     using (var pointer = new BannerPointer()) pointer.ActivateFixture(window);
                     if (!Until(() => BannerPointer.GetForegroundWindow() == window, 1500)) throw new Exception("Edge fixture did not take focus.");
                     int failures = 0;
-                    foreach (var kind in new[] { "text", "number", "slots", "keypad", "iframe", "switch", "number-alpha", "readonly", "readonly-number", "button" })
+                    foreach (var kind in new[] { "text", "number", "slots", "keypad", "iframe", "switch", "number-alpha", "readonly", "readonly-number", "button", "reject", "partial", "advance", "unchanged", "off" })
                     {
                         if (kind != "text")
                         {
@@ -77,7 +89,7 @@ namespace JTWorks.CodeStrip
                         string sample = kind == "number-alpha" ? "0Q-314" : "031402";
                         using (var pointer = new BannerPointer())
                         using (var stack = new StripStack(() => BannerPalette.SystemHighlight,
-                            data => { if (data.GetText() != sample) throw new Exception("Wrong test copy payload."); ++writes;
+                            data => { if (data != sample) throw new Exception("Wrong test copy payload."); ++writes;
                                 if (kind == "iframe") pointer.Nudge();
                                 if (kind == "switch" && BannerPointer.GetForegroundWindow() == window &&
                                     State(window, browser.Id, prefix) == "switch:ready") {
@@ -87,6 +99,7 @@ namespace JTWorks.CodeStrip
                                 if (BannerPointer.GetForegroundWindow() != window) return null;
                                 return candidate = FocusedInput.Bookmark(); }))
                         {
+                            stack.EnterAfterFill = kind != "off";
                             stack.Show(sample);
                             var strip = Application.OpenForms.OfType<CopyStrip>().Single();
                             if (!Until(() => strip.IsAtRest, 1200)) throw new Exception("Browser test banner did not arrive.");
@@ -101,12 +114,12 @@ namespace JTWorks.CodeStrip
                             }
                             else pointer.Click(strip, window);
                             if (!Until(() => writes != 0, 3000)) throw new Exception("No copy for " + kind);
-                            bool positive = kind != "button" && kind != "switch" && kind != "number-alpha" && !kind.StartsWith("readonly", StringComparison.Ordinal);
                             var hint = strip.Controls[0].AccessibilityObject.GetChild(1);
                             bool acknowledged = hint.Name == Strings.Get(Caption.Copied);
-                            string expected = kind + (positive ? ":pass" : kind == "switch" ? ":switched" : ":ready");
-                            if (positive) Until(() => State(window, browser.Id, prefix) == kind + ":pass", 1800);
-                            else if (!Until(() => State(window, browser.Id, prefix) != expected || strip.IsDisposed, 1800))
+                            string expected = kind + (kind == "switch" ? ":switched" : kind == "partial" ? ":changed" :
+                                kind == "advance" ? ":advanced" : kind == "off" ? ":filled" :
+                                kind == "text" || kind == "number" || kind == "slots" || kind == "keypad" || kind == "iframe" ? ":pass" : ":ready");
+                            if (!Until(() => strip.IsDisposed, 2200))
                                 throw new Exception("Copy feedback did not dismiss on its own: " + kind);
                             var state = State(window, browser.Id, prefix);
                             bool ok = writes == 1 && acknowledged && state == expected &&

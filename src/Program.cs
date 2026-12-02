@@ -9,7 +9,7 @@ using Microsoft.Win32;
 [assembly: System.Reflection.AssemblyProduct("WAOTP")]
 [assembly: System.Reflection.AssemblyCompany("JT Works")]
 [assembly: System.Reflection.AssemblyDescription("Copy verification codes from Windows notifications with a click or F11.")]
-[assembly: System.Reflection.AssemblyVersion("2.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("2.2.0.0")]
 
 namespace JTWorks.CodeStrip
 {
@@ -45,6 +45,7 @@ namespace JTWorks.CodeStrip
         private readonly ToolStripMenuItem preview = new ToolStripMenuItem();
         private readonly ToolStripMenuItem settings = new ToolStripMenuItem();
         private readonly ToolStripMenuItem startupItem = new ToolStripMenuItem();
+        private readonly ToolStripMenuItem enterAfterFill = new ToolStripMenuItem { CheckOnClick = true };
         private readonly LoginStartup startup;
         private readonly ToolStripMenuItem language = new ToolStripMenuItem("语言 / Language");
         private readonly ToolStripMenuItem quit = new ToolStripMenuItem();
@@ -66,16 +67,18 @@ namespace JTWorks.CodeStrip
         {
             dispatcher.CreateControl();
             accent = new WindowsAccent(QueueAppearanceRefresh);
-            strips = new StripStack(accent.Read, FocusedInput.Bookmark);
+            strips = new StripStack(accent.Read, code => CodeClipboard.Write(dispatcher.Handle, code), FocusedInput.Bookmark);
+            enterAfterFill.Checked = strips.EnterAfterFill = Preferences.EnterAfterFill;
             tray = new NotifyIcon { ContextMenuStrip = menu };
             var target = new OtaInstall(Application.ExecutablePath);
             startup = LoginStartup.Open(Registry.CurrentUser, target.Exe, target.Mode == "portable" || target.Mode == "bundle");
             if (startup != null) startup.Initialize();
             updates = new TrayUpdates(target, () => !strips.HasActive && !menu.Visible && (listener == null || !listener.Starting),
                 text => tray.ShowBalloonTip(3000, "WAOTP", text, ToolTipIcon.Info));
-            menu.Items.AddRange(new ToolStripItem[] { notice, preview, settings, startupItem, language, updates.Menu, new ToolStripSeparator(), quit });
+            menu.Items.AddRange(new ToolStripItem[] { notice, preview, settings, startupItem, enterAfterFill, language, updates.Menu, new ToolStripSeparator(), quit });
             menu.Opening += delegate { RefreshStartup(); };
             startupItem.Click += delegate { ToggleStartup(); };
+            enterAfterFill.Click += delegate { Preferences.EnterAfterFill = strips.EnterAfterFill = enterAfterFill.Checked; };
             preview.Click += delegate { ShowCode("008214"); };
             settings.Click += delegate {
                 try { Process.Start(new ProcessStartInfo("ms-settings:privacy-notifications") { UseShellExecute = true }); }
@@ -156,6 +159,7 @@ namespace JTWorks.CodeStrip
         {
             tray.Text = "WAOTP · " + Strings.Get(status);
             preview.Text = Strings.Get(Caption.Preview);
+            enterAfterFill.Text = Strings.Get(Caption.EnterAfterFill);
             settings.Text = Strings.Get(Caption.Settings);
             RefreshStartup();
             quit.Text = Strings.Get(Caption.Exit);

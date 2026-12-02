@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -9,7 +8,7 @@ using System.Windows.Forms;
 
 namespace JTWorks.CodeStrip
 {
-    internal interface IFillTarget : IDisposable { bool IsReady { get; } Task<bool> Insert(string value); }
+    internal interface IFillTarget : IDisposable { bool IsReady { get; } Task<bool> Insert(string value, bool pressEnter); }
 
     internal sealed class StripStack : IDisposable
     {
@@ -26,13 +25,12 @@ namespace JTWorks.CodeStrip
         private readonly List<Slot> slots = new List<Slot>();
         private readonly BannerShortcut shortcut = new BannerShortcut();
         private readonly Func<BannerPalette> readPalette;
-        private readonly Action<DataObject> writeClipboard;
+        private readonly Action<string> writeClipboard;
         private readonly Func<IFillTarget> bookmarkFocus;
         internal bool HasActive { get { return slots.Count != 0; } }
 
-        internal StripStack(Func<BannerPalette> readPalette, Func<IFillTarget> bookmarkFocus)
-            : this(readPalette, data => Clipboard.SetDataObject(data, true, 4, 50), bookmarkFocus) { }
-        internal StripStack(Func<BannerPalette> readPalette, Action<DataObject> writeClipboard, Func<IFillTarget> bookmarkFocus = null)
+        internal bool EnterAfterFill = true;
+        internal StripStack(Func<BannerPalette> readPalette, Action<string> writeClipboard, Func<IFillTarget> bookmarkFocus = null)
         { this.readPalette = readPalette; this.writeClipboard = writeClipboard; this.bookmarkFocus = bookmarkFocus; }
 
         internal void Show(string code, bool copyOnly = false)
@@ -56,7 +54,7 @@ namespace JTWorks.CodeStrip
 
         private void Present(Slot slot, string code, bool copyOnly)
         {
-            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, bookmarkFocus, copyOnly);
+            var strip = new CopyStrip(code, slot.Screen, slot.Index, readPalette(), writeClipboard, bookmarkFocus, copyOnly, () => EnterAfterFill);
             slot.Current = strip;
             strip.ActionEnded += RefreshShortcut;
             strip.FormClosed += delegate {
@@ -116,7 +114,8 @@ namespace JTWorks.CodeStrip
         private readonly Timer timer = new Timer();
         private Caption hintCaption = Caption.Copy;
         private readonly Font codeFont, hintFont;
-        private readonly Action<DataObject> writeClipboard;
+        private readonly Action<string> writeClipboard;
+        private readonly Func<bool> enterAfterFill;
         private readonly Func<IFillTarget> bookmarkFocus;
         private static CopyStrip pendingFill;
         private IFillTarget prepared, previous, target;
@@ -126,10 +125,11 @@ namespace JTWorks.CodeStrip
         internal bool CanAutofill { get { return bookmarkFocus != null; } }
         internal event Action ActionEnded;
 
-        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<DataObject> writeClipboard, Func<IFillTarget> bookmarkFocus = null, bool copyOnly = false)
+        internal CopyStrip(string code, Screen screen, int slot, BannerPalette palette, Action<string> writeClipboard, Func<IFillTarget> bookmarkFocus = null, bool copyOnly = false, Func<bool> enterAfterFill = null)
         {
             this.code = code;
             this.writeClipboard = writeClipboard;
+            this.enterAfterFill = enterAfterFill;
             this.bookmarkFocus = copyOnly ? null : bookmarkFocus;
             if (copyOnly) hintCaption = Caption.CopyOnly;
             AutoScaleMode = AutoScaleMode.None;
@@ -396,13 +396,7 @@ namespace JTWorks.CodeStrip
                     if (target != null) pendingFill = this;
                 }
                 ReleasePrepared();
-                var data = new DataObject();
-                data.SetText(code, TextDataFormat.UnicodeText);
-                using (var marker = new MemoryStream(new byte[4]))
-                {
-                    data.SetData("ExcludeClipboardContentFromMonitorProcessing", false, marker);
-                    writeClipboard(data);
-                }
+                writeClipboard(code);
                 copied = true;
                 if (IsDisposed || IsLeaving) { CancelFill(); return; }
                 hintCaption = Caption.Copied;
@@ -412,15 +406,15 @@ namespace JTWorks.CodeStrip
             }
             catch (ExternalException) { CancelFill(); if (!copied && !IsDisposed) { hintCaption = Caption.ClipboardBusy; RefreshLanguage(); } }
             finally { copying = false; }
-            if (copied && target != null) TryAutofill(target, code);
+            if (copied && target != null) TryAutofill(target, code, enterAfterFill == null || enterAfterFill());
         }
 
-        private async void TryAutofill(IFillTarget request, string value)
+        private async void TryAutofill(IFillTarget request, string value, bool pressEnter)
         {
             try
             {
                 await Task.Yield();
-                if (target == request) await request.Insert(value);
+                if (target == request) await request.Insert(value, pressEnter);
             }
             catch (Exception) { /* Optional input cannot change the outcome of a successful copy. */ }
             finally { if (target == request) CancelFill(); }
