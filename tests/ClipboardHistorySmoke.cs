@@ -38,19 +38,33 @@ namespace JTWorks.CodeStrip
             try { return operation.GetResults(); } finally { operation.Close(); }
         }
         private static void Check(bool ok, string error) { if (!ok) throw new Exception(error); }
-        private static ClipboardHistoryItem Seed(string text, int count, ref uint sequence)
+        private static void CheckSequence(uint sequence)
+        {
+            Check(GetClipboardSequenceNumber() == sequence, "Another app copied during the fixture.");
+        }
+        private static void Seed(string text)
         {
             var data = new DataPackage(); data.SetText(text);
             Check(HistoryClipboard.SetContentWithOptions(data, new ClipboardContentOptions { IsAllowedInHistory = true, IsRoamable = false }), "Could not seed the fixture.");
-            sequence = GetClipboardSequenceNumber();
-            for (int i = 0; i < 50; i++)
+        }
+        private static void ExpectNewEntry(string text, List<ClipboardHistoryItem> owned, uint sequence)
+        {
+            var previous = owned.Select(x => x.Id).Reverse().ToArray();
+            var wait = Stopwatch.StartNew();
+            while (wait.ElapsedMilliseconds < 5000)
             {
                 var items = Items();
-                if (items.Length == count && GetClipboardSequenceNumber() == sequence &&
-                    Result(items[0].Content.GetTextAsync()) == text) return items[0];
-                Thread.Sleep(50);
+                CheckSequence(sequence);
+                if (items.Length == previous.Length + 1 &&
+                    !previous.Contains(items[0].Id) && Result(items[0].Content.GetTextAsync()) == text)
+                {
+                    owned.Add(items[0]);
+                    Check(items.Skip(1).Select(x => x.Id).SequenceEqual(previous), "A previous history item was replaced or reordered.");
+                    return;
+                }
+                Application.DoEvents(); Thread.Sleep(50);
             }
-            throw new Exception("The synthetic history entry did not arrive.");
+            throw new Exception("Windows did not add a separate history entry for the copy.");
         }
         [STAThread] public static int Main()
         {
@@ -62,25 +76,27 @@ namespace JTWorks.CodeStrip
                     if (!HistoryClipboard.IsHistoryEnabled() || CountClipboardFormats() != 0 || Items().Length != 0)
                     { Console.Error.WriteLine("Requires an empty live clipboard and empty enabled Win+V history in a disposable account. Nothing was changed."); return 2; }
                     string id = Guid.NewGuid().ToString("N");
-                    string older = "WAOTP test A " + id, newest = "WAOTP test B " + id;
-                    owned.Add(Seed(older, 1, ref sequence)); owned.Add(Seed(newest, 2, ref sequence));
-                    var ids = new[] { owned[1].Id, owned[0].Id };
-                    foreach (string otp in new[] { "000821", "VXQKJZMPTR" })
+                    var texts = new[] { "WAOTP test A " + id, "WAOTP test B " + id, "000821", "VXQKJZMPTR" };
+                    sequence = GetClipboardSequenceNumber();
+                    for (int i = 0; i < texts.Length; ++i)
                     {
-                        Check(GetClipboardSequenceNumber() == sequence, "Another app copied during the fixture.");
-                        CodeClipboard.Write(edit.Handle, otp); sequence = GetClipboardSequenceNumber();
-                        edit.Clear(); edit.Paste(); Check(edit.Text == otp, "The live clipboard did not paste the test code.");
-                        for (int i = 0; i < 12; i++) { Thread.Sleep(60); Check(Items().Select(x => x.Id).SequenceEqual(ids), "The OTP displaced or reordered a history entry."); }
+                        CheckSequence(sequence);
+                        if (i < 2) Seed(texts[i]); else CodeClipboard.Write(edit.Handle, texts[i]);
+                        sequence = GetClipboardSequenceNumber();
+                        ExpectNewEntry(texts[i], owned, sequence);
+                        edit.Clear(); edit.Paste(); Check(edit.Text == texts[i], "The live clipboard pasted the wrong text.");
                     }
-                    for (int i = 1; i >= 0; i--)
+                    // Exercise the user's selection: pick the previous normal text
+                    // while a code is current, then reselect the codes by their IDs.
+                    foreach (int i in new[] { 1, 2, 0, 3 })
                     {
-                        Check(GetClipboardSequenceNumber() == sequence, "Another app copied during the fixture.");
+                        CheckSequence(sequence);
                         Check(HistoryClipboard.SetHistoryItemAsContent(owned[i]) == SetHistoryItemAsContentStatus.Success, "History selection failed.");
                         sequence = GetClipboardSequenceNumber();
                         edit.Clear(); edit.Paste();
-                        Check(edit.Text == (i == 1 ? newest : older), "Selecting a history entry pasted the live OTP or the wrong entry.");
+                        Check(edit.Text == texts[i], "Selecting a history entry pasted the wrong text.");
                     }
-                    Console.WriteLine("Windows history retained both IDs in order; selecting the newest and older items pasted their original text.");
+                    Console.WriteLine("Win+V added both codes as new items; all four history IDs retained their own pasteable text.");
                     return 0;
                 }
                 catch (Exception e) { Console.Error.WriteLine(e.Message); return 1; }

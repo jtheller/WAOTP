@@ -53,12 +53,12 @@ namespace JTWorks.CodeStrip
             var w = CreateWindowEx(0, cls, null, 0, 0, 0, 50, 25, new IntPtr(-3), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
             Check(w != IntPtr.Zero, "Fixture window unavailable"); return w;
         }
-        private static IntPtr Flag(string name)
+        private static IntPtr Flag(string name, int expected)
         {
             IntPtr data = GetClipboardData(RegisterClipboardFormat(name));
             Check(data != IntPtr.Zero && GlobalSize(data).ToUInt64() >= 4, "Missing DWORD: " + name);
             IntPtr p = GlobalLock(data); Check(p != IntPtr.Zero, "Invalid native clipboard allocation");
-            try { Check(Marshal.ReadInt32(p) == 0, "Enabled policy: " + name); } finally { GlobalUnlock(data); }
+            try { Check(Marshal.ReadInt32(p) == expected, "Wrong DWORD for " + name); } finally { GlobalUnlock(data); }
             return data;
         }
 
@@ -73,8 +73,8 @@ namespace JTWorks.CodeStrip
                 Check(OpenClipboard(reader), "The writer left the clipboard locked");
                 try
                 {
-                    var h = Flag("CanIncludeInClipboardHistory");
-                    var c = Flag("CanUploadToCloudClipboard");
+                    var h = Flag("CanIncludeInClipboardHistory", 1);
+                    var c = Flag("CanUploadToCloudClipboard", 0);
                     var text = GetClipboardData(13);
                     Check(text != IntPtr.Zero && h != c && c != text && h != text, "Formats shared or lost their allocations");
                     Check(!IsClipboardFormatAvailable(RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing")), "Monitor cannot see this copy");

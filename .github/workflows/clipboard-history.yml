@@ -1,0 +1,31 @@
+name: Windows clipboard history
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/clipboard-history.yml'
+      - 'build.ps1'
+      - 'src/CodeClipboard.cs'
+      - 'tests/ClipboardHistorySmoke.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  history:
+    runs-on: windows-11-arm
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Paste each entry from Windows clipboard history
+        shell: powershell
+        run: |
+          # Only the fresh hosted VM's test account opts in to local history.
+          $key = 'HKCU:\Software\Microsoft\Clipboard'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name EnableClipboardHistory -Value 1 -PropertyType DWord -Force | Out-Null
+          .\build.ps1 -ClipboardHistorySmoke

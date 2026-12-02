@@ -6,8 +6,7 @@ namespace JTWorks.CodeStrip
 {
     internal static class CodeClipboard
     {
-        // Let Windows observe that the live clipboard changed, without saving
-        // an item in Win+V or roaming it. See Microsoft's "Clipboard Formats".
+        // These formats apply only to this copy. Windows manages local history.
         internal const string History = "CanIncludeInClipboardHistory", Cloud = "CanUploadToCloudClipboard";
         private const uint UnicodeText = 13, MoveableZeroed = 0x42;
 
@@ -16,12 +15,14 @@ namespace JTWorks.CodeStrip
             if (owner == IntPtr.Zero || String.IsNullOrEmpty(code)) throw new ArgumentException();
             uint history = RegisterClipboardFormat(History), cloud = RegisterClipboardFormat(Cloud);
             if (history == 0 || cloud == 0) throw Failure();
-            IntPtr noHistory = IntPtr.Zero, noCloud = IntPtr.Zero, text = IntPtr.Zero;
+            IntPtr allowHistory = IntPtr.Zero, noCloud = IntPtr.Zero, text = IntPtr.Zero;
             try
             {
                 // Allocate before emptying the clipboard. Each format needs its own
                 // moveable HGLOBAL; a successful SetClipboardData transfers ownership.
-                noHistory = Allocate(4); noCloud = Allocate(4); text = Allocate(checked((code.Length + 1) * 2));
+                allowHistory = Allocate(sizeof(int)); WriteDword(allowHistory, 1);
+                noCloud = Allocate(sizeof(int)); WriteDword(noCloud, 0);
+                text = Allocate(checked((code.Length + 1) * 2));
                 IntPtr p = GlobalLock(text);
                 if (p == IntPtr.Zero) throw Failure();
                 try { for (int i = 0; i < code.Length; ++i) Marshal.WriteInt16(p, 2 * i, unchecked((short)code[i])); }
@@ -35,9 +36,9 @@ namespace JTWorks.CodeStrip
                 try
                 {
                     if (!EmptyClipboard()) throw Failure();
-                    // Publish the two raw zero DWORDs first. Readers cannot see
+                    // Publish both policies before the text. Readers cannot see
                     // a transient plain-text copy, even if a format fails.
-                    Publish(history, ref noHistory);
+                    Publish(history, ref allowHistory);
                     Publish(cloud, ref noCloud);
                     Publish(UnicodeText, ref text);
                 }
@@ -45,7 +46,7 @@ namespace JTWorks.CodeStrip
             }
             finally
             {
-                if (noHistory != IntPtr.Zero) GlobalFree(noHistory);
+                if (allowHistory != IntPtr.Zero) GlobalFree(allowHistory);
                 if (noCloud != IntPtr.Zero) GlobalFree(noCloud);
                 if (text != IntPtr.Zero) GlobalFree(text);
             }
@@ -56,6 +57,12 @@ namespace JTWorks.CodeStrip
             var block = GlobalAlloc(MoveableZeroed, (UIntPtr)(uint)bytes);
             if (block == IntPtr.Zero) throw Failure();
             return block;
+        }
+        private static void WriteDword(IntPtr block, int value)
+        {
+            IntPtr p = GlobalLock(block);
+            if (p == IntPtr.Zero) throw Failure();
+            try { Marshal.WriteInt32(p, value); } finally { GlobalUnlock(block); }
         }
         private static void Publish(uint format, ref IntPtr block)
         {
