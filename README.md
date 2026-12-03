@@ -1,100 +1,100 @@
 # WAOTP
 
-简体中文 · [English](README.en.md)
+**English** · [简体中文](README.zh-CN.md)
 
-WAOTP 把 Windows 通知中的验证码显示在屏幕右上角。点击横幅或按 **F11** 就能复制；如果光标已经在可编辑的输入框里，还会尝试把码填进去。没有主窗口，设置都在托盘图标的右键菜单里。
+WAOTP puts verification codes from Windows notifications in a small strip at the top right of your screen. Click the strip or press **F11** to copy the code. If your cursor is already in an editable field, WAOTP also tries to fill it in. There is no main window. Right-click the tray icon for settings.
 
-![WAOTP 小条：008214、点击或按 F11 复制或自动填入，以及右上角的关闭符号](preview.png)
+![WAOTP strip: 008214, Click or F11 to copy or autofill, and a dismiss glyph](preview.en.png)
 
-## 安装与首次使用
+## Install and get started
 
-1. 在 [最新 Release](https://github.com/jtHeller/WAOTP/releases/latest) 下载名称以 **Setup.exe** 结尾的安装包。安装器可选简体中文或 English，只为当前用户安装，无需管理员权限。也可以下载 **portable.zip**，完整解压后运行 **WAOTP.exe**。
-2. 启动 WAOTP 后，若 Windows 询问，请允许通知访问。只要 WAOTP 在运行且已获权限，它就会监听新通知。若之前拒绝过，右键托盘 → **系统通知访问设置**，允许后会自动开始。
-3. 在任务栏通知区域找到带「7」的票根（可能在 **∧** 里）。右键选 **试用小条** 可以预览，不需要权限。选 **退出** 即停止监听；再次启动 WAOTP 就会恢复。
+1. Download the file ending in **Setup.exe** from the [latest release](https://github.com/jtHeller/WAOTP/releases/latest). Choose English or Simplified Chinese in Setup. It installs for your account without administrator privileges. For a portable copy, extract **portable.zip** and run **WAOTP.exe**.
+2. Start WAOTP and allow notification access if Windows asks. WAOTP listens for new notifications whenever it is running and has access. If you previously denied access, right-click the tray icon → **Notification access settings**. Listening starts automatically once you grant access.
+3. Find the ticket with a “7” in the notification area (it may be under **∧**). Right-click it and choose **Try a sample strip** to preview it without permission. Choose **Exit** to stop listening; open WAOTP again to resume.
 
-界面默认跟随 Windows 显示语言；在右键菜单 **语言 / Language** 可随时切换简体中文和英语。更改后连已经显示的小条也会切换。安装版可从开始菜单打开，在 Windows 的「应用和功能」或「已安装的应用」中卸载。
+The interface follows your Windows display language by default. Choose **语言 / Language** in the tray menu to switch between English and Simplified Chinese. The change applies to visible strips immediately. The installed app has a Start menu shortcut and can be removed from **Installed apps** or **Apps & features**.
 
-从 **1.6.0** 起，新安装或首次从旧版升级时，**开机自启** 默认开启。登录当前 Windows 账户后，WAOTP 会出现在托盘。右键托盘图标 → **开机自启** 可开关，取消勾选后，重启和后续 OTA 都不会重新开启。如果是在 Windows 的「启动应用」里禁用的，点这一项可前往系统设置重新启用。
+From **1.6.0**, **Start with Windows** is on for a new installation or the first upgrade from an older version. WAOTP opens in the tray when you sign in to your Windows account. Right-click the tray icon → **Start with Windows** to toggle it. Once turned off, it stays off across restarts and OTA updates. If you disabled WAOTP in Windows Startup apps, the same menu item opens the system controls to enable it again.
 
-便携版在本地固定磁盘的常用目录首次运行时也默认自启。临时目录、网络位置或已有安装版时，不会为另一份便携程序登记。移动或删除便携版前，先从托盘关闭自启。
+A portable copy also defaults to starting at sign-in the first time you run it from a permanent folder on a local fixed drive. Copies in temporary or network locations, or alongside an installed copy, do not register. Turn off startup before moving or deleting a portable copy.
 
-## 自动更新
+## Automatic updates
 
-从 **1.4.0** 起，WAOTP 运行后约 60–90 秒首次检查官方稳定版，之后每 15 分钟检查一次。更新会在后台下载并验证，等验证码横幅全部关闭、托盘菜单收起、通知权限请求结束后，才原地升级并重启托盘。安装前若又来了一条验证码，升级会继续等。语言和开机自启设置都会保留。不安装系统服务，也不重启 Windows。
+Starting with **1.4.0**, the running tray checks the official stable release 60–90 seconds after launch, then every 15 minutes. It downloads and verifies updates in the background. It waits for all code strips, the tray menu and any notification permission prompt to close before upgrading in place and restarting. If another code arrives at that moment, the update waits again. Language and startup preferences are preserved. No Windows service or reboot is required.
 
-右键托盘图标 → **更新** 可查看当前版本、立即检查或关闭 **空闲时自动更新**。关闭后没有后台更新请求；手动检查只提示发现的新版本，可再点 **下载并在空闲时安装**。安装版保留安装记录，普通便携版只更新自己的文件。以管理员身份运行、由 Windows 程序包管理或放在不支持的位置时，可从发布页手动更新。
+Right-click the tray icon → **Updates** to see your version, check now, or turn off **Update automatically when idle**. With this off there are no background update requests: checking manually reports a new version, then **Download and install when idle** applies it. Installed copies retain their registration; portable copies update their own files. Elevated, Windows package-managed and unsupported locations can be updated from the release page.
 
-**1.3.x 升级须先运行一次[新安装包](https://github.com/jtheller/WAOTP/releases/latest)，或替换一次便携版。** 旧版没有更新器。之后无需重复手工安装。
+**On 1.3.x, run the [new installer](https://github.com/jtheller/WAOTP/releases/latest) or replace your portable copy once.** Those versions did not contain an updater.
 
-## 小条与托盘
+## The strip and tray icon
 
-小条采用 Windows 8 风格的纯色直角外观，没有边色条。整块横幅沿鼠标所在屏幕的右边缘水平滑入，先快后缓，贴边停住；文字、底色和 **×** 一起移动。进退场参考微软 [WinJS 的边缘动画](https://github.com/winjs/winjs/blob/master/src/js/WinJS/Animations.js)，由 Windows 桌面合成器播放。
+The square, solid-color banner glides in horizontally and settles flush with the right edge of the monitor containing the pointer. The code, hint and **×** travel together. Windows desktop composition plays both transitions using the edge motion from Microsoft’s [WinJS animation library](https://github.com/winjs/winjs/blob/master/src/js/WinJS/Animations.js).
 
-第一行是验证码，第二行显示「点击或按 F11 复制或自动填入」。点击横幅或直接按 **F11** 都会先复制，成功后显示「已复制」，随后收起。若光标已在可写的输入框里，WAOTP 会尝试在光标处填入；有选区时只替换选区。找不到输入框、焦点变化或网页拒绝输入，都不影响复制，也不会额外提示。
+The strip reads **“Click or F11 to copy or autofill”**. Click the banner or press **F11** to copy. The strip shows **“Copied”** as soon as the clipboard is ready, then slides out. If a writable field already had focus, WAOTP also tries to insert the code at the caret, replacing only the selection. A missing field, a focus change or a website that rejects input has no effect on the copy and produces no extra message.
 
-多条横幅同时出现时，只有最新一条可复制的横幅显示 **F11**。按住不放不会连续复制；没有可复制的横幅时，F11 仍由当前应用使用。如果其他应用已经注册了 F11，横幅只提示点击。
+If several strips are visible, only the newest one still available to copy shows **F11**. Holding the key copies once. When no strip can be copied, the foreground app keeps its usual F11 behavior. If another app already owns the shortcut, the strip offers just the click action.
 
-从 **2.2.0** 起，自动填入后，能确认原输入框的全部内容就是验证码时会按一次 **Enter**。会逐格跳转的验证码框，需要最后一格仍有焦点、每一格都匹配。验证码插进已有草稿、页面已经跳走、验证码被截短或无法确认时，都不按 Enter。右键托盘取消勾选 **自动填入后按 Enter**，即可只填不提交。
+Since **2.2.0**, autofill presses **Enter** once when the original field contains exactly the verification code. For a row of OTP cells, every digit must match and the last cell must still have focus. A code inserted into a longer draft, a page change, a truncated code or an unconfirmed fill skips Enter. Uncheck **Press Enter after autofill** in the tray menu to keep autofill without submission.
 
-按住 **Shift** 点击可只复制。带网站域名绑定标记的短信也只复制。WAOTP 不切换焦点。点 **×** 或等满 **15 秒** 会关闭小条，不复制也不填入。每屏最多同时显示三条。关闭 Windows 动画效果时，小条直接出现和消失。
+**Shift+click** to copy only. Domain-bound SMS codes are also copy-only. WAOTP does not move focus. Clicking **×**, or letting the **15-second** timeout expire, dismisses the strip without copying or filling. Up to three strips appear per monitor. If Windows animations are off, strips appear and disappear immediately.
 
-横幅背景跟随 Windows **设置 → 个性化 → 颜色** 中的强调色，验证码、「点击复制」和 **×** 自动选用对比度更高的黑色或白色。更换强调色时，屏幕上的小条也会立即换色。开启 Windows 高对比度或对比度主题时，改用该主题的选中项背景和文字色。
+The banner uses the accent colour from Windows **Settings → Personalization → Colors**. The code, copy hint and **×** use whichever has more contrast: black or white. Changing the accent also recolours banners already on screen. In a Windows contrast theme, the banner uses the theme’s selected-item background and text colours.
 
-托盘里的「半撕」票根没有底色，浅色任务栏用黑色，深色任务栏用白色。它有单独的小尺寸画稿，让撕口和「7」在 16 像素下仍能看清。如果 Windows 和应用分别设置颜色，以 Windows 模式为准。应用、开始菜单和安装包也使用同一张票。
+The half-torn ticket has no background. It is black on light taskbars and white on dark ones. A separate drawing keeps the tear and the “7” legible at 16 pixels. If Windows and apps use different color modes, the tray follows Windows. The app, Start menu and installer use the same ticket.
 
-![同一托盘图标在浅色和深色任务栏上的效果](tray-preview.png)
+![The same tray icon on light and dark taskbars](tray-preview.png)
 
-## 识别范围和隐私
+## Recognition and privacy
 
-从 **2.0** 开始，WAOTP 在本机用多语语义模型判断「这段话让收件人用哪个值完成身份验证」。即使没有“验证码”字样，也会结合候选值前后的话区分登录、付款授权和物流编号。没有语言或发件人白名单，首次使用也不用联网下载模型。底层训练涉及 101 种语言；这不代表每一种语言都能认准。见[检测方式、55 种语言的对照测试和已知漏例](model/README.md)。
+Since **2.0**, an on-device multilingual model reads what the recipient is being asked to do and which value belongs to that action. An instruction to sign in can identify a credential even without the word “code”. There is no language or sender allowlist, and no first-run model download. The underlying embeddings were trained on 101 languages; accuracy varies. See the [method, 55-language comparison and known misses](model/README.md).
 
-| 通知标题或正文 | 点击复制的内容 |
+| Notification title or text | What gets copied |
 | --- | --- |
-| 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
-| 手机连接短信：Your Apple Account code is: 048316. Do not share it with anyone. | `048316` |
+| Your verification code is 004812. | `004812` |
+| Phone Link SMS: Your Apple Account code is: 048316. Do not share it with anyone. | `048316` |
 | Riferimento della spedizione: 810492. Per accedere al tuo profilo, inserisci 037561. | `037561` |
-| 标题「驗證碼」，正文「００３９」 | `0039` |
 | Your sign-in code is 120 034. | `120034` |
 | Your security code is AB12-CD34. | `AB12-CD34` |
 | Purchase: QXVTYKAZ · Amount: 8,400 JPY · Purchase authorization password: 081729 | `081729` |
-| 邮件标题「porkbun.com \| Email Code」，正文先写说明，下一行是 VXQKJZMPTR | `VXQKJZMPTR` |
-| 标题「验证你的身份」，正文「请在原页面输入 054183 以继续」 | `054183` |
-| 只有一行 A7b9C2 | `A7b9C2` |
-| 本次口令：「青山见」 | `青山见` |
-| Error code: 004812 / 订单号：123456 | 不弹条 |
+| Subject: “porkbun.com \| Email Code”; a later preview line reads VXQKJZMPTR | `VXQKJZMPTR` |
+| “Verify your identity”, then “Type 054183 on the original page.” | `054183` |
+| A7b9C2 on its own | `A7b9C2` |
+| Your code is “Blue Moon”. | `Blue Moon` |
+| 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
+| Error code: 004812 / Order number: 123456 | No strip |
 
-WAOTP 会把同一条通知的标题和正文预览一起判断。像「Email Code」「两步验证」「Confirm your sign-in」这样的提示可以和码隔开好几行，不依赖发件人名单。除数字和有明确标记的短语外，也支持最长 16 个字母或字母数字组合，以及带分组的码；前导零和大小写都会保留。
+WAOTP reads the subject and preview of each notification together. “Email Code”, “two-step verification”, and “confirm your sign-in” can identify a code several lines away, regardless of the sender. It recognizes numeric codes, up to 16 letters or mixed characters, grouped codes, and explicitly marked short phrases. Case and leading zeroes are preserved.
 
-付款通知优先取「交易授权密码」「Purchase authorization password」等字段明确给出的值。商户名、金额和交易编号即使长得像码也会排除；预览只有交易明细，或同时给出两个互相矛盾的授权码，则不弹条。字段名和值可以在同一行，也可以被邮件客户端拆开。
+In payment notifications, a value explicitly labelled “Purchase authorization password” or its equivalent takes priority. Merchant names, amounts and transaction IDs are excluded even if they resemble codes. A preview containing only those details, or two conflicting labelled passwords, produces no strip. Labels can appear beside their values or on separate lines.
 
-识别也考虑其他语言的验证提示、短信末行的域名和码，以及阿拉伯、波斯和天城文数字。Windows 压平邮件换行时，会结合字段名、冒号、数字周围的文字判断；不会把 Android 短信末尾标识应用的哈希当作验证码。可查看[公开模板来源、复测步骤和漏识别记录](tests/corpus/README.md)。
+The parser handles localized verification prompts, SMS domain footers and decimal digits such as Arabic-Indic and Devanagari. In flattened mail previews it uses the field label, punctuation and surrounding text together. An Android app hash is not a verification code. See the [public sources, test results and known misses](tests/corpus/README.md).
 
-没有验证提示时，独占一行、看起来像随机串的长大写字母也能识别。链接、邮箱和标成订单号或工单号的值不会作为候选；若两个不同的值同样可信，则不弹条。Windows 预览只显示链接或把码截断时，仍需打开原消息。
+Without sign-in wording, a long uppercase string on a line by itself can still qualify if it looks random. Links, email addresses and labelled order or ticket numbers are excluded. Two equally plausible values produce no strip. If Windows only shows a link or cuts off the code, open the original message.
 
-WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。WAOTP 不记录通知或验证码，也不会随更新请求上传。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。
+WAOTP uses the [Windows notification listener API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener). WAOTP never logs notifications or codes or sends them with update requests. The updater anonymously reads this project’s GitHub release assets and their official download hosts; it does not read the clipboard.
 
-只有点击横幅或按其提示的 **F11** 才复制。**Ctrl+V** 会粘贴验证码；如果你已启用 **Win+V** 历史，验证码会作为一条新的本机记录出现，之前复制的文字仍可单独选择并粘贴。WAOTP [仅对这一次复制禁用跨设备同步](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats)，不更改 Windows 设置，也不读取、删除或重写已有的历史项。
+Only clicking the strip or pressing its advertised **F11** shortcut copies a code. **Ctrl+V** pastes the code. If **Win+V** history is enabled, the code appears as a new local entry and you can still select and paste the text you copied before it. WAOTP [turns off cross-device sync for this copy only](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats). It does not change Windows settings or read, delete or rewrite existing history items.
 
-监听前的旧通知不会补弹。只在应用内部显示、正文被隐藏、只含图片，或在两次读取间已撤回的通知，可能无法识别。
+Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
 
-目标系统是 Windows 10 1607 及以上、Windows 11；已在 Windows 10 22H2 验证真实通知。若试用小条正常但收不到验证码，先确认原消息进入了 Windows 通知中心并含有可读文字，再从托盘菜单打开 **系统通知访问设置** 检查权限。某些桌面配置只提供通知列表、不提供变化事件，此时约每秒检查一次。
+Targets Windows 10 version 1607 and later, and Windows 11. Real notifications were tested on Windows 10 22H2. If the sample works but no codes appear, check that the original notification reached Windows Notification Center with readable text, then check **Notification access settings** in the tray menu. On desktops that expose snapshots but no change events, WAOTP checks about once a second.
 
-## 从源码构建
+## Build from source
 
-在 Windows PowerShell 5.1 运行下列命令。应用使用 Windows 自带的 .NET Framework 编译器及 WinRT 元数据；只有打安装包需要另装 [Unicode NSIS 3](https://nsis.sourceforge.io/Download)（已测试 3.12）。
+Use Windows PowerShell 5.1. The app uses the .NET Framework compiler and WinRT metadata included with Windows. Only packaging requires [Unicode NSIS 3](https://nsis.sourceforge.io/Download) (tested with 3.12).
 
 ```powershell
 .\build.ps1 -Test
 .\package.ps1
 ```
 
-应用生成在 `app/WAOTP.exe`，安装器、便携 ZIP 和 SHA-256 校验文件生成在 `dist/`。若 NSIS 不在标准位置，用 `-MakeNsis` 指定编译器。打包时会重新编译并执行识别和去重测试。
+The app is written to `app/WAOTP.exe`. The installer, portable ZIP and SHA-256 checksums are written to `dist/`. Use `-MakeNsis` to override the compiler location. Packaging rebuilds the app and runs the parser and notification cursor checks.
 
-普通构建不需要发布私钥。官方 OTA 使用 WAOTP 自己的 RSA 签名密钥；签名校验、空闲升级测试、密钥备份和发布步骤见[维护者说明](docs/UPDATES.md)。
+Ordinary builds do not require a private key. Official OTA releases use a dedicated WAOTP RSA key. See the [maintainer guide](docs/UPDATES.md) for signing, idle-update tests, backup and publication.
 
-- 已有通知权限的交互式桌面：`.\package.ps1 -DesktopSmoke` 会发送本地静音通知，验证换色、切换语言、复制反馈、关闭及 15 秒超时；另用独立窗口验证 Win32 和 WPF 输入框、只读框和焦点变化。不会更改 Windows 配色或剪贴板。
-- 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
-- 已安装 Edge 的交互式桌面：`.\build.ps1 -BrowserSmoke` 用临时浏览器配置打开本地测试页，实际点击横幅并检查复制反馈、数字框、分格框、内嵌页面和焦点切换。不会读取现有网页或更改剪贴板。
-- 常规测试在隔离的 Windows 剪贴板上验证原生粘贴和历史策略。在已启用 Win+V、剪贴板和历史均为空的临时账号，可运行 `.\build.ps1 -ClipboardHistorySmoke`：先复制两条普通文本，再复制两个验证码，检查四条记录的顺序，并逐条选中、粘贴和核对原文。测试不会清空现有历史来准备环境。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.2.1-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
-- 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。
+- On an interactive desktop with notification access, `.\package.ps1 -DesktopSmoke` checks a real toast, its colours, language, copy feedback, dismissal and 15-second timeout. A separate test window checks Win32 and WPF fields, read-only controls and focus changes. The desktop colours and real clipboard are left alone.
+- On an interactive desktop, `.\build.ps1 -MotionProbe` measures the time between visible positions of a synthetic banner. It checks that the text travels with it, that motion continues during a UI-thread stall, and that clicks land during entry. It samples its own test area and saves no images.
+- On an interactive desktop with Edge, `.\build.ps1 -BrowserSmoke` uses a new browser profile and a local page to check copy feedback, number fields, segmented inputs, iframes and focus changes. It does not inspect existing tabs or change the clipboard.
+- Regular checks use a separate Windows clipboard to test native paste and history policies. In a disposable account with history enabled and an empty clipboard and history, `.\build.ps1 -ClipboardHistorySmoke` copies two ordinary texts and two codes, checks the order of all four entries, and selects and pastes each one to verify its text. The fixture never clears existing history to make room.
+- On a test account with no WAOTP installation or running instance, `.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.2.1-Setup.exe` verifies Chinese and English setup, login startup, upgrading a running copy, and uninstalling while preserving unrelated files.
+- For developers who need a separate package identity, the portable ZIP includes a [manifest](app/AppxManifest.xml) declaring notification access. With Windows Developer Mode enabled, exit WAOTP and run `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path` from the extracted directory, then launch it from Start. Keep the directory in place or unregister with `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`. A normal installation does not require this step.
