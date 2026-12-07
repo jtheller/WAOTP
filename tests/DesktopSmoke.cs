@@ -121,6 +121,7 @@ namespace JTWorks.CodeStrip
             string code = "0" + new String(Guid.NewGuid().ToByteArray().Take(5).Select(b => (char)('0' + b % 10)).ToArray());
             string paymentCode = "1" + code.Substring(1);
             string semanticCode = "2" + code.Substring(1);
+            string smsCode = "3" + code.Substring(1);
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
             using (var accent = new WindowsAccent(null))
@@ -132,6 +133,7 @@ namespace JTWorks.CodeStrip
                     var seen = new TaskCompletionSource<CopyStrip>(TaskCreationOptions.RunContinuationsAsynchronously);
                     var payment = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     var semantic = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    var sms = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     int writes = 0;
                     bool payloadOk = false;
                     BannerPalette? simulated = null;
@@ -143,11 +145,12 @@ namespace JTWorks.CodeStrip
                     using (var monitor = new ListenerLifetime(dispatcher, (value, copyOnly) => {
                         if (value == paymentCode) { payment.TrySetResult(true); return; }
                         if (value == semanticCode) { semantic.TrySetResult(true); return; }
+                        if (value == smsCode) { sms.TrySetResult(true); return; }
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
                         strips.Show(value, copyOnly);
                         seen.TrySetResult(Application.OpenForms.OfType<CopyStrip>().Single());
-                    }, ex => { if (ex != null) { seen.TrySetException(ex); payment.TrySetException(ex); semantic.TrySetException(ex); } }))
+                    }, ex => { if (ex != null) { seen.TrySetException(ex); payment.TrySetException(ex); semantic.TrySetException(ex); sms.TrySetException(ex); } }))
                     {
                         try
                         {
@@ -167,12 +170,18 @@ namespace JTWorks.CodeStrip
                                 throw new TimeoutException("The purchase notification did not produce its authorization code.");
                             await payment.Task;
                             PostToast(id, "account", "<toast><visual><binding template='ToastGeneric'><text>+12025550147</text>" +
-                                "<text>Your Apple Account code is: " + code + ". Do not share it with anyone.</text>" +
+                                "<text>Your Apple Account code is: " + smsCode + ". Do not share it with anyone.</text>" +
                                 "<text placement='attribution'>Phone Link format test</text></binding></visual>" +
                                 "<actions><input id='reply' type='text' placeHolderContent='Reply'/>" +
                                 "<action content='Reply' arguments='reply' hint-inputId='reply'/></actions><audio silent='true'/></toast>");
+                            if (await Task.WhenAny(sms.Task, Task.Delay(12000)) != sms.Task)
+                                throw new TimeoutException("The account SMS did not produce its code.");
+                            await sms.Task;
+                            PostToast(id, "verify-mail", "<toast><visual><binding template='ToastGeneric'><text>WAOTP test mail</text>" +
+                                "<text>Verify your account</text><text>" + code + "\nis your verification code. This code expires in 5 minutes.</text>" +
+                                "</binding></visual><audio silent='true'/></toast>");
                             if (await Task.WhenAny(seen.Task, Task.Delay(12000)) != seen.Task)
-                                throw new TimeoutException("The account SMS did not produce its code strip.");
+                                throw new TimeoutException("The account verification email did not produce its code strip.");
                             var strip = await seen.Task;
                             await Arrive(strip);
                             var originalHandle = strip.Handle;
@@ -259,7 +268,7 @@ namespace JTWorks.CodeStrip
                             if (hadShortcut && !(RegisterHotKey(dispatcher.Handle, 1, 0x4000, (uint)Keys.F11) && UnregisterHotKey(dispatcher.Handle, 1)))
                                 throw new InvalidOperationException("Timeout retained F11.");
                             result = 0;
-                            Console.WriteLine("Real Windows notifications: Italian sign-in amongst two numbers, account SMS and purchase password verified. Accent, copy, dismissal, focus and timeout checks passed.");
+                            Console.WriteLine("Real Windows notifications: verification email produced the correct strip; Italian sign-in, account SMS and purchase password also passed. Accent, copy, dismissal, focus and timeout checks passed.");
                         }
                         catch (Exception ex) { Console.Error.WriteLine(ex.GetType().Name + ": " + ex.Message); }
                         finally

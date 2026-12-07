@@ -55,14 +55,49 @@ namespace JTWorks.CodeStrip
         private static readonly Regex NonAuthMessage = new Regex(
             @"订单|訂單|运单|運單|快递单|快遞單|尾号|尾號|金[额額]|[余餘]額|余额|物流|取件|邮编|郵編|电话|電話|版本|[優优]惠|折扣|[参參]考[编編][号號]|\b(?:order|invoice|tracking|receipt|balance|amount|price|phone|postal|zip|error|version|ticket|reference|promo|coupon|discount|voucher|newsletter|code review|pull request|commit hash|source code|qr code)\b", IgnoreCase);
         private static readonly Regex OtherField = new Regex(
-            @"(?:\b(?:order|invoice|tracking|reference|ref|ticket|case|account|customer|user|username|phone|serial|promo|discount|coupon|error|status|postal|zip|version)(?:[ \t]+(?:id|code|no\.?|number|ending in))?|" +
-            @"(?:[订訂][单單]|[运運][单單]|[参參]考|工[单單]|客[户戶]|[账帳賬][户戶]|物流|[电電][话話]|尾[号號]|折扣|[优優]惠)(?:[编編][号號]|[号號][码碼]?|[码碼])?)" +
-            @"[ \t]*(?:(?:is|为|為|是)[ \t]*)?[:#=\-]?[ \t]*(?:\n[ \t]*)?$", IgnoreCase);
+            @"(?<noun>\b(?:order|invoice|tracking|reference|ref|ticket|case|account|customer|user|username|phone|serial|promo|discount|coupon|error|status|postal|zip|version)|" +
+            @"[订訂][单單]|[运運][单單]|[参參]考|工[单單]|客[户戶]|[账帳賬][户戶]|物流|[电電][话話]|尾[号號]|折扣|[优優]惠)" +
+            @"(?<qualified>[ \t]+(?:id|code|no\.?|number|ending in)|[编編][号號]|[号號][码碼]?|[码碼])?" +
+            @"[ \t]*(?:(?<assigned>is|为|為|是)[ \t]*)?(?:(?<colon>:)|(?<assigned>[#=\-]))?\s*\z", IgnoreCase);
         private static readonly Regex Ending = new Regex(@"\b(?:card|account)\s+ending\s+in\s*\z", IgnoreCase);
-        internal static bool IsReferenceSlot(string text,int pos)
+        private static readonly Regex NamedReference = new Regex(
+            @"\G\s*(?:is\s+(?:your|the)\s+|[是为為](?:您|你)?的?)(?:" + DetailLabel + @")(?=[ \t]*(?:[\n.,;!?。；，！？]|\z))", IgnoreCase);
+        // A field label and the object of an instruction can end in the same
+        // noun. Only an authentication phrase that includes this exact noun
+        // can explain it; a subject elsewhere cannot excuse "Account ID: 1234".
+        private static bool EndsAuthAction(string text, int nounStart, int end)
         {
-            string left=Left(text,pos,72);
-            return OtherField.IsMatch(left) || Ending.IsMatch(left);
+            int start = Math.Max(0, nounStart - 80);
+            for (var m = AuthIntent.Match(text, start, end - start); m.Success; m = m.NextMatch())
+                if (m.Index < nounStart && m.Index + m.Length == end) return true;
+            return false;
+        }
+        private static bool NamedByFollowingLabel(string text, int end)
+        {
+            var hint = Hint.Match(text, end, Math.Min(96, text.Length - end));
+            return hint.Success && !NonAuthCode.IsMatch(Left(text, hint.Index, 24)) &&
+                BeforeHint.Match(text.Substring(end, hint.Index - end)).Groups["delivery"].Success;
+        }
+        internal static bool IsReferenceSlot(string text, Match value)
+        {
+            string left = Left(text, value.Index, 96);
+            int end = value.Index + value.Length;
+            if (Ending.IsMatch(left) || NamedReference.IsMatch(text, end)) return true;
+            var field = OtherField.Match(left);
+            if (!field.Success) return false;
+            if (field.Groups["qualified"].Success || field.Groups["assigned"].Success) return true;
+
+            var noun = field.Groups["noun"];
+            bool action = EndsAuthAction(left, noun.Index, noun.Index + noun.Length);
+            int next = end;
+            while (next < text.Length && (text[next] == ' ' || text[next] == '\t')) next++;
+            if (action && (next == text.Length || "\n.!?;。！？；".IndexOf(text[next]) >= 0)) return false;
+
+            // "About your account / 000123 / is your verification code" names
+            // the value on its right. A bare field or assignment remains a reference.
+            int line = left.LastIndexOf('\n', noun.Index) + 1;
+            if (!action && (field.Groups["colon"].Success || String.IsNullOrWhiteSpace(left.Substring(line, noun.Index - line)))) return true;
+            return !NamedByFollowingLabel(text, end);
         }
         private static readonly Regex Units = new Regex(@"^[ \t]*(?:(?:seconds?|minutes?|hours?|days?)\b|秒|分[钟鐘]|小[时時])", IgnoreCase);
         private static readonly Regex SupportingText = new Regex(
@@ -71,7 +106,31 @@ namespace JTWorks.CodeStrip
             @"(?<![a-zA-Z0-9_\-])(?:G-[0-9]{6}|[0-9](?: [0-9]){3,7}|[0-9]{2,4}(?:[ \-][0-9]{2,4}){1,2}|[a-zA-Z0-9]{2,8}(?:-[a-zA-Z0-9]{2,8}){1,2}|[a-zA-Z0-9]{4,16})(?![a-zA-Z0-9_\-])");
         private static readonly Regex AfterHint = new Regex(@"^[\s():：=#“‘""'「『【\[-]*(?:(?:(?:for\s+[a-z0-9.-]{1,20}\s+)?is|below|follows|为|為|是)[\s:：=#“‘""'「『【\[(-]*)?$", IgnoreCase);
         private static readonly Regex BeforeHint = new Regex(
-            @"^[\s.,，:：”’""'」』】\])）-]*(?:(?:is\s+(?:your|the)(?:\s+[a-z0-9.-]{1,16})?|[是为為](?:您|你)?(?:本次(?:交易|登录|登錄)?)?的?)\s*)?$", IgnoreCase);
+            @"^[\s.,，:：”’""'」』】\])）-]*(?:(?<delivery>is\s+(?:your|the)(?:\s+[a-z0-9.-]{1,16})?|[是为為](?:您|你)?(?:本次(?:交易|登录|登錄)?)?的?)\s*)?\z", IgnoreCase);
+        private static readonly Regex DigitRun = new Regex(@"(?<![0-9_-])[0-9]{4,10}(?![0-9_-])");
+        // Some HTML previews join adjacent text runs without even a space.
+        // Only separate digits if the following clause explicitly names them,
+        // and any attached prefix is itself a complete authentication prompt.
+        private static string SeparateJoinedDelivery(string text)
+        {
+            StringBuilder copy = null;
+            int consumed = 0;
+            foreach (Match run in DigitRun.Matches(text))
+            {
+                int start = run.Index, end = start + run.Length;
+                bool before = start > 0 && Char.IsLetter(text[start - 1]);
+                bool after = end < text.Length && Char.IsLetter(text[end]);
+                if ((!before && !after) || !NamedByFollowingLabel(text, end) ||
+                    (before && !EndsAuthAction(text, start, start))) continue;
+                if (copy == null) copy = new StringBuilder(text.Length + 2);
+                copy.Append(text, consumed, start - consumed);
+                if (before) copy.Append(' ');
+                copy.Append(text, start, run.Length);
+                if (after) copy.Append(' ');
+                consumed = end;
+            }
+            return copy == null ? text : copy.Append(text, consumed, text.Length - consumed).ToString();
+        }
         private static readonly Regex TextCode = new Regex(
             @"\A\s*(?:[:=]|为|為|是|is\b)?\s*(?:[“‘""'「『【](?<value>[\p{IsCJKUnifiedIdeographs}a-zA-Z0-9 ]{2,16})[”’""'」』】]|(?<value>[\p{IsCJKUnifiedIdeographs}]{2,8})(?=[\s,，。.!！;；]|$))", IgnoreCase);
         private static readonly Regex OrdinaryWord = new Regex(
@@ -127,7 +186,10 @@ namespace JTWorks.CodeStrip
                     // "Account code" can name a ledger field or deliver a secret. Bind
                     // the evidence to this field; a later OTP's warning is not its own.
                     bool account = m.Groups["account"].Success;
-                    if (m.Groups["detail"].Success || (account && !IsAccountCredential(text, m, pos, end)))
+                    var detail = m.Groups["detail"];
+                    if (detail.Success && "=#".IndexOf(text[m.Index + m.Length - 1]) < 0 &&
+                        EndsAuthAction(text, detail.Index, detail.Index + detail.Length)) continue;
+                    if (detail.Success || (account && !IsAccountCredential(text, m, pos, end)))
                     {
                         HasDetails = true;
                         if (masked == null) masked = text.ToCharArray();
@@ -189,6 +251,7 @@ namespace JTWorks.CodeStrip
             try { text = MessageContext.DecimalDigits(text.Normalize(NormalizationForm.FormKC)); }
             catch (ArgumentException) { return null; } // A truncated surrogate is not usable text.
             text = FormattedLength.Replace(Url.Replace(MessageContext.MaskNoise(Invisible.Replace(text, "")), "…"), "…");
+            text = SeparateJoinedDelivery(text);
             var fields = new Fields();
             text = fields.Scan(text);
             context=text; // references, links and stale values already masked; all other prose is retained
@@ -254,7 +317,7 @@ namespace JTWorks.CodeStrip
                 string left = Left(text, token.Index, 72);
                 bool accountValue = fields.AccountCredentials.Contains(token.Index);
                 if (accountValue && letters && !LooksOpaque(compact) && !(IsUpper(raw) && compact.Length <= 6)) continue;
-                if (!accountValue && OtherField.IsMatch(left)) continue;
+                if (!accountValue && IsReferenceSlot(text, token)) continue;
                 if (digits)
                 {
                     string right = text.Substring(end, Math.Min(20, text.Length - end));
@@ -297,7 +360,8 @@ namespace JTWorks.CodeStrip
                     {
                         string gap = text.Substring(end, distance);
                         // A sender heading before a subject is not its value.
-                        if (gap.IndexOf('\n') < 0 && BeforeHint.IsMatch(gap))
+                        var bridge = BeforeHint.Match(gap);
+                        if (bridge.Success && (gap.IndexOf('\n') < 0 || bridge.Groups["delivery"].Success))
                             score = Math.Max(score, 120 - distance / 4);
                     }
                 }
@@ -442,6 +506,8 @@ namespace JTWorks.CodeStrip
 
         internal static bool IsDisplayDate(string digits) { return LooksLikeDate(digits); }
 
+        private static readonly Regex StreetAddress = new Regex(
+            @"\G[ \t]+(?:[\p{L}0-9][\p{L}\p{M}0-9.'’-]{0,24}[ \t]+){1,4}(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|dr|place|pl|court|ct)\b\.?(?=[ \t]*(?:[,;\n]|\z|[nsew]{1,2}\b))", IgnoreCase);
         internal static bool IsPartOfNumberOrAddress(string text, Match token)
         {
             int left = token.Index - 1, right = token.Index + token.Length;
@@ -449,6 +515,8 @@ namespace JTWorks.CodeStrip
             if (left >= 0 && (text[left] == '…' || (left >= 2 && String.CompareOrdinal(text, left - 2, "...", 0, 3) == 0))) return true;
             if (left >= 0 && "/@+$¥￥".IndexOf(text[left]) >= 0) return true;
             if (right < text.Length && "/@%".IndexOf(text[right]) >= 0) return true;
+            if (right < text.Length && Char.IsDigit(text[token.Index]) && Char.IsDigit(text[right-1]) &&
+                StreetAddress.IsMatch(text, right)) return true;
             return (left >= 1 && ".,:/".IndexOf(text[left]) >= 0 && Char.IsDigit(text[left - 1])) ||
                 (right + 1 < text.Length && ".:/".IndexOf(text[right]) >= 0 && Char.IsDigit(text[right + 1])) ||
                 (right + 3 < text.Length && text[right] == ',' && Char.IsDigit(text[right + 1]) &&

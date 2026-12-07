@@ -29,6 +29,8 @@ namespace JTWorks.CodeStrip
             Code(letters, "Mail", "porkbun.com | Email Code\n" + letters + "\nThis message was sent automatically.");
             Code(letters, "OTP: " + letters);
             Code(letters, letters + " is your Porkbun verification code.");
+            Code("X008129", "Verify your account", "X008129 is your verification code.");
+            Code("008129IS", "Verify your account", "008129IS is your verification code.");
             Code(letters, "Porkbun", letters);
             Code(letters, letters);
             Code(letters, "Unrelated Mail Client", "Confirm your sign-in", "The characters you need are " + letters + ".");

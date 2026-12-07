@@ -1,4 +1,21 @@
 # family	id	channel	shapes	body (\n separates notification text elements)
+verify-mail	account-heading-and-caption	email	digits,wide,arab,mixed	Example Air\nVerify your account\n{otp}\nis your verification code.\nThis code expires in 5 minutes.\nIf you didn't request this code, change your password to keep your account secure.\n© Example Air. All rights reserved.\n22 Example Place, Calgary, AB T2E 3J1, Canada\nPrivacy policy
+verify-mail	blank-lines	email	digits	Verify your account\n\n{otp}\n\nis your verification code.
+verify-mail	heading-and-value-only	toast	digits	Verify your account\n{otp}
+verify-mail	prompt-with-colon	email	digits	Please confirm your account:\n{otp} is your security code.
+verify-mail	joined-caption	email	digits	Verify your account\n{otp}is your verification code.
+verify-mail	joined-html-runs	email	digits	Verify your account{otp}is your verification code. This code expires in 5 minutes.
+verify-mail	noun-in-prose	email	six	An update about your account\n{otp}\nis your one-time password.
+verify-mail	full-and-short-reference	email	digits	Verify your account\nAccount number: {ref}.\n{otp} is your verification code. It expires in 5 minutes.
+verify-mail	non-english-heading	email	wide	验证您的账户\n{otp} 是您的验证码，5 分钟内有效。
+verify-mail	missing-value	email	none	Verify your account\nis your verification code. This code expires in 5 minutes.\n22 Example Place, Calgary, AB T2E 3J1, Canada
+verify-mail	explicit-account-field	email	none	Verify your account number: {ref}. Follow the link to confirm it.
+verify-mail	reference-not-a-code	email	none	Verify your account\nAccount ID: {ref}. We sent the verification code separately.
+verify-mail	account-number-in-instruction	email	none	Please verify your account {ref} by using the link below.
+verify-mail	account-status	email	none	Your account {ref} remains locked. Contact support.
+verify-mail	postposed-noncredential	email	none	Verify your account\n{ref}\nis your postal code.
+verify-mail	postposed-reference	email	none	Verify your account\n{ref}\nis your account number. We sent a code separately.
+verify-mail	footer-with-house-number	email	none	Verify your account\nThis code expires in 5 minutes.\n2445 Example Street, Ottawa K1A 0B1
 account-sms	apple-phone-link	sms	six	+12025550147\nYour Apple Account code is: {otp}. Do not share it with anyone.
 account-sms	preview-ends-after-code	sms	digits,mixed	Your Example Account code is: {otp}.
 account-sms	account-code-wrapped	sms	digits,wide	+12025550147\nYour North Lake account code is:\n{otp}.\nDo not share it with anyone.

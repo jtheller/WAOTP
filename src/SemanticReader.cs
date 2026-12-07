@@ -33,11 +33,11 @@ namespace JTWorks.CodeStrip
                 }
                 // Adjacent particles in unspaced writing are prose, whereas
                 // alternating letters and short digit runs can be one identifier.
-                if(nonAscii && digitRuns>=2 && maxDigits<4 && !CodeReader.IsReferenceSlot(text,m.Index) &&
+                if(nonAscii && digitRuns>=2 && maxDigits<4 && !CodeReader.IsReferenceSlot(text,m) &&
                     !CodeReader.IsPartOfNumberOrAddress(text,m)) Add(spans,m.Index,m.Index+m.Length,m.Value);
             }
             foreach(Match m in Tokens.Matches(text)) {
-                if(CodeReader.IsPartOfNumberOrAddress(text,m) || CodeReader.IsReferenceSlot(text,m.Index)) continue;
+                if(CodeReader.IsPartOfNumberOrAddress(text,m) || CodeReader.IsReferenceSlot(text,m)) continue;
                 string raw=m.Value, flat=raw.Replace(" ","").Replace("-","");
                 int digits=0,letters=0;
                 foreach(char c in flat) if(c>='0' && c<='9') digits++; else if(Char.IsLetter(c)) letters++;
