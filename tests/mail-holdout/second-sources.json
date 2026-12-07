@@ -1,0 +1,16 @@
+{
+  "rauthy": {
+    "repo": "sebadob/rauthy",
+    "rev": "c653a2932c8bcb2e82a76dd03960b9ae2ac03214",
+    "flows": ["otp", "confirm_change", "login_location", "reset", "reset_info"],
+    "locales": "all static locales explicitly provided by these message sources",
+    "templates": "templates/email/<flow>.txt",
+    "translations": "src/data/src/email/i18n/<flow>.rs"
+  },
+  "grafana": {
+    "repo": "grafana/grafana",
+    "rev": "0660b0004d9ac23ca44fa73a697c8584a9ae65ff",
+    "flows": ["verify_email", "reset_password"],
+    "templates": "emails/templates/<flow>.txt"
+  }
+}
