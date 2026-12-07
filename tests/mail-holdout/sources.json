@@ -1,0 +1,23 @@
+{
+  "django-allauth": {
+    "repo": "pennersr/django-allauth",
+    "rev": "54d5188919e74b70ddff62433a6db384ee51d19a",
+    "flows": ["login_code", "password_reset_code", "password_reset_key", "unknown_account", "password_changed"],
+    "locales": ["en", "ar", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt_BR", "ru", "tr", "uk", "zh_Hans"]
+  },
+  "bitwarden": {
+    "repo": "bitwarden/server",
+    "rev": "707e237ad6070bd520a8322fd9d225161df2eb8a",
+    "flows": ["OTPEmail", "TwoFactorEmail", "SendAccessEmailOtpEmail", "RegistrationVerifyEmail", "FailedTwoFactorAttempt", "NoMasterPasswordHint", "TrustedDeviceAdminApproval"]
+  },
+  "authelia": {
+    "repo": "authelia/authelia",
+    "rev": "5c3225d54cca8828e1ef7215dd1ea3c3e3a963f6",
+    "flows": ["IdentityVerificationOTC", "IdentityVerificationJWT", "Event"]
+  },
+  "authentik": {
+    "repo": "goauthentik/authentik",
+    "rev": "457064cd104577a963629e4d4789848e15dbd0ad",
+    "flows": ["authenticator_email/email_otp", "email/password_reset", "email/account_confirmation"]
+  }
+}
