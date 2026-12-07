@@ -545,6 +545,20 @@ namespace JTWorks.CodeStrip
 
         internal static bool IsDisplayDate(string digits) { return LooksLikeDate(digits); }
 
+        private static readonly Regex PromptBridge = new Regex(@"\A[ \t]*(?:[\p{L}\p{M}]{1,6}[ \t]*)?:\s*\z");
+        internal static int CredentialPromptStart(string text,int at)
+        {
+            if(!MessageContext.PromptSlot(text,at))return -1;
+            int from=Math.Max(0,at-48), start=-1;
+            foreach(Match hint in Hint.Matches(text.Substring(from,at-from))) {
+                if(hint.Value.Equals("code",StringComparison.OrdinalIgnoreCase) ||
+                   NonAuthCode.IsMatch(Left(text,from+hint.Index,24)))continue;
+                int end=from+hint.Index+hint.Length;
+                if(PromptBridge.IsMatch(text.Substring(end,at-end)))start=from+hint.Index;
+            }
+            return start;
+        }
+
         internal static bool IsQuantity(string text,int start,int end)
         {
             if (!Char.IsDigit(text[start])) return false;

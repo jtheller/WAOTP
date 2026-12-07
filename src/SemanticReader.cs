@@ -123,7 +123,19 @@ namespace JTWorks.CodeStrip
             foreach(var span in spans)
                 if(span.Value!=best.Value && span.Score>Double.NegativeInfinity && (second==null || span.Score>second.Score))second=span;
             if(fallback==null && second!=null && Credible(best,1.25) && Credible(second,1.25))return null;
-            if(best.Value==fallback)return best.Score<=-6.5 ? null : fallback;
+            if(best.Value==fallback) {
+                if(best.Score>-6.5)return fallback;
+                // Before vetoing a sole, structurally labelled value because
+                // of boilerplate, read the field on its own. This can preserve
+                // an existing selection; it can never propose a new value.
+                int start=second==null && !CodeReader.IsDisplayDate(best.Value) ?
+                    CodeReader.CredentialPromptStart(text,best.Start) : -1;
+                if(start>=0) {
+                    var local=new ContextModel.Document(ContextModel.Local.Value,text.Substring(start,best.End-start));
+                    if(local.Score(best.Start-start,best.End-start)>=-2.0)return fallback;
+                }
+                return null;
+            }
             // Ordinary quoted names and words are much more common than spelled-out
             // passwords. Require stronger semantic evidence to promote those spans.
             if(Credible(best,1.65) && (second==null || best.Score-second.Score>=1.8) &&
