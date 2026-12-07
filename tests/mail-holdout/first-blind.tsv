@@ -1,0 +1,6 @@
+# Frozen detector: 0afbcd251ae95efb22f5801884316fb9a2140ad3. Fixture SHA-256: 5c185d1002e0e45594c26a9ab0ebaafaf94eaa6f4a1b9161e10be2672336bda0.
+# Both v2.2.2 and the first frozen candidate abstained on these four; no other errors (246 distinct inputs).
+django-allauth/tr/login_code/delivered/flat
+django-allauth/tr/password_reset_code/delivered/flat
+django-allauth/zh_Hans/login_code/delivered/flat
+django-allauth/zh_Hans/password_reset_code/delivered/flat
