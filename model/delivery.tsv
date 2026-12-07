@@ -1,0 +1,87 @@
+# Does this clause ask the reader to use the value just shown as a credential?
+# Original training phrases only. No provider templates, fixture values or test text.
+use	Key this into the box on the device where you started.
+use	Transcribe the digits above on the page you left open.
+use	Supply this sequence when the website asks for proof of identity.
+use	Enter these characters in the browser to continue.
+use	Copy the number above into the verification field.
+use	Put this password in the app to approve the payment.
+use	Use it when prompted for your second factor.
+use	This is the passphrase you need for this login.
+use	Fill in the blank with the value displayed here.
+use	Give the sign-in form the number we have provided.
+use	Paste it into the window that requested verification.
+use	These are the characters to type on your other device.
+use	Return to the application and enter what is shown here.
+use	This number lets you complete the sign-in challenge.
+use	This is your one-time confirmation code.
+use	Use these digits to unlock the next step.
+use	Saisissez-le dans le champ prévu pour vous identifier.
+use	Recopiez ces chiffres dans la fenêtre ouverte.
+use	Es el código que debes escribir para identificarte.
+use	Introduce este valor en el formulario para continuar.
+use	Übertrage die Zeichen in das Eingabefeld der App.
+use	Trage die Ziffern im Browser ein, um fortzufahren.
+use	Inserisci questa sequenza nella pagina per confermare la tua identità.
+use	Digite esses caracteres no aplicativo para concluir a autenticação.
+use	Vul deze tekens in op het scherm waar je bent begonnen.
+use	Wpisz podane cyfry w formularzu logowania.
+use	Введите эти символы в поле на экране входа.
+use	Введіть ці цифри на сторінці для підтвердження.
+use	Devam etmek için bu rakamları uygulamadaki kutuya yazın.
+use	在刚才的页面填入这串字符以完成身份确认。
+use	请将此数字抄入应用中的方框内。
+use	將上列字元填入登入畫面。
+use	この数字を認証画面に入力してください。
+use	인증 화면에 위 숫자를 입력하세요.
+use	أدخل هذه الأرقام في الحقل لإتمام التحقق.
+use	पहचान की पुष्टि के लिए ये अंक दर्ज करें।
+use	Masukkan angka tersebut di layar untuk menyelesaikan verifikasi.
+use	Dán các ký tự này vào ô xác nhận.
+other	We sent the password in a separate text message.
+other	Follow the link to confirm your identity.
+other	Click the button below to unlock your account.
+other	This is the permanent account number on file.
+other	Use this reference when you contact our support team.
+other	Keep it for your records.
+other	Your account remains locked; use the recovery link.
+other	The order has been dispatched and will arrive tomorrow.
+other	This is the number on your receipt.
+other	You will receive a verification code separately.
+other	Return to the app and approve the request on your device.
+other	Open the sign-in page using the link below.
+other	Enter the code from your authenticator, which is not in this message.
+other	Your ticket has been closed. No action is required.
+other	This is a tracking number for your order.
+other	We could not sign you in; request a new code.
+other	For the amount charged to your card, see the invoice.
+other	The time and location of the login are listed below.
+other	If this was you, you can ignore this email.
+other	Do not use your account number as the login code.
+other	Use the telephone number above to reach us.
+other	Verification codes never appear in this email.
+other	Visit the link and enter the password we send by SMS.
+other	Return to the login screen to request your code.
+other	The number shown is the case ID, not a code for signing in.
+other	Cliquez sur le lien pour vérifier votre compte.
+other	Conservez ce numéro de dossier pour vos archives.
+other	Sigue el enlace para comprobar tu identidad.
+other	Guarda este número de pedido como referencia.
+other	Folge dem Link zur Bestätigung deiner Identität.
+other	Dies ist die Kundennummer für deine Unterlagen.
+other	Usa il collegamento qui sotto per accedere.
+other	Acesse o link para confirmar a conta.
+other	Klik op de link om in te loggen.
+other	Otwórz łącze, aby potwierdzić konto.
+other	Перейдите по ссылке для подтверждения входа.
+other	Перейдіть за посиланням для підтвердження.
+other	Hesabınızı doğrulamak için bağlantıya tıklayın.
+other	请访问下方链接确认身份。
+other	这是您的订单编号，请保留以供查询。
+other	驗證碼將另以簡訊傳送。
+other	リンクを開いて本人確認を完了してください。
+other	링크를 열어 계정을 확인하세요.
+other	استخدم الرابط لتأكيد هويتك.
+other	अपनी पहचान की पुष्टि करने के लिए लिंक खोलें।
+other	Klik tautan untuk mengonfirmasi identitas Anda.
+other	Nhấn vào liên kết để xác minh tài khoản.

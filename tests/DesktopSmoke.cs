@@ -122,6 +122,7 @@ namespace JTWorks.CodeStrip
             string paymentCode = "1" + code.Substring(1);
             string semanticCode = "2" + code.Substring(1);
             string smsCode = "3" + code.Substring(1);
+            string roleCode = "4" + code.Substring(1);
             string key = @"Software\Classes\AppUserModelId\" + id;
             int result = 1;
             using (var accent = new WindowsAccent(null))
@@ -134,6 +135,7 @@ namespace JTWorks.CodeStrip
                     var payment = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     var semantic = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     var sms = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    var roles = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                     int writes = 0;
                     bool payloadOk = false;
                     BannerPalette? simulated = null;
@@ -146,6 +148,7 @@ namespace JTWorks.CodeStrip
                         if (value == paymentCode) { payment.TrySetResult(true); return; }
                         if (value == semanticCode) { semantic.TrySetResult(true); return; }
                         if (value == smsCode) { sms.TrySetResult(true); return; }
+                        if (value == roleCode) { roles.TrySetResult(true); return; }
                         if (value != code || seen.Task.IsCompleted) return;
                         if (Application.OpenForms.Count != 0) throw new InvalidOperationException("Unexpected main window.");
                         strips.Show(value, copyOnly);
@@ -177,6 +180,13 @@ namespace JTWorks.CodeStrip
                             if (await Task.WhenAny(sms.Task, Task.Delay(12000)) != sms.Task)
                                 throw new TimeoutException("The account SMS did not produce its code.");
                             await sms.Task;
+                            PostToast(id, "mail-roles", "<toast><visual><binding template='ToastGeneric'><text>WAOTP local test</text>" +
+                                "<text>Reference ID: 731584</text><text>An update about your order " + roleCode +
+                                " Enter it on the sign-in screen to confirm that it was you.</text>" +
+                                "</binding></visual><audio silent='true'/></toast>");
+                            if (await Task.WhenAny(roles.Task, Task.Delay(12000)) != roles.Task)
+                                throw new TimeoutException("The flattened preview with a separate reference did not deliver its credential.");
+                            await roles.Task;
                             PostToast(id, "verify-mail", "<toast><visual><binding template='ToastGeneric'><text>WAOTP test mail</text>" +
                                 "<text>Verify your account</text><text>" + code + "\nis your verification code. This code expires in 5 minutes.</text>" +
                                 "</binding></visual><audio silent='true'/></toast>");

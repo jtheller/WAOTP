@@ -8,19 +8,28 @@ namespace JTWorks.CodeStrip
     {
         // Propose verbatim spans, not translated words. Formatting is evidence about
         // span boundaries only; the model never sees the proposed value or sender ID.
-        private static readonly Regex Tokens = new Regex(
-            @"(?<![A-Za-z0-9_+-])(?:G-[0-9]{6}|[0-9](?: [0-9]){3,7}|[0-9]{2,4}(?:[ -][0-9]{2,4}){1,2}|[A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{2,8}){1,2}|[A-Za-z0-9]{4,16})(?![A-Za-z0-9_-])");
         private static readonly Regex Quotes = new Regex(@"(?:“(?<v>[^”\n]+)”|「(?<v>[^」\n]+)」|『(?<v>[^』\n]+)』|«(?<v>[^»\n]+)»|""(?<v>[^""\n]+)"")");
         private static readonly Regex Telephone = new Regex(@"^[0-9]{3}[- ][0-9]{3}[- ][0-9]{4}$");
         private static readonly Regex UnicodeToken = new Regex(@"(?<![\p{L}\p{M}\p{Nd}_-])[\p{L}\p{M}\p{Nd}]{4,16}(?![\p{L}\p{M}\p{Nd}_-])");
         private static readonly Regex FieldWord = new Regex(@"\G[\p{L}\p{M}]{2,16}(?=[ \t]*(?:[\n.。!！?？;；]|$))");
-        private sealed class Span { internal int Start, End; internal string Value; internal double Score; }
+        private sealed class Span { internal int Start, End; internal string Value; internal double Score; internal CodeReader.Role Role; }
         private static void Add(List<Span> spans,int a,int b,string value)
         {
             if(spans.Count<96 && !spans.Exists(s=>s.Start==a && s.End==b && s.Value==value))
                 spans.Add(new Span{Start=a,End=b,Value=value});
         }
         private static bool InRange(string t, int i, string set) { return i>=0 && i<t.Length && set.IndexOf(t[i])>=0; }
+        private static bool NewInstruction(string text,int end)
+        {
+            int i=end;
+            while(i<text.Length && (text[i]==' ' || text[i]=='\t'))i++;
+            if(i==text.Length)return false;
+            char c=text[i];
+            // In a flattened preview, a new sentence often retains its capital
+            // but not its line break. Scripts without case need no such signal.
+            return "\n.!?;。！？；".IndexOf(c)>=0 || Char.IsUpper(c) ||
+                Char.IsLetter(c) && Char.ToUpperInvariant(c)==Char.ToLowerInvariant(c);
+        }
         private static List<Span> Propose(string text,string fallback)
         {
             var spans=new List<Span>();
@@ -33,11 +42,11 @@ namespace JTWorks.CodeStrip
                 }
                 // Adjacent particles in unspaced writing are prose, whereas
                 // alternating letters and short digit runs can be one identifier.
-                if(nonAscii && digitRuns>=2 && maxDigits<4 && !CodeReader.IsReferenceSlot(text,m) &&
+                if(nonAscii && digitRuns>=2 && maxDigits<4 &&
                     !CodeReader.IsPartOfNumberOrAddress(text,m)) Add(spans,m.Index,m.Index+m.Length,m.Value);
             }
-            foreach(Match m in Tokens.Matches(text)) {
-                if(CodeReader.IsPartOfNumberOrAddress(text,m) || CodeReader.IsReferenceSlot(text,m)) continue;
+            foreach(Match m in CodeReader.Tokens(text)) {
+                if(CodeReader.IsPartOfNumberOrAddress(text,m)) continue;
                 string raw=m.Value, flat=raw.Replace(" ","").Replace("-","");
                 int digits=0,letters=0;
                 foreach(char c in flat) if(c>='0' && c<='9') digits++; else if(Char.IsLetter(c)) letters++;
@@ -68,7 +77,7 @@ namespace JTWorks.CodeStrip
         // High confidence can select a value that the old field parser missed or
         // wrongly rejected. An inconclusive semantic reading leaves precisely
         // formatted passwords, bare codes and other structural evidence available.
-        internal static string Choose(string text,string fallback,HashSet<int> requiredSlots)
+        internal static string Choose(string text,string fallback,HashSet<int> requiredSlots,CodeReader.Fields fields)
         {
             var spans=Propose(text,fallback);
             if(requiredSlots!=null)
@@ -80,22 +89,36 @@ namespace JTWorks.CodeStrip
                 }
                 spans.RemoveAll(s=>!requiredSlots.Contains(s.Start));
             }
-            if(spans.Count==0 || spans.Count>=96)return fallback;
-            if(fallback==null && AdjacentAlternatives(text,spans))return null;
-            var doc=new ContextModel.Document(ContextModel.Local.Value,text);
+            if(spans.Count>=96)return fallback;
+            foreach(var s in spans)s.Role=fields.At(s.Start,s.End);
+            spans.RemoveAll(s=>s.Role==CodeReader.Role.Reference || CodeReader.IsQuantity(text,s.Start,s.End));
+            if(spans.Count==0)return fallback;
+            if(requiredSlots==null && AdjacentAlternatives(text,spans))return null;
+            var doc=new ContextModel.Document(ContextModel.Local.Value,fields.LanguageText());
             Span best=null;
             double prior=Double.NegativeInfinity;
             foreach(var span in spans) {
                 // A literal field points to this exact offset, including when its
                 // printed alphabet is outside the legacy token grammar.
                 span.Score=doc.Score(span.Start,span.End)+(requiredSlots!=null?4.0:0);
+                double right;
+                double instruction=doc.DeliveryAfter(text,span.End,out right);
+                // Require at least 2:1 odds from the independent reading before
+                // a subject noun can be set aside. Normal span confidence and
+                // the comparison with competing values still apply afterwards.
+                bool use=instruction>=Math.Log(2) && (span.Role==CodeReader.Role.RequiresInstruction || NewInstruction(text,span.End));
+                if(span.Role==CodeReader.Role.RequiresInstruction && !use)
+                    {span.Score=Double.NegativeInfinity;continue;}
+                if(use && !CodeReader.IsDisplayDate(span.Value))
+                    span.Score=Math.Max(span.Score,Math.Max(instruction,right));
                 if(span.Value==fallback)prior=Math.Max(prior,span.Score);
                 if(best==null || span.Score>best.Score)best=span;
             }
             // Compare distinct values, not repeated mentions of the same password.
+            if(best==null)return fallback;
             Span second=null;
             foreach(var span in spans)
-                if(span.Value!=best.Value && (second==null || span.Score>second.Score))second=span;
+                if(span.Value!=best.Value && span.Score>Double.NegativeInfinity && (second==null || span.Score>second.Score))second=span;
             if(fallback==null && second!=null && Credible(best,1.25) && Credible(second,1.25))return null;
             if(best.Value==fallback)return best.Score<=-6.5 ? null : fallback;
             // Ordinary quoted names and words are much more common than spelled-out
@@ -110,18 +133,14 @@ namespace JTWorks.CodeStrip
             foreach(char ch in span.Value) if(Char.IsDigit(ch))return span.Score>=numericThreshold;
             return span.Score>=3.5;
         }
-        // Two bare values on consecutive lines have equal claim to the same
-        // instruction. Their distance from that instruction cannot pick one.
+        // Two adjacent values have equal claim to one instruction, whether
+        // the mail client retained their line break or replaced it by a space.
         private static bool AdjacentAlternatives(string text,List<Span> spans)
         {
             if(spans.Count<2)return false;
             spans.Sort((a,b)=>a.Start.CompareTo(b.Start));
             Span last=null;
             foreach(var s in spans) {
-                int a=s.Start-1, b=s.End;
-                while(a>=0 && text[a]!='\n' && Char.IsWhiteSpace(text[a]))a--;
-                while(b<text.Length && text[b]!='\n' && Char.IsWhiteSpace(text[b]))b++;
-                if((a>=0 && text[a]!='\n') || (b<text.Length && text[b]!='\n'))continue;
                 if(last!=null && last.End<s.Start && last.Value!=s.Value &&
                     String.IsNullOrWhiteSpace(text.Substring(last.End,s.Start-last.End)))return true;
                 last=s;

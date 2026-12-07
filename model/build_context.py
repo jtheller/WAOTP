@@ -106,11 +106,26 @@ def build(args):
         records.append((fnv(text),idx,int(round(-score*512))))
     records.sort()
     if any(a[0]==b[0] for a,b in zip(records,records[1:])): raise ValueError("Vocabulary hash collision")
-    out=bytearray(struct.pack("<4sIf4f",b"WAC1",len(records),model.intercept_[0],*scales))
+    # Independently predict whether the clause *after* a displayed value asks
+    # the reader to use that value. Its input has no subject, sender or code.
+    examples, labels = [], []
+    for row in (ROOT / "delivery.tsv").read_text("utf8").splitlines():
+        if not row or row.startswith("#"): continue
+        label, phrase = row.split("\t")
+        if label not in ("use", "other"): raise ValueError(label)
+        ids = pieces(phrase)[:24]
+        examples.append(weights[ids].sum(axis=0)/math.sqrt(len(ids)+2))
+        labels.append(label == "use")
+    delivery = LogisticRegression(C=1,random_state=17,max_iter=1500,tol=1e-8,class_weight="balanced")
+    delivery.fit(np.stack(examples),labels)
+    direction = weights @ delivery.coef_[0].astype(np.float32)
+    scale = np.float32(max(1e-8,np.abs(direction).max()/32760))
+    extra = np.rint(direction/scale).astype("<i2")
+    out=bytearray(struct.pack("<4sIf4fff",b"WAC2",len(records),model.intercept_[0],*scales,delivery.intercept_[0],scale))
     # Keep the standalone metaspace for tokenization cost; it has no semantic vote.
     space=vocab.index(next(v for v in vocab if v[0]=="▁"))
     out+=struct.pack("<H",round(-vocab[space][1]*512))
-    for h,idx,cost in records: out+=struct.pack("<QH",h,cost)+quant[idx].tobytes()
+    for h,idx,cost in records: out+=struct.pack("<QH",h,cost)+quant[idx].tobytes()+extra[idx].tobytes()
     with args.output.open("wb") as f:
         with gzip.GzipFile(filename="",mode="wb",fileobj=f,compresslevel=9,mtime=0) as z: z.write(out)
     print(TEACHER,len(original),"original training messages;",len(records),"subwords;",len(xs),"labelled spans;",

@@ -50,6 +50,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
+        $runner = Join-Path $scratch 'MailReadingChecks.exe'
+        & $compiler /nologo /codepage:65001 /warnaserror+ "/out:$runner" (Join-Path $PSScriptRoot 'tests\MailReadingChecks.cs')
+        if ($LASTEXITCODE) { throw 'Mail role checks build failed.' }
+        & $runner $exe
+        if ($LASTEXITCODE) { throw 'Mail role checks failed.' }
         $runner = Join-Path $scratch 'ClipboardChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardChecks "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Clipboard checks build failed.' }
@@ -128,7 +133,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','MailReadingChecks.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

@@ -78,32 +78,36 @@ namespace JTWorks.CodeStrip
             return hint.Success && !NonAuthCode.IsMatch(Left(text, hint.Index, 24)) &&
                 BeforeHint.Match(text.Substring(end, hint.Index - end)).Groups["delivery"].Success;
         }
-        internal static bool IsReferenceSlot(string text, Match value)
+        internal enum Role { Unmarked, RequiresInstruction, Reference }
+
+        // An explicit assignment owns its value. A noun at the end of prose
+        // supplies contrary evidence, but does not own the next span.
+        private static Role SurroundingRole(string text, int start, int end)
         {
-            string left = Left(text, value.Index, 96);
-            int end = value.Index + value.Length;
-            if (Ending.IsMatch(left) || NamedReference.IsMatch(text, end)) return true;
+            string left = Left(text, start, 96);
+            if (Ending.IsMatch(left) || NamedReference.IsMatch(text, end)) return Role.Reference;
             var field = OtherField.Match(left);
-            if (!field.Success) return false;
-            if (field.Groups["qualified"].Success || field.Groups["assigned"].Success) return true;
+            if (!field.Success) return Role.Unmarked;
+            if (field.Groups["qualified"].Success || field.Groups["assigned"].Success) return Role.Reference;
 
             var noun = field.Groups["noun"];
             bool action = EndsAuthAction(left, noun.Index, noun.Index + noun.Length);
             int next = end;
             while (next < text.Length && (text[next] == ' ' || text[next] == '\t')) next++;
-            if (action && (next == text.Length || "\n.!?;。！？；".IndexOf(text[next]) >= 0)) return false;
+            if (action && (next == text.Length || "\n.!?;。！？；".IndexOf(text[next]) >= 0)) return Role.Unmarked;
 
             // "About your account / 000123 / is your verification code" names
             // the value on its right. A bare field or assignment remains a reference.
             int line = left.LastIndexOf('\n', noun.Index) + 1;
-            if (!action && (field.Groups["colon"].Success || String.IsNullOrWhiteSpace(left.Substring(line, noun.Index - line)))) return true;
-            return !NamedByFollowingLabel(text, end);
+            if (!action && (field.Groups["colon"].Success || String.IsNullOrWhiteSpace(left.Substring(line, noun.Index - line)))) return Role.Reference;
+            return NamedByFollowingLabel(text, end) ? Role.Unmarked : Role.RequiresInstruction;
         }
         private static readonly Regex Units = new Regex(@"^[ \t]*(?:(?:seconds?|minutes?|hours?|days?)\b|秒|分[钟鐘]|小[时時])", IgnoreCase);
         private static readonly Regex SupportingText = new Regex(
             @"(?:分钟|分鐘|秒)(?:内|內)?有效|请勿(?:向他人)?[泄透]|請勿(?:向他人)?[洩透]|do not share|don.t share|valid for|to (?:verify|sign in|log in)\b", IgnoreCase);
         private static readonly Regex Token = new Regex(
             @"(?<![a-zA-Z0-9_\-])(?:G-[0-9]{6}|[0-9](?: [0-9]){3,7}|[0-9]{2,4}(?:[ \-][0-9]{2,4}){1,2}|[a-zA-Z0-9]{2,8}(?:-[a-zA-Z0-9]{2,8}){1,2}|[a-zA-Z0-9]{4,16})(?![a-zA-Z0-9_\-])");
+        internal static MatchCollection Tokens(string text) { return Token.Matches(text); }
         private static readonly Regex AfterHint = new Regex(@"^[\s():：=#“‘""'「『【\[-]*(?:(?:(?:for\s+[a-z0-9.-]{1,20}\s+)?is|below|follows|为|為|是)[\s:：=#“‘""'「『【\[(-]*)?$", IgnoreCase);
         private static readonly Regex BeforeHint = new Regex(
             @"^[\s.,，:：”’""'」』】\])）-]*(?:(?<delivery>is\s+(?:your|the)(?:\s+[a-z0-9.-]{1,16})?|[是为為](?:您|你)?(?:本次(?:交易|登录|登錄)?)?的?)\s*)?\z", IgnoreCase);
@@ -165,16 +169,47 @@ namespace JTWorks.CodeStrip
             return AccountInstructions.IsMatch(text.Substring(pos, Math.Min(end - pos, 160)));
         }
 
-        private sealed class Fields
+        internal sealed class Fields
         {
+            private readonly string source;
+            private readonly List<int[]> excluded = new List<int[]>();
+            // A displayed ID may be quoted or formatted with digit groups.
+            private static readonly Regex FieldAtom = new Regex(@"\G(?:[“‘""'「『«][^”’""'」』»\n]{1,64}[”’""'」』»]|[0-9]{2,4}(?:[ -][0-9]{2,4}){1,2}(?![0-9])|[^\s;|,，。；]+)");
+            internal Fields(string text) { source=text; }
             internal readonly HashSet<int> Values = new HashSet<int>();
             internal readonly HashSet<int> AccountCredentials = new HashSet<int>();
             internal bool HasDetails, RequiresValue;
 
+            internal string LanguageText()
+            {
+                if(excluded.Count==0)return source;
+                var chars=source.ToCharArray();
+                foreach(var field in excluded)
+                    for(int i=field[0];i<field[1];i++)
+                        if(Char.IsLetterOrDigit(chars[i]) || Char.GetUnicodeCategory(chars[i])==System.Globalization.UnicodeCategory.NonSpacingMark)
+                            chars[i]=' ';
+                return new string(chars);
+            }
+
             // Preserve offsets so the same validated token can be considered both
             // as a field value and by the ordinary title/body heuristics.
-            internal string Scan(string text)
+            internal Role At(int start, int end)
             {
+                if (AccountCredentials.Contains(start)) return Role.Unmarked;
+                // Ordered and disjoint, including the field's printed label.
+                int lo=0, hi=excluded.Count;
+                while (lo<hi) { int mid=(lo+hi)/2; if (excluded[mid][2]<=start) lo=mid+1; else hi=mid; }
+                if (lo<excluded.Count && excluded[lo][0]<end) {
+                    if (start<excluded[lo][1]) return Role.Reference;
+                    var role=SurroundingRole(source,start,end);
+                    return role==Role.Unmarked ? Role.RequiresInstruction : role;
+                }
+                return SurroundingRole(source,start,end);
+            }
+
+            internal string Scan()
+            {
+                string text=source;
                 var labels = Field.Matches(text);
                 char[] masked = null;
                 for (int i = 0; i < labels.Count; i++)
@@ -195,6 +230,8 @@ namespace JTWorks.CodeStrip
                         if (masked == null) masked = text.ToCharArray();
                         var boundary = FieldBreak.Match(text, pos, end - pos);
                         int stop = boundary.Success ? boundary.Index : end;
+                        var atom = FieldAtom.Match(text, pos, stop - pos);
+                        excluded.Add(new[] {m.Index, atom.Success ? atom.Index+atom.Length : pos, stop});
                         for (int j = m.Index; j < stop; j++) if (masked[j] != '\n') masked[j] = '|';
                         continue;
                     }
@@ -235,26 +272,28 @@ namespace JTWorks.CodeStrip
             }
             string text = joined.ToString().Replace("\r\n", "\n").Replace('\r', '\n')
                 .Replace(@"\r\n\r\n", "\n\n").Replace(@"\n\n", "\n\n");
-            bool bound; string context; HashSet<int> requiredSlots;
-            string fallback=ReadFields(text,out copyOnly,out bound,out context,out requiredSlots);
+            bool bound; string context; HashSet<int> requiredSlots; Fields fields;
+            string fallback=ReadFields(text,out copyOnly,out bound,out context,out requiredSlots,out fields);
             // Machine-bound SMS, explicit password assignments (including contradictions),
             // and visibly redacted messages have stronger evidence than an inference.
             if(copyOnly || bound || String.IsNullOrEmpty(context) || context.Contains("••"))return fallback;
-            return SemanticReader.Choose(context,fallback,requiredSlots);
+            return SemanticReader.Choose(context,fallback,requiredSlots,fields);
         }
 
-        private static string ReadFields(string text,out bool copyOnly,out bool bound,out string context,out HashSet<int> requiredSlots)
+        private static string ReadFields(string text,out bool copyOnly,out bool bound,out string context,out HashSet<int> requiredSlots,out Fields fields)
         {
-            bound=false; context=null; requiredSlots=null;
+            bound=false; context=null; requiredSlots=null; fields=null;
             bool needsRepeat, repeated = false;
             string domainCode = MessageContext.ReadDomainTail(ref text, out copyOnly, out needsRepeat);
             try { text = MessageContext.DecimalDigits(text.Normalize(NormalizationForm.FormKC)); }
             catch (ArgumentException) { return null; } // A truncated surrogate is not usable text.
             text = FormattedLength.Replace(Url.Replace(MessageContext.MaskNoise(Invisible.Replace(text, "")), "…"), "…");
             text = SeparateJoinedDelivery(text);
-            var fields = new Fields();
-            text = fields.Scan(text);
-            context=text; // references, links and stale values already masked; all other prose is retained
+            context=text;
+            fields=new Fields(context);
+            // Only the format fallback uses the masked view. Source offsets are
+            // preserved so the language model can read the original clauses.
+            text = fields.Scan();
             var hints = new List<Match>();
             bool localIntent = MessageContext.Authentication(text);
             bool auth = localIntent || AuthIntent.IsMatch(text) || AuthHeading.IsMatch(text);
@@ -317,7 +356,7 @@ namespace JTWorks.CodeStrip
                 string left = Left(text, token.Index, 72);
                 bool accountValue = fields.AccountCredentials.Contains(token.Index);
                 if (accountValue && letters && !LooksOpaque(compact) && !(IsUpper(raw) && compact.Length <= 6)) continue;
-                if (!accountValue && IsReferenceSlot(text, token)) continue;
+                if (fields.At(token.Index,end)!=Role.Unmarked) continue;
                 if (digits)
                 {
                     string right = text.Substring(end, Math.Min(20, text.Length - end));
@@ -505,6 +544,13 @@ namespace JTWorks.CodeStrip
         }
 
         internal static bool IsDisplayDate(string digits) { return LooksLikeDate(digits); }
+
+        internal static bool IsQuantity(string text,int start,int end)
+        {
+            if (!Char.IsDigit(text[start])) return false;
+            string right=text.Substring(end,Math.Min(24,text.Length-end));
+            return Units.IsMatch(right) || MoneyAfter.IsMatch(right) || MoneyBefore.IsMatch(Left(text,start,12));
+        }
 
         private static readonly Regex StreetAddress = new Regex(
             @"\G[ \t]+(?:[\p{L}0-9][\p{L}\p{M}0-9.'’-]{0,24}[ \t]+){1,4}(?:street|st|avenue|ave|road|rd|boulevard|blvd|lane|ln|drive|dr|place|pl|court|ct)\b\.?(?=[ \t]*(?:[,;\n]|\z|[nsew]{1,2}\b))", IgnoreCase);

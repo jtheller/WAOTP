@@ -16,6 +16,8 @@ namespace JTWorks.CodeStrip
         private readonly int[] rows;
         private readonly ushort[] cost;
         private readonly short[] weights;
+        private readonly short[] delivery;
+        private readonly float deliveryBias, deliveryScale;
         private readonly float[] scales = new float[4];
         private readonly int mask, spaceCost;
         private readonly float bias;
@@ -28,7 +30,7 @@ namespace JTWorks.CodeStrip
             using (var stream = new BufferedStream(zip, 65536))
             using (var r = new BinaryReader(stream))
             {
-                if (r.ReadUInt32() != 0x31434157) throw new InvalidDataException("Unknown context model.");
+                if (r.ReadUInt32() != 0x32434157) throw new InvalidDataException("Unknown context model.");
                 int n = r.ReadInt32(), slots = 1;
                 if (n < 1 || n > 600000) throw new InvalidDataException("Invalid vocabulary.");
                 while (slots < n*2) slots *= 2;
@@ -36,12 +38,14 @@ namespace JTWorks.CodeStrip
                 cost=new ushort[n+1]; weights=new short[(n+1)*4];
                 bias=r.ReadSingle();
                 for (int k=0;k<4;k++) scales[k]=r.ReadSingle();
+                deliveryBias=r.ReadSingle(); deliveryScale=r.ReadSingle(); delivery=new short[n+1];
                 spaceCost=r.ReadUInt16();
                 for(int i=1;i<=n;i++)
                 {
                     ulong key=r.ReadUInt64();
                     int p=Slot(key); keys[p]=key; rows[p]=i; cost[i]=r.ReadUInt16();
                     for(int k=0;k<4;k++) weights[i*4+k]=r.ReadInt16();
+                    delivery[i]=r.ReadInt16();
                 }
             }
         }
@@ -123,6 +127,34 @@ namespace JTWorks.CodeStrip
                 }
             }
             private int Before(int at) { int i=boundaries.BinarySearch(at);return i<0?~i:i; }
+            private int FirstAfter(int end)
+            {
+                int lo=0,hi=pieces.Count;
+                while(lo<hi){int m=(lo+hi)/2;if(pieces[m].Start<end)lo=m+1;else hi=m;}
+                return lo;
+            }
+            // Independent evidence: does the *next clause* tell the reader
+            // to use this value? Never borrow a different number's instruction.
+            internal double DeliveryAfter(string text,int end,out double spanEvidence)
+            {
+                spanEvidence=Double.NegativeInfinity;
+                int first=FirstAfter(end);
+                if(first==pieces.Count || pieces[first].Start-end>32)return Double.NegativeInfinity;
+                for(int i=end;i<pieces[first].Start;i++)
+                    if(Char.IsLetterOrDigit(text,i) || text[i]=='…')return Double.NegativeInfinity;
+                int k=Before(pieces[first].Start);
+                int stop=k==boundaries.Count?length:boundaries[k],sum=0,count=0,right=0,clause=0;
+                for(int i=first;i<pieces.Count && count<24 && pieces[i].End<=stop;i++) {
+                    int row=pieces[i].Row;
+                    sum+=model.delivery[row];
+                    if(count<12)right+=model.weights[row*4+1];
+                    if(count<20)clause+=model.weights[row*4+2];
+                    count++;
+                }
+                spanEvidence=model.bias+model.scales[1]*right/Math.Sqrt(Math.Min(count,12)+2)+
+                    model.scales[2]*clause/Math.Sqrt(Math.Min(count,20)+2);
+                return count<2?Double.NegativeInfinity:model.deliveryBias+model.deliveryScale*sum/Math.Sqrt(count+2);
+            }
             internal double Score(int a,int b)
             {
                 int j=Before(a), k=Before(b);

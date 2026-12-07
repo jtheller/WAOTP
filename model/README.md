@@ -30,4 +30,6 @@ python -B model/build_context.py --source <scratch-directory>
 .\build.ps1 -Test
 ~~~
 
-The shipped projection's SHA-256 is bf9f152d7f9157ff8c6f8f7e89dd752462f0bf979597dd08cb961a5b0768d765. The signed installer and OTA payload contain the complete resource.
+As of 2.3 the four original span projections are accompanied by a separate classifier trained on the [delivery clauses](delivery.tsv). It reads only the first following clause: does it ask the reader to enter the value just shown, or does it describe a reference, direct the reader to a link, or say the code is elsewhere? Source offsets and field ownership are shared by both the format and prose paths. Explicitly assigned IDs stay excluded, but an unqualified noun in a subject cannot veto a value that its own instruction supports. The model's job is to select a span in the preview, not infer a missing value.
+
+The combined compressed resource is 8,846,865 bytes; SHA-256: 94645b556aae5d36543bc069a86ceb078756583d29a50a60ff8dd2399e142cde. The signed installer and OTA payload contain the complete resource.
