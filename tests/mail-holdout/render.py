@@ -3,7 +3,6 @@ import argparse
 import ast
 import concurrent.futures
 import hashlib
-import html
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -13,6 +12,7 @@ from urllib.request import Request, urlopen
 
 HERE = Path(__file__).resolve().parent
 SOURCES = json.loads((HERE / "sources.json").read_text("utf8"))
+SECOND = json.loads((HERE / "second-sources.json").read_text("utf8"))
 
 
 def inputs(name, spec):
@@ -31,11 +31,16 @@ def inputs(name, spec):
         for f in spec["flows"]:
             stage, flow = f.split("/")
             yield f"authentik/stages/{stage}/templates/email/{flow}.html"
+    elif name in ("rauthy", "grafana"):
+        if name == "rauthy": yield "src/data/src/rauthy_config.rs"
+        for flow in spec["flows"]:
+            yield spec["templates"].replace("<flow>", flow)
+            if "translations" in spec: yield spec["translations"].replace("<flow>", flow)
     else:
         raise ValueError(name)
 
 
-def fetch(cache):
+def fetch(cache, sources=SOURCES):
     def one(item):
         name, spec, file = item
         target = cache / name / spec["rev"] / file
@@ -52,7 +57,7 @@ def fetch(cache):
                     if i == 2: raise
                     time.sleep(i + 1)
         return (name, file), target.read_text("utf-8-sig")
-    jobs = [(name, spec, f) for name, spec in SOURCES.items() for f in inputs(name, spec)]
+    jobs = [(name, spec, f) for name, spec in sources.items() for f in inputs(name, spec)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         return dict(pool.map(one, jobs))
 
@@ -175,11 +180,55 @@ def variants(source):
                 yield f"{name}/en/{flow}", "".join(parser.out), flow.endswith("/email_otp")
 
 
+def second_variants(source):
+    # Parse only literal Rust data from the pinned upstream configuration. In
+    # particular, do not compile the service or run its email delivery path.
+    name = "rauthy"; spec = SECOND[name]
+    config = source[name, "src/data/src/rauthy_config.rs"]
+    literal = r'"(?:[^"\\]|\\.)*"'
+    def values(block):
+        block = re.sub(r"\\\n\s*", "", block)
+        found = re.findall(r"(?m)^\s*(\w+):\s*(?:Some\(\s*)?(" + literal + r"|None)", block)
+        return {k: ("" if v=="None" else json.loads(v)) for k,v in found}
+    for flow in spec["flows"]:
+        lang = source[name, spec["translations"].replace("<flow>", flow)]
+        template = source[name, spec["templates"].replace("<flow>", flow)]
+        locales = {k.lower().replace("_", "") for k in re.findall(r"Language::(\w+) =>", lang)}
+        if flow in ("reset", "otp"):
+            key = "email_otp" if flow=="otp" else "password_reset"
+            block = re.search(r"(?ms)^ {16}"+key+r": VarsTemplatesLanguages \{(.*?)^ {16}\},", config)[1]
+            data = {loc: values(b) for loc,b in re.findall(r"(?ms)^\s+(\w+): VarsTemplate \{(.*?)^ {20}\},", block)}
+        else:
+            data = {loc.replace("_",""): values(b) for loc,b in re.findall(r"(?ms)fn build_(\w+)\(\) -> Self \{\s*Self \{(.*?)^\s*\}", lang)}
+        if not locales or set(data)!=locales: raise ValueError(f"Missing {flow} translations: {set(data)^locales}")
+        for loc, words in data.items():
+            values_ = dict(email_sub_prefix="Example Service", code=MARK, email_changed_to="robin@example.test",
+                changed_by_admin="", user_agent="Example Browser", ip="192.0.2.42", location="Example City",
+                link=LINK, link_request_new=LINK, link_revoke=LINK, link_account=LINK,
+                exp="2025-09-14 18:47 UTC", header=words["subject"])
+            values_.update(words)
+            txt = re.sub(r"\s*{%-", "{%", template)
+            txt = re.sub(r"-(%}|}})\s*", r"\1", txt)
+            txt = re.sub(r"{%\s*if !(\w+)\.is_empty\(\)\s*%}(.*?){%\s*endif\s*%}", lambda m: m[2] if values_[m[1]] else "", txt, flags=re.S)
+            txt = VAR.sub(lambda m: values_[m[1]], txt)
+            yield f"{name}/{loc}/{flow}", "Example Service - "+words["subject"]+"\n"+txt, flow=="otp"
+    name = "grafana"; spec = SECOND[name]
+    for flow in spec["flows"]:
+        txt = source[name, spec["templates"].replace("<flow>", flow)]
+        params = dict(Name="Robin", AppUrl="https://access.example.test/", EmailCodeValidHours="2",
+                      VerificationEmailLifetimeHours="2", Code="731584")
+        txt = re.sub(r'\[\[HiddenSubject \.Subject "([^"]*)"\]\]', r"\1", txt)
+        txt = re.sub(r"\[\[\.(\w+)\]\]", lambda m: params[m[1]], txt)
+        if "[[" in txt: raise ValueError(flow)
+        # Both templates deliver a link; the token in its query is not entered by the reader.
+        yield f"{name}/en/{flow}", txt, False
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__); ap.add_argument("--cache", type=Path, required=True)
-    ap.add_argument("--output", type=Path, required=True); args = ap.parse_args()
-    source = fetch(args.cache); rows = []; origins = 0
-    for label, body, positive in variants(source):
+    ap.add_argument("--output", type=Path, required=True); ap.add_argument("--second", action="store_true"); args = ap.parse_args()
+    source = fetch(args.cache, SECOND if args.second else SOURCES); rows = []; origins = 0
+    for label, body, positive in (second_variants if args.second else variants)(source):
         if body.count(MARK) != int(positive) or any(s in body for s in ("{{", "{%", "}}", "%(", VALUE)):
             raise ValueError("Unrendered or unexpected slot in " + label)
         origins += 1

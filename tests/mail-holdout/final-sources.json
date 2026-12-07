@@ -1,0 +1,8 @@
+{
+  "pocketbase": {
+    "repo": "pocketbase/pocketbase",
+    "rev": "7f2773ec234b62d0b80ca47c508397cb3d0da3ea",
+    "templates": "core/collection_model_auth_templates.go",
+    "flows": "all default authentication mail templates in this file, including link-only and notification mail"
+  }
+}
