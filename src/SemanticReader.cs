@@ -107,10 +107,13 @@ namespace JTWorks.CodeStrip
                 // a subject noun can be set aside. Normal span confidence and
                 // the comparison with competing values still apply afterwards.
                 bool use=instruction>=Math.Log(2) && (span.Role==CodeReader.Role.RequiresInstruction || NewInstruction(text,span.End));
-                if(span.Role==CodeReader.Role.RequiresInstruction && !use)
+                double preceding=span.End==text.Length || NewInstruction(text,span.End)
+                    ? doc.PrecedingInstruction(text,span.Start) : Double.NegativeInfinity;
+                if(span.Role==CodeReader.Role.RequiresInstruction && !use && Double.IsNegativeInfinity(preceding))
                     {span.Score=Double.NegativeInfinity;continue;}
                 if(use && !CodeReader.IsDisplayDate(span.Value))
                     span.Score=Math.Max(span.Score,Math.Max(instruction,right));
+                if(!CodeReader.IsDisplayDate(span.Value))span.Score=Math.Max(span.Score,preceding);
                 if(span.Value==fallback)prior=Math.Max(prior,span.Score);
                 if(best==null || span.Score>best.Score)best=span;
             }

@@ -155,6 +155,37 @@ namespace JTWorks.CodeStrip
                     model.scales[2]*clause/Math.Sqrt(Math.Min(count,20)+2);
                 return count<2?Double.NegativeInfinity:model.deliveryBias+model.deliveryScale*sum/Math.Sqrt(count+2);
             }
+            // In a flattened mail, punctuation can be the only remaining
+            // boundary between an instruction, its value and a footer.
+            internal double PrecedingInstruction(string text,int start)
+            {
+                int last=FirstAfter(start)-1;
+                if(last<0 || start-pieces[last].End>32)return Double.NegativeInfinity;
+                bool boundary=false;
+                for(int j=pieces[last].End;j<start;j++){
+                    char c=text[j];
+                    if(Char.IsLetterOrDigit(text,j) || c=='…')return Double.NegativeInfinity;
+                    if("\n.!?;:。！？；：؟।॥።".IndexOf(c)>=0)boundary=true;
+                }
+                if(!boundary)return Double.NegativeInfinity;
+                int k=Before(pieces[last].Start),begin=k==0?0:boundaries[k-1]+1;
+                int count=0,action=0,left=0,clause=0;
+                for(int i=last;i>=0 && count<24 && pieces[i].Start>=begin;i--){
+                    int row=pieces[i].Row;
+                    action+=model.delivery[row];
+                    if(count<12)left+=model.weights[row*4];
+                    if(count<20)clause+=model.weights[row*4+2];
+                    count++;
+                }
+                if(count<2)return Double.NegativeInfinity;
+                double use=model.deliveryBias+model.deliveryScale*action/Math.Sqrt(count+2);
+                double before=model.bias+model.scales[0]*left/Math.Sqrt(Math.Min(12,count)+2)+
+                    model.scales[2]*clause/Math.Sqrt(Math.Min(20,count)+2);
+                // A link or reference instruction cannot authorize an otherwise
+                // unlabelled value. An uncertain action must have strong span evidence.
+                double combined=before+Math.Min(0,use);
+                return use>=-Math.Log(3) && combined>=3.5 ? combined : Double.NegativeInfinity;
+            }
             internal double Score(int a,int b)
             {
                 int j=Before(a), k=Before(b);
