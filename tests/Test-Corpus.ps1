@@ -9,7 +9,8 @@ $exe=Join-Path ([IO.Path]::GetTempPath()) ('WAOTP-corpus-test-'+[guid]::NewGuid(
 try {
     $csc=Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'csc.exe'
     $resource='/resource:'+(Join-Path $root 'model\context.bin.gz')+',WAOTP.Language.Context'
-    & $csc /nologo /codepage:65001 /optimize+ /warnaserror+ "/out:$exe" $resource (Join-Path $root 'src\CodeReader.cs') (Join-Path $root 'src\MessageContext.cs') (Join-Path $root 'src\SemanticReader.cs') (Join-Path $root 'src\ContextModel.cs') (Join-Path $PSScriptRoot 'CorpusChecks.cs')
+    $readers=@('CodeReader','MessageContext','LiteralContext','SemanticReader','ContextModel') | ForEach-Object { Join-Path $root ('src\'+$_+'.cs') }
+    & $csc /nologo /codepage:65001 /optimize+ /warnaserror+ "/out:$exe" $resource @readers (Join-Path $PSScriptRoot 'CorpusChecks.cs')
     if ($LASTEXITCODE) { throw 'Corpus runner build failed.' }
     if ($ShowFailures) { $files+='--verbose' }
     if ($PublicBenchmark) { $files+='--known-misses='+(Join-Path $PSScriptRoot 'corpus\known-abstentions.tsv') }

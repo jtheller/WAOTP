@@ -99,5 +99,5 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
 - 已安装 Edge 的交互式桌面：`.\build.ps1 -BrowserSmoke` 用临时浏览器配置打开本地测试页，实际点击横幅并检查复制反馈、数字框、分格框、内嵌页面和焦点切换。不会读取现有网页或更改剪贴板。
 - 常规测试在隔离的 Windows 剪贴板上验证原生粘贴和历史策略。在已启用 Win+V、剪贴板和历史均为空的临时账号，可运行 `.\build.ps1 -ClipboardHistorySmoke`：先复制两条普通文本，再复制两个验证码，检查四条记录的顺序，并逐条选中、粘贴和核对原文。测试不会清空现有历史来准备环境。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.3.0-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.3.1-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。

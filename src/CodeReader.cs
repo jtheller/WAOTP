@@ -50,6 +50,8 @@ namespace JTWorks.CodeStrip
         private static readonly Regex AuthHeading = new Regex(
             @"(?:^|[|｜—])[ \t]*(?:verification|authentication|identity check|your code|(?:sign[ -]?in|login) (?:request|attempt)|身份核[验驗]|安全校[验驗])[ \t]*[!:：]?[ \t]*$",
             IgnoreCase | RegexOptions.Multiline);
+        internal static bool HasAuthIntent(string text)
+        { return AuthIntent.IsMatch(text) || MessageContext.Authentication(text); }
         private static readonly Regex NonAuthCode = new Regex(
             @"(?:error|exit|status|zip|postal|area|country|promo|promotional|discount|coupon|voucher|gift|referral|product|source|order|tracking|reference|qr|bar)[ -]+$", IgnoreCase);
         private static readonly Regex NonAuthMessage = new Regex(
@@ -178,6 +180,10 @@ namespace JTWorks.CodeStrip
             internal Fields(string text) { source=text; }
             internal readonly HashSet<int> Values = new HashSet<int>();
             internal readonly HashSet<int> AccountCredentials = new HashSet<int>();
+            internal LiteralContext Literals;
+            private ContextModel.Document document;
+            internal ContextModel.Document Document()
+            { return document ?? (document=new ContextModel.Document(ContextModel.Local.Value,LanguageText())); }
             internal bool HasDetails, RequiresValue;
 
             internal string LanguageText()
@@ -195,6 +201,7 @@ namespace JTWorks.CodeStrip
             // as a field value and by the ordinary title/body heuristics.
             internal Role At(int start, int end)
             {
+                if (Literals.IsMention(start,end)) return Role.Reference;
                 if (AccountCredentials.Contains(start)) return Role.Unmarked;
                 // Ordered and disjoint, including the field's printed label.
                 int lo=0, hi=excluded.Count;
@@ -237,7 +244,7 @@ namespace JTWorks.CodeStrip
                     }
                     if (String.Equals(m.Groups["credential"].Value, "code", StringComparison.OrdinalIgnoreCase) &&
                         NonAuthCode.IsMatch(Left(text, m.Index, 24))) continue;
-                    while (pos < end && (Char.IsWhiteSpace(text[pos]) || "([（【「『“‘\"'#".IndexOf(text[pos]) >= 0)) pos++;
+                    while (pos < end && (Char.IsWhiteSpace(text[pos]) || "([（【「『«„“‘\"'#".IndexOf(text[pos]) >= 0)) pos++;
                     if (pos < end)
                     {
                         Values.Add(pos);
@@ -248,6 +255,7 @@ namespace JTWorks.CodeStrip
                     if (account || m.Groups["separator"].Success && (pos >= end ||
                         !ForwardReference.IsMatch(text.Substring(pos, Math.Min(28, end - pos))))) RequiresValue = true;
                 }
+                Literals=new LiteralContext(source,Values,Hint,Document);
                 return masked == null ? text : new string(masked);
             }
         }
@@ -327,8 +335,9 @@ namespace JTWorks.CodeStrip
                 if (prefix.Trim() == "【" && phrase.Length < tail.Length &&
                     Char.IsLetterOrDigit(tail[phrase.Length])) continue;
                 int score = quoted && (marked || !prefix.Contains("【")) ? 140 : 125;
-                choice.Offer(value, score);
                 int position = start + phrase.Groups["value"].Index;
+                if (fields.At(position,position+value.Length)==Role.Reference) continue;
+                choice.Offer(value, score);
                 if (fields.Values.Contains(position)) { direct.Offer(value, 1); phrases.Add(position); }
             }
 

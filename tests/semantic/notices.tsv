@@ -1,0 +1,69 @@
+# Authored contrast cases. Each is tested with original and flattened notification elements.
+# A printed name, UI label or date can sit right next to a real sign-in instruction.
+ja-shop	-	「青空商店オンライン」ログイン再開のお知らせ
+ja-shop-preview	-	星空百貨店\n【重要】「北風マーケット」マイアカウントへのログイン再開のご案内\n日頃のご利用に感謝申し上げます。
+ja-system	-	このたび「朝凪ショップ」管理システムへの不正アクセスが確認されました。ログイン機能は順次再開いたします。
+ja-method	-	ログイン方法は「夕空アカウント」です。パスワードを再設定する必要はありません。
+ja-button	-	本人確認を続けるには「月と星」をクリックしてください。
+ja-button-digits	-	ログイン画面で「星空620419支店」を選択してください。
+ja-subject	-	「パスワード設定のご案内」という件名のメールをお送りします。
+ja-date	-	ログインの安全性を確認しました。12月7日（月）より、マイアカウントへのログインを再開いたします。
+ja-date-wide	-	本人確認サービスのお知らせ\n２０２６年１２月７日（月）よりログイン受付を再開いたします。
+ja-date-cut	-	ログイン再開日時\n２０２６年１２月７日（月）より…
+ja-date-year	-	「朝凪」へのログイン機能について。2027年1月までは登録情報を変更できません。
+zh-date	-	登录服务将于１２月７日恢复，请前往账户页面查看公告。
+ko-date	-	계정 로그인은 2026년 12월 7일부터 다시 이용할 수 있습니다.
+ja-digit	008731	「朝凪ショップ」より\n今回の認証コードは 008731 です。ログイン画面に入力してください。
+ja-brand-decoy	008731	「北風マーケット」ログイン再開のお知らせ\n認証コード：008731
+ja-date-and-code	008731	12月7日（月）に手続きを開始しました。今回の認証コードは 008731 です。
+ja-date-and-word	月と星	12月7日より再開します。今回の認証コードは「月と星」です。
+ja-assigned-word	月と星	今回の認証コードは「月と星」です。
+ja-typed-word	月と星	本人確認のため、ログイン画面に「月と星」を入力してください。
+ja-postposed	月と星	「月と星」が今回の認証コードです。
+ja-brand-as-password	青空商店オンライン	今回の認証コードは「青空商店オンライン」です。
+ja-letters	WPRVICMYTO	星空百貨店\nログイン用の認証コードは「WPRVICMYTO」です。
+ja-leading-zero	008731	「月と星」のお客様へ。確認コード：００８７３１
+zh-word	蓝色月光	你的验证码是「蓝色月光」。
+en-shop	-	“Blue Moon” sign-in has reopened. Go to your account to read the notice.
+en-button	-	To verify your identity, choose “Blue Moon” from the menu.
+en-opaque	-	To resume signing in, choose “WPRVICMYTO” from the list of shops.
+en-quoted-number	-	To sign in, select the branch named “008731”. No password is included here.
+en-quote-and-code	008731	Sign-in for “Blue Moon” has resumed. Your one-time password is 008731.
+en-typed	Blue Moon	To finish signing in, type “Blue Moon” in the verification field.
+en-postposed	Blue Moon	“Blue Moon” is your verification code.
+en-opaque-assigned	WPRVICMYTO	Your verification code is “WPRVICMYTO”.
+en-year-as-pin	2026	PIN: 2026
+zh-label	-	要继续身份验证，请点击「蓝色月光」按钮。
+fr-menu	-	Pour accéder à votre compte, sélectionnez « Lune bleue » dans le menu.
+ar-typed	شمس زرقاء	لإتمام تسجيل الدخول اكتب «شمس زرقاء» في النافذة المفتوحة.
+en-phrase-next	Blue Moon	To finish signing in, type the phrase below:\n“Blue Moon”
+en-phrase-next-not-a-value	-	To finish signing in, read the notice below:\n“Blue Moon”
+ja-display	008731	本人確認\n「008731」
+en-display	008731	Verify your account\n“008731”
+en-display-phrase-ambiguous	-	Account access has resumed\n“Blue Moon”
+en-quoted-message	008731	Message from your bank: “Your verification code is 008731”
+ja-quoted-message	008731	転送メッセージ：「今回の認証コードは008731です」
+en-quote-fragment	008731 Blue	Your verification code is “008731 Blue”.
+ja-quote-fragment	月と星008731	今回の認証コードは「月と星008731」です。
+ja-quote-calendar	12月7日	今回の認証コードは「12月7日」です。
+ja-symbolic-name	-	ログインするには「北風商店（620419）」を選択してください。
+en-printed-name	-	On the sign-in page, select “Office (620419)” from the menu.
+en-wrong-destination	-	To find the sign-in guide, type “Blue Moon” in the search box.
+en-negative-instruction	-	Do not enter “Blue Moon” on the sign-in screen. No code was issued.
+en-two-phrases	-	Your verification code is “Blue Moon”. Your other verification code is “Bright Sun”.
+en-reference	-	Verify your account\nReference ID: “008731”\nEnter the verification code we sent to your phone.
+en-pending	-	Verification code: “will be sent separately”. Check your phone.
+en-unavailable	-	Verification code: “not available”. Request a new code.
+en-forwarded	047618	Forwarded SMS: “Please enter 047618 to finish signing in on your new device”
+ja-forwarded	047618	受信内容：「ログインを続けるには本人確認画面で 047618 を入力してください」
+ja-no-entry	-	ログイン画面で「北風ショップ」を入力しないでください。
+ja-separate	-	本人確認の手順を変更します。「青空倉庫」へのログインには認証コードが必要です。コードは別のメールでお送りします。
+ja-reset	-	「星の広場」にログインするためにパスワードを再設定してください。
+ja-caption	-	本人確認のため、「ログイン」ボタンを押してください。
+ja-destination	-	「夜空商店」へのログインについて\nログイン再開後は「夜空商店」へお越しください。
+de-instruction	Blaue Nacht	Um deine Identität zu bestätigen, gib „Blaue Nacht“ im Anmeldefeld ein.
+hu-instruction	Luna Verde	A bejelentkezés befejezéséhez írja be a nyitott ablakba: “Luna Verde”.
+de-notice	-	Die Anmeldung im Portal «Abendstern» steht wieder zur Verfügung.
+fr-reset	-	Le service « Jardin de nuit » est de nouveau disponible. Vous pouvez réinitialiser votre mot de passe.
+es-selector	-	En la pantalla de acceso elige «Nube Clara» en la lista de tiendas.
+ja-repeated-heading	-	【重要】「夜空商店」ログイン再開のお知らせ\n「夜空商店」マイアカウントへのログイン再開のご案内

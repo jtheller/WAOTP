@@ -1,0 +1,14 @@
+# 2.3.0 abstained when six-digit values in these exact inputs were replaced with quoted words.
+# A changed answer, false alert or additional miss is not an allowed regression.
+holdout.tsv	en	The laptop is waiting for you to prove who you are. Key in 037561 there to finish.
+holdout.tsv	zh	新手机还在等你确认是本人。把 037561 填回刚才那个页面就好了。
+holdout.tsv	pt	Para concluir a entrada na sua conta, digite 037561 na janela que ficou aberta.
+holdout.tsv	uk	Щоб завершити вхід, наберіть 037561 у вікні, яке залишилось відкритим.
+holdout.tsv	he	כדי להשלים את הכניסה לחשבון, הקלד 037561 בחלון הפתוח.
+holdout.tsv	en	Shipment 810492 is on its way. To prove this sign-in is yours, key in 037561.
+holdout.tsv	it	Riferimento della spedizione: 810492. Per accedere al tuo profilo, inserisci 037561.
+reserved.tsv	lt	Norėdami baigti prisijungti, atidarytame lange įveskite 084719.
+reserved.tsv	tl	Ilagay ang 084719 sa bukas na pahina para matapos ang pagpasok sa iyong account.
+reserved.tsv	am	ወደ መለያዎ ለመግባት በተከፈተው መስኮት 084719 ያስገቡ።
+reserved.tsv	yo	Láti wọlé sí àkọọ́lẹ̀ rẹ, tẹ 084719 sínú fèrèsé tó ṣí.
+reserved.tsv	zu	Ukuze ungene ku-akhawunti yakho, bhala 084719 efasiteleni elivuliwe.

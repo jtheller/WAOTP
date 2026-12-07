@@ -8,7 +8,6 @@ namespace JTWorks.CodeStrip
     {
         // Propose verbatim spans, not translated words. Formatting is evidence about
         // span boundaries only; the model never sees the proposed value or sender ID.
-        private static readonly Regex Quotes = new Regex(@"(?:“(?<v>[^”\n]+)”|「(?<v>[^」\n]+)」|『(?<v>[^』\n]+)』|«(?<v>[^»\n]+)»|""(?<v>[^""\n]+)"")");
         private static readonly Regex Telephone = new Regex(@"^[0-9]{3}[- ][0-9]{3}[- ][0-9]{4}$");
         private static readonly Regex UnicodeToken = new Regex(@"(?<![\p{L}\p{M}\p{Nd}_-])[\p{L}\p{M}\p{Nd}]{4,16}(?![\p{L}\p{M}\p{Nd}_-])");
         private static readonly Regex FieldWord = new Regex(@"\G[\p{L}\p{M}]{2,16}(?=[ \t]*(?:[\n.。!！?？;；]|$))");
@@ -30,7 +29,7 @@ namespace JTWorks.CodeStrip
             return "\n.!?;。！？；".IndexOf(c)>=0 || Char.IsUpper(c) ||
                 Char.IsLetter(c) && Char.ToUpperInvariant(c)==Char.ToLowerInvariant(c);
         }
-        private static List<Span> Propose(string text,string fallback)
+        private static List<Span> Propose(string text,string fallback,LiteralContext literals)
         {
             var spans=new List<Span>();
             foreach(Match m in UnicodeToken.Matches(text)) {
@@ -60,18 +59,8 @@ namespace JTWorks.CodeStrip
                     Add(spans,m.Index,end,raw.StartsWith("G-",StringComparison.Ordinal) && digits==6 && letters==1 ? flat.Substring(1):raw);
                 }
             }
-            foreach(Match m in Quotes.Matches(text)) {
-                Group g=m.Groups["v"];string value=g.Value;
-                if(value.Length<2 || value.Length>24 || value.Trim()!=value)continue;
-                bool good=true;
-                for(int i=0;i<value.Length;i++){
-                    var cat=System.Globalization.CharUnicodeInfo.GetUnicodeCategory(value,i);
-                    if(!Char.IsLetterOrDigit(value,i) && cat!=System.Globalization.UnicodeCategory.NonSpacingMark &&
-                        cat!=System.Globalization.UnicodeCategory.SpacingCombiningMark && value[i]!=' ' && value[i]!='-')good=false;
-                    if(Char.IsSurrogatePair(value,i))i++;
-                }
-                if(good)Add(spans,g.Index,g.Index+g.Length,value);
-            }
+            foreach(var v in literals.Values)
+                if(!spans.Exists(s=>s.Start==v.Start && s.End==v.End))Add(spans,v.Start,v.End,v.Text);
             return spans;
         }
         // High confidence can select a value that the old field parser missed or
@@ -79,7 +68,7 @@ namespace JTWorks.CodeStrip
         // formatted passwords, bare codes and other structural evidence available.
         internal static string Choose(string text,string fallback,HashSet<int> requiredSlots,CodeReader.Fields fields)
         {
-            var spans=Propose(text,fallback);
+            var spans=Propose(text,fallback,fields.Literals);
             if(requiredSlots!=null)
             {
                 foreach(int pos in requiredSlots) {
@@ -94,13 +83,14 @@ namespace JTWorks.CodeStrip
             spans.RemoveAll(s=>s.Role==CodeReader.Role.Reference || CodeReader.IsQuantity(text,s.Start,s.End));
             if(spans.Count==0)return fallback;
             if(requiredSlots==null && AdjacentAlternatives(text,spans))return null;
-            var doc=new ContextModel.Document(ContextModel.Local.Value,fields.LanguageText());
+            var doc=fields.Document();
             Span best=null;
             double prior=Double.NegativeInfinity;
             foreach(var span in spans) {
                 // A literal field points to this exact offset, including when its
                 // printed alphabet is outside the legacy token grammar.
                 span.Score=doc.Score(span.Start,span.End)+(requiredSlots!=null?4.0:0);
+                if(fields.Literals.NamesCredential(span.Start,span.End))span.Score=Math.Max(4,span.Score);
                 double right;
                 double instruction=doc.DeliveryAfter(text,span.End,out right);
                 // Require at least 2:1 odds from the independent reading before

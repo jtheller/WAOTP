@@ -133,6 +133,33 @@ namespace JTWorks.CodeStrip
                 while(lo<hi){int m=(lo+hi)/2;if(pieces[m].Start<end)lo=m+1;else hi=m;}
                 return lo;
             }
+            // Does the clause containing the quotation ask for a value as
+            // input? Use the independent delivery head, omit the proposed
+            // literal, and never borrow authentication words from a heading.
+            internal bool DeliversLiteral(int start,int end)
+            {
+                int a=Before(start),b=Before(end),count=0,sum=0;
+                int left=a==0?0:boundaries[a-1]+1,right=b==boundaries.Count?length:boundaries[b];
+                for(int i=FirstAfter(start)-1;i>=0 && count<12 && pieces[i].Start>=left;i--) {
+                    if(pieces[i].End>start)continue;
+                    sum+=model.delivery[pieces[i].Row];count++;
+                }
+                int firstCount=count;
+                for(int i=FirstAfter(end);i<pieces.Count && count-firstCount<12 && pieces[i].End<=right;i++) {
+                    sum+=model.delivery[pieces[i].Row];count++;
+                }
+                if(count<2)return false;
+                double delivery=model.deliveryBias+model.deliveryScale*sum/Math.Sqrt(count+2);
+                // A heading can name a service and describe authentication
+                // entirely on one side. Require strong action evidence there.
+                // Inside a sentence both flanks describe the role: the span
+                // reader may corroborate an uncertain delivery reading.
+                if(firstCount==0)return delivery>=Math.Log(16);
+                if(firstCount==count)return delivery>=Math.Log(16) ||
+                    (delivery>=0 && Score(start,end)>=3.5) ||
+                    (delivery>=-Math.Log(5) && Score(start,end)>=5.5);
+                return delivery>=-Math.Log(2.5) || delivery>=-Math.Log(6) && Score(start,end)>=5.5;
+            }
             // Independent evidence: does the *next clause* tell the reader
             // to use this value? Never borrow a different number's instruction.
             internal double DeliveryAfter(string text,int end,out double spanEvidence)

@@ -55,6 +55,8 @@ try {
         if ($LASTEXITCODE) { throw 'Mail role checks build failed.' }
         & $runner $exe
         if ($LASTEXITCODE) { throw 'Mail role checks failed.' }
+        & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\notices.tsv') --verbose
+        if ($LASTEXITCODE) { throw 'Announcement/credential contrast checks failed.' }
         $runner = Join-Path $scratch 'ClipboardChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardChecks "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Clipboard checks build failed.' }
