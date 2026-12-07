@@ -13,7 +13,6 @@ internal static class MailReadingChecks
     private static Func<IEnumerable<string>, string> extract;
     private static bool verbose;
     private static int hit, quiet, missed, wrong, falseAlerts;
-    private static readonly SortedSet<string> misses = new SortedSet<string>(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> seen = new Dictionary<string, string>();
     private static void Case(string id, string text, string want)
     {
@@ -25,7 +24,7 @@ internal static class MailReadingChecks
         seen.Add(text, want);
         string got = extract(text.Split('\n'));
         if (got == want) { if (want == null) quiet++; else hit++; return; }
-        if (want == null) falseAlerts++; else if (got == null) { missed++; misses.Add(id); } else wrong++;
+        if (want == null) falseAlerts++; else if (got == null) missed++; else wrong++;
         if (verbose) Console.Error.WriteLine("{0}: expected {1}, got {2}", id, want ?? "<none>", got ?? "<none>");
     }
     private static void Layouts(string id, string body, string want)
@@ -103,13 +102,7 @@ internal static class MailReadingChecks
         if (path == null) Roles(); else Holdout(path);
         if (seen.Count == 0) throw new InvalidDataException("Empty evaluation");
         Console.WriteLine("{0} {1}: {2} inputs, {3} exact, {4} correctly quiet, {5} misses, {6} wrong codes, {7} false alerts.",
-            asm.GetName().Version, path == null ? "mail roles" : "held-out mail", seen.Count, hit, quiet, missed, wrong, falseAlerts);
-        string allowed = args.FirstOrDefault(s => s.StartsWith("--known-misses=",StringComparison.Ordinal));
-        if (allowed != null) {
-            var known = new HashSet<string>(File.ReadAllLines(allowed.Substring("--known-misses=".Length))
-                .Where(s => s.Length != 0 && !s.StartsWith("#")),StringComparer.Ordinal);
-            return wrong==0 && falseAlerts==0 && misses.IsSubsetOf(known) ? 0 : 1;
-        }
+            asm.GetName().Version, path == null ? "mail roles" : "provider mail", seen.Count, hit, quiet, missed, wrong, falseAlerts);
         return missed + wrong + falseAlerts == 0 ? 0 : 1;
     }
 }

@@ -4,6 +4,8 @@ WAOTP follows [HiveDesk’s signed, idle-update model](https://github.com/jthell
 
 ## Trust and installation
 
+The signed packaging path requires Python 3.10+ and public GitHub access to replay [pinned provider mail](../tests/mail-holdout/README.md) against the binary being packaged. Missing upstream inputs or a new recognition failure stop signing. Normal offline builds need neither Python nor network access.
+
 The tray reads `update.manifest` and its raw 384-byte detached `update.manifest.sig` from this repository’s latest stable GitHub release. It verifies RSA-3072 / SHA-256 PKCS#1 v1.5 against the [embedded public key](../ota/public-key.xml) **before parsing the manifest**. The signed ASCII bytes have five LF-terminated lines, with no BOM:
 
 ```text

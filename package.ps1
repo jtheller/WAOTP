@@ -22,6 +22,9 @@ $null = [IO.Directory]::CreateDirectory($scratch)
 try {
     $appExe = Join-Path $scratch 'WAOTP.exe'
     & (Join-Path $PSScriptRoot 'build.ps1') -Test -DesktopSmoke:$DesktopSmoke -BrowserSmoke:$BrowserSmoke -MotionProbe:$MotionProbe -OutputExe $appExe
+    # Before signing, rerun the actual executable against independent upstream
+    # templates. An unavailable source or changed rendering fails closed.
+    if ($SignOta) { & (Join-Path $PSScriptRoot 'tests\Test-MailProviders.ps1') -Application $appExe }
     $version = [Reflection.AssemblyName]::GetAssemblyName($appExe).Version.ToString(3)
     $null = [IO.Directory]::CreateDirectory($dist)
     $setup = Join-Path $dist ("WAOTP-$version-Setup.exe")

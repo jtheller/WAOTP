@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 HERE = Path(__file__).resolve().parent
 SOURCES = json.loads((HERE / "sources.json").read_text("utf8"))
 SECOND = json.loads((HERE / "second-sources.json").read_text("utf8"))
+FINAL = json.loads((HERE / "final-sources.json").read_text("utf8"))
 
 
 def inputs(name, spec):
@@ -31,6 +32,8 @@ def inputs(name, spec):
         for f in spec["flows"]:
             stage, flow = f.split("/")
             yield f"authentik/stages/{stage}/templates/email/{flow}.html"
+    elif name == "pocketbase":
+        yield spec["templates"]
     elif name in ("rauthy", "grafana"):
         if name == "rauthy": yield "src/data/src/rauthy_config.rs"
         for flow in spec["flows"]:
@@ -224,11 +227,33 @@ def second_variants(source):
         yield f"{name}/en/{flow}", txt, False
 
 
+def final_variants(source):
+    spec = FINAL["pocketbase"]; raw = source["pocketbase",spec["templates"]]
+    data = dict(AppName="Example Service",AppURL="https://access.example.test",Token="731584",
+                OTP=MARK,OTPId="628593",AlertInfo="192.0.2.42 – Example Browser")
+    def concat(expr):
+        out=[]; pos=0
+        for m in re.finditer(r'"(?:[^"\\]|\\.)*"|`[^`]*`|EmailPlaceholder(\w+)',expr):
+            if expr[pos:m.start()].strip() not in ("","+"): raise ValueError(expr)
+            out.append(data[m[1]] if m[1] else m[0][1:-1] if m[0].startswith("`") else json.loads(m[0]))
+            pos=m.end()
+        if expr[pos:].strip(): raise ValueError(expr)
+        return "".join(out)
+    matches=list(re.finditer(r'(?ms)^var default(\w+)Template = EmailTemplate\{\s*Subject: (.*?),\s*Body: (.*?),\s*^}',raw))
+    if len(matches)!=raw.count("= EmailTemplate{"): raise ValueError("Template missing")
+    for m in matches:
+        parser=Visible(); parser.feed(concat(m[3])); parser.close()
+        yield "pocketbase/en/"+m[1],concat(m[2])+"\n"+"".join(parser.out),m[1]=="OTP"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__); ap.add_argument("--cache", type=Path, required=True)
-    ap.add_argument("--output", type=Path, required=True); ap.add_argument("--second", action="store_true"); args = ap.parse_args()
-    source = fetch(args.cache, SECOND if args.second else SOURCES); rows = []; origins = 0
-    for label, body, positive in (second_variants if args.second else variants)(source):
+    ap.add_argument("--output", type=Path, required=True)
+    group=ap.add_mutually_exclusive_group(); group.add_argument("--second",action="store_true"); group.add_argument("--final",action="store_true")
+    args = ap.parse_args()
+    specs, render = (FINAL,final_variants) if args.final else (SECOND,second_variants) if args.second else (SOURCES,variants)
+    source = fetch(args.cache,specs); rows = []; origins = 0
+    for label, body, positive in render(source):
         if body.count(MARK) != int(positive) or any(s in body for s in ("{{", "{%", "}}", "%(", VALUE)):
             raise ValueError("Unrendered or unexpected slot in " + label)
         origins += 1

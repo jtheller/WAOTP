@@ -48,6 +48,8 @@ WAOTP 把 Windows 通知中的验证码显示在屏幕右上角。点击横幅�
 
 从 **2.0** 开始，WAOTP 在本机用多语语义模型判断「这段话让收件人用哪个值完成身份验证」。即使没有“验证码”字样，也会结合候选值前后的话区分登录、付款授权和物流编号。没有语言或发件人白名单，首次使用也不用联网下载模型。底层训练涉及 101 种语言；这不代表每一种语言都能认准。见[检测方式、55 种语言的对照测试和已知漏例](model/README.md)。
 
+从 **2.3** 开始，标题提到账户或订单，不会单凭这个词排除后面的值。WAOTP 区分明确标出的参考编号和正文让你输入的值。每次签署 OTA 前都会用待发布程序复跑[公开邮件测试](tests/mail-holdout/README.md)。
+
 | 通知标题或正文 | 点击复制的内容 |
 | --- | --- |
 | 订单 765432，验证码 004812，五分钟内有效。 | `004812` |
@@ -97,5 +99,5 @@ WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/wi
 - 在交互式桌面运行 `.\build.ps1 -MotionProbe`，可测量测试横幅实际显示的位移间隔，并验证文字随横幅移动、界面线程短暂停顿时动画继续，以及滑入时的点击行为。测试只采样自建测试窗口，不保存画面。
 - 已安装 Edge 的交互式桌面：`.\build.ps1 -BrowserSmoke` 用临时浏览器配置打开本地测试页，实际点击横幅并检查复制反馈、数字框、分格框、内嵌页面和焦点切换。不会读取现有网页或更改剪贴板。
 - 常规测试在隔离的 Windows 剪贴板上验证原生粘贴和历史策略。在已启用 Win+V、剪贴板和历史均为空的临时账号，可运行 `.\build.ps1 -ClipboardHistorySmoke`：先复制两条普通文本，再复制两个验证码，检查四条记录的顺序，并逐条选中、粘贴和核对原文。测试不会清空现有历史来准备环境。
-- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.2.2-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
+- 未安装 WAOTP 且没有实例运行的测试账号：`.\tests\SetupSmoke.ps1 -Installer .\dist\WAOTP-2.3.0-Setup.exe` 检查中英文安装、开机自启、运行中升级及卸载，确认保留无关文件。
 - 如需单独的 Windows 程序包身份，便携 ZIP 附有声明通知能力的 [包清单](app/AppxManifest.xml)。在开启开发人员模式的开发机上退出 WAOTP，然后在解压目录执行 `Add-AppxPackage -Register (Resolve-Path .\AppxManifest.xml).Path`，从开始菜单启动。保留解压目录；取消注册用 `Get-AppxPackage -Name JTWorks.CodeStrip | Remove-AppxPackage`。普通安装无需此步骤。
