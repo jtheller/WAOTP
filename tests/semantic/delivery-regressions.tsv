@@ -1,4 +1,8 @@
 # Synthetic Google-format bodies and controls. No private email address.
+# The Windows Mail 100-character preview contains no credential. Its null expectation
+# checks that extraction does not invent a value; it is still a missed OTP delivery.
+cloud-windows-mail-100	-	Google\nGoogle Cloud verification code\nGoogle Cloud verification codePlease verify your email to access Google CloudWe received a request t
+cloud-windows-mail-complete	4TD8YW	Google\nGoogle Cloud verification code\nGoogle Cloud verification codePlease verify your email to access Google CloudWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW This code expires in a few minutes. If you didn't request this code, you can ignore this message. Do not forward or give this code to anyone. Sincerely, The Google Team
 cloud-complete	4TD8YW	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is:\n4TD8YW\nThis code expires in a few minutes. If you didn't request this code, you can ignore this message. Do not forward or give this code to anyone.\nSincerely,\nThe Google Team
 cloud-preview	4TD8YW	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW
 cloud-clipped	-	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is:

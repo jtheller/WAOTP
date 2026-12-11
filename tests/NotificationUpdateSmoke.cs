@@ -15,6 +15,21 @@ namespace JTWorks.CodeStrip
     // clipboard writes, autofill or user notification contents are involved.
     internal static class NotificationUpdateSmoke
     {
+        // Windows Mail's cached preview includes the HTML preheader and heading,
+        // joined without spaces. The actual reported preview ends after 100 chars,
+        // before either the recipient or the code. Only the complete synthetic
+        // body below contains a credential; this test does not fetch a Mail body.
+        private const string Subject = "Google Cloud verification code";
+        private const string CompleteBody = "Google Cloud verification codePlease verify your email to access Google CloudWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW This code expires in a few minutes. If you did not request this code, you can ignore this message. Do not forward or give this code to anyone.";
+        private static XmlDocument Content(string body)
+        {
+            var xml=new XmlDocument();
+            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text></text><text></text></binding></visual><audio silent='true'/></toast>");
+            var fields=xml.GetElementsByTagName("text");
+            fields[0].InnerText=Subject;
+            fields[1].InnerText=body;
+            return xml;
+        }
         private static Task<T> Wait<T>(IAsyncOperation<T> op)
         {
             var done=new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -48,18 +63,14 @@ namespace JTWorks.CodeStrip
                             using(var sender=Registry.CurrentUser.CreateSubKey(key))sender.SetValue("DisplayName","WAOTP notification check");
                             await monitor.StartAsync();
                             var notifier=ToastNotificationManager.CreateToastNotifier(id);
-                            var xml=new XmlDocument();
-                            xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>Please verify your email to access Google Cloud</text><text>{body}</text></binding></visual><audio silent='true'/></toast>");
-                            var toast=new ToastNotification(xml) {Tag="mail",Group="waotp-check",SuppressPopup=true,ExpirationTime=DateTimeOffset.Now.AddMinutes(2),Data=new NotificationData()};
-                            toast.Data.Values["body"]="We received a request to use sample@example.test for Google Cloud. Your one-time verification code is:";
-                            toast.Data.SequenceNumber=1;
+                            var xml=Content(CompleteBody.Substring(0,100));
+                            var toast=new ToastNotification(xml) {Tag="mail",Group="waotp-check",SuppressPopup=true,ExpirationTime=DateTimeOffset.Now.AddMinutes(2)};
                             notifier.Show(toast);
                             await Task.Delay(1600);
                             var before=await Find(id);
                             if(before==null)throw new InvalidOperationException("Synthetic notification was not visible to the listener.");
                             if(received.Count!=0)throw new InvalidOperationException("A clipped message invented a code.");
-                            var complete=new XmlDocument();
-                            complete.LoadXml("<toast><visual><binding template='ToastGeneric'><text>Please verify your email to access Google Cloud</text><text>We received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW. This code expires in a few minutes. If you did not request this code, you can ignore this message. Do not forward or give this code to anyone.</text></binding></visual><audio silent='true'/></toast>");
+                            var complete=Content(CompleteBody);
                             notifier.Show(new ToastNotification(complete) {Tag="mail",Group="waotp-check",SuppressPopup=true,ExpirationTime=DateTimeOffset.Now.AddMinutes(2)});
                             await Until(()=>received.Count>0 || fault!=null);
                             var after=await Find(id);
@@ -67,7 +78,7 @@ namespace JTWorks.CodeStrip
                             await Task.Delay(4800);
                             if(fault!=null)throw fault;
                             if(received.Count!=1 || received[0]!="4TD8YW")throw new InvalidOperationException("Wrong or repeated updated code.");
-                            Console.WriteLine("Live notification: clipped preview silent; tag/group replacement delivered exact Google-format code once; repeat polls silent. Same ID: {0}; same creation time: {1}.",before.Id==after.Id,before.CreationTime==after.CreationTime);
+                            Console.WriteLine("Synthetic notification: Windows Mail-shaped 100-character preview silent; explicit full-body replacement delivered the code once; repeat polls silent. Same ID: {0}; same creation time: {1}. This does not test retrieval of a Windows Mail body.",before.Id==after.Id,before.CreationTime==after.CreationTime);
                             result=0;
                         }
                         catch(Exception e){Console.Error.WriteLine(e);}

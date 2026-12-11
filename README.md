@@ -80,6 +80,8 @@ Only clicking the strip or pressing its advertised **F11** shortcut copies a cod
 
 Old notifications are not replayed. In-app messages, hidden text, image-only notifications, and notifications withdrawn between reads may not be available.
 
+**Windows Mail limitation:** the classic Mail client can expose an empty body or a 100-character preview, including a hidden email preheader. A Google Cloud message investigated on 2026-12-11 had its code beyond that preview. WAOTP 2.3.2 does not fetch the missing email body, so it still misses this case even though its extractor reads the complete email correctly. See the [local investigation and verification limits](docs/QUALITY-2.3.2.md#windows-mail-investigation-2026-12-11).
+
 Targets Windows 10 version 1607 and later, and Windows 11. Real notifications were tested on Windows 10 22H2. If the sample works but no codes appear, check that the original notification reached Windows Notification Center with readable text, then check **Notification access settings** in the tray menu. On desktops that expose snapshots but no change events, WAOTP checks about once a second.
 
 ## Build from source
