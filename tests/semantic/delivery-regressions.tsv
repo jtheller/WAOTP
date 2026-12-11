@@ -1,0 +1,28 @@
+# Synthetic Google-format bodies and controls. No private email address.
+cloud-complete	4TD8YW	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is:\n4TD8YW\nThis code expires in a few minutes. If you didn't request this code, you can ignore this message. Do not forward or give this code to anyone.\nSincerely,\nThe Google Team
+cloud-preview	4TD8YW	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW
+cloud-clipped	-	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is:
+cloud-partial	-	Google\nPlease verify your email to access Google Cloud\nYour one-time verification code is: 4TD…
+cloud-wrapped	4TD8YW	Please verify your email to access Google Cloud\nYour one-\ntime verification code is:\n4TD8YW
+cloud-alpha	TKWPVQNX	Please verify your email to access Google Cloud\nYour one-time verification code is:\nTKWPVQNX\nThis code expires in a few minutes.
+cloud-numeric	008731	Please verify your email to access Google Cloud\nYour one-time verification code is:\n008731\nThis code expires in a few minutes.
+cloud-error	-	Google Cloud\nYour verification request failed. Request ID: 412768. Return to the website to request a new code.
+# Reserved after the first role-reader implementation; separate prose and values.
+held-en-user	-	Welcome to the workspace\nThe administrator has created your user account. The name you will sign in with is meadow913. Set your password using the link in the invitation.
+held-en-code	B7TZQ4	Continue in your browser\nYour email confirmation code is B7TZQ4. Enter it in the tab where you started. Workspace ID: 731295.
+held-en-reference	-	Your sign-in report is ready\nIncident reference: 631874. Give this reference to our support team if you need help investigating the login.
+held-en-recovery	008462	Restore your access\nUse 008462 as your one-time password. Ignore reference 639174, which is only for the support desk.
+held-ja-user	-	登録情報のご案内\n登録されたログインIDは sora915 です。次回から設定済みのパスワードと一緒にお使いください。
+held-ja-support	-	認証サービスへのお問い合わせ\nお客様からのお問い合わせには受付番号 328916 が付いています。回答が届くまでしばらくお待ちください。
+held-ja-code	045831	本人確認メール\nこの画面に入力する確認コードは 045831 です。有効期限を過ぎた場合は再発行してください。
+held-ja-words	星の庭	認証コードのご案内\n認証コードは「星の庭」です。画面にそのまま入力してください。
+held-zh-user	-	注册资料已确认\n您的账号名称是 star815，今后可用这个名称配合注册时设置的密码登录服务。
+held-zh-device	-	已成功授权新设备\n设备名称：Desk 381952。该设备已经登录，如果是您的设备，不必回复本信。
+held-zh-code	041572	手机验证\n此操作的验证码是 041572，请在申请验证的页面输入；不要发送给其他人。
+held-zh-reference	-	安全服务受理结果\n工单号：Q8MK29，验证码下发问题正在处理，请等待后续通知。
+held-fr-user	-	Votre profil a été créé\nNom d'utilisateur : lune582. Utilisez le mot de passe choisi lors de votre inscription pour vous connecter.
+held-fr-code	TZ8WQ4	Confirmez votre adresse\nVotre code de vérification est TZ8WQ4. Recopiez-le dans la fenêtre ouverte.
+held-de-user	-	Willkommen im Portal\nDer Benutzername für dein neues Konto ist stern581. Dein bereits gewähltes Passwort bleibt unverändert.
+held-de-code	072614	E-Mail-Adresse bestätigen\nDein Bestätigungscode ist 072614. Trage ihn auf der geöffneten Seite ein.
+held-tr-reference	-	Güvenlik talebiniz alındı\nTalep numarası: 741386. İnceleme tamamlandığında size haber vereceğiz.
+held-tr-code	084163	E-posta doğrulaması\nDoğrulama kodunuz: 084163. Açık olan sayfaya girin.

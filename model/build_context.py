@@ -121,11 +121,47 @@ def build(args):
     direction = weights @ delivery.coef_[0].astype(np.float32)
     scale = np.float32(max(1e-8,np.abs(direction).max()/32760))
     extra = np.rint(direction/scale).astype("<i2")
-    out=bytearray(struct.pack("<4sIf4fff",b"WAC2",len(records),model.intercept_[0],*scales,delivery.intercept_[0],scale))
+    # A separate, local role reader can reject a named account, device or
+    # reference without moving the original multilingual extraction boundary.
+    # It gets no document-level authentication words and never proposes a code.
+    rx, ry, rw = [], [], []
+    role_docs = original + [tuple(row.split("\t")) for row in (ROOT / "roles.tsv").read_text("utf8").splitlines()
+                            if row and not row.startswith("#")]
+    # A notification can flatten a heading into the first body sentence. Vary
+    # that heading independently of the candidate's role so "authentication"
+    # elsewhere is not learned as evidence that every number is a credential.
+    headings={"en":"Account security notification", "ja":"ログイン認証についてのお知らせ",
+              "zh":"账户登录验证通知", "fr":"Notification de sécurité du compte",
+              "de":"Sicherheitshinweis zur Anmeldung", "es":"Aviso de seguridad de acceso",
+              "ar":"إشعار أمان تسجيل الدخول", "tr":"Hesap giriş güvenliği bildirimi",
+              "ru":"Уведомление о безопасности входа", "hi":"खाते की सुरक्षा सूचना"}
+    examples=[(text,1.0) for lang,text in role_docs]
+    for lang,text in role_docs:
+        flat=text.replace(r"\n"," ")
+        if flat!=text:examples.append((flat,0.5))
+        examples.append((headings.get(lang,headings["en"])+" "+flat,0.5))
+    for text,importance in examples:
+        text = text.replace(r"\n", "\n")
+        for mark in MARKS.finditer(text):
+            a,b = mark.span()
+            left=max((j+1 for j in range(a) if text[j] in BOUNDARY),default=0)
+            right=next((j for j in range(b,len(text)) if text[j] in BOUNDARY),len(text))
+            pre,post = pieces(text[left:a]),pieces(text[b:right])
+            groups=(pre[-4:],post[:4],pre[-20:]+post[:20])
+            rx.append(np.concatenate([weights[g].sum(axis=0)/math.sqrt(len(g)+2) if g else np.zeros(256) for g in groups]))
+            ry.append(mark[0]=="{n}")
+            rw.append(importance)
+    reference=LogisticRegression(C=0.8,random_state=17,max_iter=1500,tol=1e-8,class_weight="balanced")
+    reference.fit(np.stack(rx),ry,sample_weight=rw)
+    role_weights=weights @ reference.coef_.reshape(3,-1).astype(np.float32).T
+    role_scales=np.maximum(1e-8,np.abs(role_weights).max(axis=0)/32760).astype("<f4")
+    role_quant=np.rint(role_weights/role_scales).astype("<i2")
+    out=bytearray(struct.pack("<4sIf4fff",b"WAC3",len(records),model.intercept_[0],*scales,delivery.intercept_[0],scale))
+    out+=struct.pack("<f3f",reference.intercept_[0],*role_scales)
     # Keep the standalone metaspace for tokenization cost; it has no semantic vote.
     space=vocab.index(next(v for v in vocab if v[0]=="▁"))
     out+=struct.pack("<H",round(-vocab[space][1]*512))
-    for h,idx,cost in records: out+=struct.pack("<QH",h,cost)+quant[idx].tobytes()+extra[idx].tobytes()
+    for h,idx,cost in records: out+=struct.pack("<QH",h,cost)+quant[idx].tobytes()+extra[idx].tobytes()+role_quant[idx].tobytes()
     with args.output.open("wb") as f:
         with gzip.GzipFile(filename="",mode="wb",fileobj=f,compresslevel=9,mtime=0) as z: z.write(out)
     print(TEACHER,len(original),"original training messages;",len(records),"subwords;",len(xs),"labelled spans;",

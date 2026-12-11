@@ -197,7 +197,7 @@ namespace JTWorks.CodeStrip
             var next = Tuple.Create(2u, start.AddSeconds(1));
             var other = Tuple.Create(3u, start.AddSeconds(1));
             Func<IEnumerable<Tuple<uint, DateTimeOffset>>, uint[]> advance = items =>
-                cursor.Advance(items, n => n.Item1, n => n.Item2).Select(n => n.Item1).ToArray();
+                cursor.Advance(items, n => n.Item1, n => n.Item2, n => "unchanged").Select(n => n.Item1).ToArray();
             Check(advance(new[] { old, next }).SequenceEqual(new[] { 2u }), "skip history, keep arrivals during startup");
             Check(advance(new[] { next, old, other }).SequenceEqual(new[] { 3u }), "new ID even at same timestamp");
             Check(advance(new[] { next, other }).Length == 0, "dismissal and repeated scans do not replay");
@@ -205,7 +205,25 @@ namespace JTWorks.CodeStrip
             Check(advance(new[] { replacement, other }).SequenceEqual(new[] { 2u }), "updated toast ID");
             Check(advance(new[] { other }).Length == 0, "prune dismissed IDs");
             Check(advance(new[] { other, replacement }).SequenceEqual(new[] { 2u }), "reused ID after removal");
-            Check(!new ToastCursor(start.AddHours(1)).Advance(new[] { replacement }, n => n.Item1, n => n.Item2).Any(), "no replay on resume");
+            Check(!new ToastCursor(start.AddHours(1)).Advance(new[] { replacement }, n => n.Item1, n => n.Item2, n => "unchanged").Any(), "no replay on resume");
+            var revisionCursor = new ToastCursor(start);
+            var loading = Tuple.Create(4u, start.AddSeconds(1), "subject only");
+            var complete = Tuple.Create(4u, loading.Item2, "subject and verification code");
+            Func<Tuple<uint, DateTimeOffset, string>[], int> revisions = items =>
+                revisionCursor.Advance(items,n=>n.Item1,n=>n.Item2,n=>n.Item3).Count();
+            Check(revisions(new[] {loading})==1, "initial notification text");
+            Check(revisions(new[] {complete})==1, "body update with unchanged ID and creation time");
+            Check(revisionCursor.Accept(4u,"first-code-digest"), "new code from a revised body");
+            Check(revisions(new[] {Tuple.Create(4u,complete.Item2,"same code, longer body")})==1,
+                "body extension is examined");
+            Check(!revisionCursor.Accept(4u,"first-code-digest"), "same code from the same toast is not shown twice");
+            Check(revisionCursor.Accept(4u,"replacement-code-digest"), "changed code in the same toast is shown");
+            revisions(new[] {complete});
+            Check(revisions(new[] {complete})==0, "unchanged body never replays");
+            var historical = Tuple.Create(5u,start.AddDays(-1),"old body");
+            Check(revisions(new[] {complete,historical})==0, "history stays silent");
+            Check(revisions(new[] {complete,Tuple.Create(5u,historical.Item2,"new body")})==1,
+                "an observed historical notification can receive new content");
 
             Console.WriteLine("{0}/{1} checks passed.", count - failed, count);
             return failed == 0 ? 0 : 1;

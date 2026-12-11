@@ -17,6 +17,9 @@ namespace JTWorks.CodeStrip
         private readonly ushort[] cost;
         private readonly short[] weights;
         private readonly short[] delivery;
+        private readonly short[] references;
+        private readonly float referenceBias;
+        private readonly float[] referenceScales = new float[3];
         private readonly float deliveryBias, deliveryScale;
         private readonly float[] scales = new float[4];
         private readonly int mask, spaceCost;
@@ -30,7 +33,7 @@ namespace JTWorks.CodeStrip
             using (var stream = new BufferedStream(zip, 65536))
             using (var r = new BinaryReader(stream))
             {
-                if (r.ReadUInt32() != 0x32434157) throw new InvalidDataException("Unknown context model.");
+                if (r.ReadUInt32() != 0x33434157) throw new InvalidDataException("Unknown context model.");
                 int n = r.ReadInt32(), slots = 1;
                 if (n < 1 || n > 600000) throw new InvalidDataException("Invalid vocabulary.");
                 while (slots < n*2) slots *= 2;
@@ -39,6 +42,9 @@ namespace JTWorks.CodeStrip
                 bias=r.ReadSingle();
                 for (int k=0;k<4;k++) scales[k]=r.ReadSingle();
                 deliveryBias=r.ReadSingle(); deliveryScale=r.ReadSingle(); delivery=new short[n+1];
+                referenceBias=r.ReadSingle();
+                for(int k=0;k<3;k++)referenceScales[k]=r.ReadSingle();
+                references=new short[(n+1)*3];
                 spaceCost=r.ReadUInt16();
                 for(int i=1;i<=n;i++)
                 {
@@ -46,6 +52,7 @@ namespace JTWorks.CodeStrip
                     int p=Slot(key); keys[p]=key; rows[p]=i; cost[i]=r.ReadUInt16();
                     for(int k=0;k<4;k++) weights[i*4+k]=r.ReadInt16();
                     delivery[i]=r.ReadInt16();
+                    for(int k=0;k<3;k++)references[i*3+k]=r.ReadInt16();
                 }
             }
         }
@@ -132,6 +139,33 @@ namespace JTWorks.CodeStrip
                 int lo=0,hi=pieces.Count;
                 while(lo<hi){int m=(lo+hi)/2;if(pieces[m].Start<end)lo=m+1;else hi=m;}
                 return lo;
+            }
+            // Read the role of this span in its own clause. A subject saying
+            // "login" cannot turn a nearby username or incident ID into an OTP.
+            // This reader only vetoes confident references; it cannot nominate.
+            internal double Reference(int start,int end)
+            {
+                int a=Before(start),b=Before(end);
+                int left=a==0?0:boundaries[a-1]+1,right=b==boundaries.Count?length:boundaries[b];
+                int l=0,r=0,clause=0,lc=0,rc=0;
+                for(int i=FirstAfter(start)-1;i>=0 && lc<20 && pieces[i].Start>=left;i--) {
+                    if(pieces[i].End>start)continue;
+                    int row=pieces[i].Row;
+                    if(lc<4)l+=model.references[row*3];
+                    clause+=model.references[row*3+2];lc++;
+                }
+                for(int i=FirstAfter(end);i<pieces.Count && rc<20 && pieces[i].End<=right;i++) {
+                    int row=pieces[i].Row;
+                    if(rc<4)r+=model.references[row*3+1];
+                    clause+=model.references[row*3+2];rc++;
+                }
+                // With no left-hand description this can be a displayed value
+                // followed by a fresh boilerplate sentence after flattening.
+                // Do not turn that sentence into a label for the preceding value.
+                if(lc==0 || lc+rc<2)return Double.NegativeInfinity;
+                return model.referenceBias+model.referenceScales[0]*l/Math.Sqrt(Math.Min(lc,4)+2)+
+                    model.referenceScales[1]*r/Math.Sqrt(Math.Min(rc,4)+2)+
+                    model.referenceScales[2]*clause/Math.Sqrt(lc+rc+2);
             }
             // Does the clause containing the quotation ask for a value as
             // input? Use the independent delivery head, omit the proposed

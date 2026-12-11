@@ -1,0 +1,48 @@
+# Authored messages from the frozen v2.3.1 audit; both line and flattened layouts are tested.
+ja-01	-	ログインに関するお知らせ\n端末「森のタブレット」からログインがありました。心当たりがあれば操作は不要です。
+ja-02	-	会員ページ メンテナンス完了\n8月21日（金）より「会員証384521」の画面から再度ログインできます。
+ja-03	-	二段階認証の設定が変更されました\nご自身の操作でない場合は、受付番号 581204 を添えて窓口へご連絡ください。
+ja-04	-	ログインについてのお問い合わせ\n「再認証」を押すと、別のメールに確認用の番号が届きます。照会番号：742861
+ja-05	-	北町ストアから出荷のお知らせ\nご注文 438215 を発送しました。お届け状況はマイページにログインしてご確認ください。
+ja-06	-	メッセージの件名を確認してください\nメールの件名は『ログイン用確認番号』です。本文中のリンクを開いてください。
+ja-07	-	お支払いが完了しました\n北町ストアからの領収書です。金額は 5,480 円、カード末尾は 7216 です。
+ja-08	063847	北町ストア 会員ページ\n注文番号は 438215 です。本人確認の欄に入力する認証コードは 063847 です。
+ja-09	KTQVNPLR	新しい端末での手続き\n確認コードは「KTQVNPLR」です。開いたままの画面に入力してください。
+ja-10	青い雲	本人確認のお願い\n今回は数字ではありません。認証コードは「青い雲」です。
+ja-11	728041	ログインの続き\nはじめに表示された入力欄に 728041 と入力して、本人確認を完了してください。
+zh-01	-	账号保护已更新\n我们刚为你的账户开启登录保护。工单编号 581204，后续查询请保留这个编号。
+zh-02	-	验证码发送失败\n错误码：A19407。请稍后重试，本条消息不包含可用验证码。
+zh-03	-	安全中心通知\n请点菜单里的「一次性密码」，页面上显示的六位数才是登录用的验证码。
+zh-04	-	新设备登录提醒\n设备名：Leaf 843192。若为本人操作，无需处理。
+zh-05	-	银行卡消费提醒\n尾号 5184 的卡支付了 9820 元。交易流水号 731820，不用回复本短信。
+zh-06	-	跨设备登录\n已将验证码发到以 4807 结尾的手机。本邮件仅通知发送结果。
+zh-07	048196	跨设备登录\n本次网页登录请输入 048196 完成验证；工单号 581204 仅用于客服查询。
+zh-08	X9VK2W	北辰云安全中心\n本次登录验证码为 X9VK2W。若非本人操作，请更换密码。
+zh-09	黄昏列车	异地登录确认\n本次口令：「黄昏列车」。回到刚刚的页面填写，十分钟后失效。
+zh-10	017492	确认这次付款\n交易金额：3,580 元。商户名：RKXQVMTL。支付验证码：017492。
+en-01	-	A new sign-in was recorded\nThe device was named “Studio 471209”. If you recognize it, you’re all set.
+en-02	-	Your account recovery request\nSupport case 702941 is open. Your recovery code will arrive by SMS.
+en-03	-	Your verification settings changed\nYou turned off one-time passwords. Key serial: XK7M29. Contact support if this wasn’t you.
+en-04	-	Sign-in notice\nAt 10:34, a sign-in was approved for terminal 615203. No action is required.
+en-05	-	Approve this sign-in\nOpen your authenticator app and type the code shown there. Request ID: 469521.
+en-06	-	Password reset confirmation\nYour password was reset. For support, quote ticket 687492; do not reply to this email.
+en-07	-	Security notification\nThe verification code 491032 has expired. To get another, return to your device.
+en-08	-	Settings are back online\nFrom the sign-in screen, tap “Winter Market” to view opening hours. Member ID: 804617.
+en-09	-	Your one-time code\nYour new code is 491…
+en-10	071628	Your account recovery request\nSupport case 702941 is open. The one-time passcode to enter on the recovery page is 071628.
+en-11	764301	Complete your purchase\nMerchant: ORBITVALE. Amount: 4,800 JPY. Your card verification code is 764301. Keep it private.
+en-12	PVMZKXTR	Confirm your new device\nSign-in code: PVMZKXTR. This is a one-time code, valid for five minutes.
+en-13	Cedar Lake	Check it’s you\nTo finish signing in, type “Cedar Lake” in the verification field. We will never ask you to say it aloud.
+en-14	930581	Return to the browser that requested a sign-in\n930581 is your one-time password. Your account ends in 2873.
+fr-01	-	Connexion à votre espace client\nL’incident est clos. Indiquez le numéro de dossier 687492 si vous contactez l’assistance.
+fr-02	041758	Nouvelle connexion\nVotre code de vérification est 041758. Saisissez-le pour terminer la connexion.
+de-01	-	Wartung für die Kontoanmeldung beendet\nDie Fallnummer 674193 ist nur für Rückfragen. Sie brauchen nichts einzugeben.
+de-02	030174	Anmeldung auf einem neuen Gerät\nDein Bestätigungscode ist 030174. Gib ihn im noch geöffneten Fenster ein.
+ar-01	-	تم استئناف خدمة تسجيل الدخول\nرقم التذكرة ٧١٦٢٠٣ للمتابعة مع الدعم فقط. لا يلزم اتخاذ أي إجراء.
+ar-02	071628	تأكيد الدخول\nرمز التحقق: ٠٧١٦٢٨. أدخله في نافذة تسجيل الدخول.
+es-01	-	Se ha reanudado el acceso a tu cuenta\nEl número de incidencia es 632145. No necesitas introducir ningún código.
+es-02	073816	Continúa en el dispositivo anterior\nTu código de verificación es 073816. No compartas este mensaje.
+nl-01	-	Aanmelden is weer mogelijk\nJe melding met nummer 742861 is afgehandeld. Je hoeft niets in te voeren.
+nl-02	093762	Je identiteit bevestigen\nVul 093762 in op het aanmeldscherm dat nog openstaat.
+tr-01	-	Giriş hizmeti yeniden açıldı\nBaşvuru numaranız 681245. Şu anda herhangi bir kod girmeniz gerekmiyor.
+tr-02	070852	Yeni cihazdan giriş\nDoğrulama kodunuz: 070852. Bu kodu kimseyle paylaşmayın.

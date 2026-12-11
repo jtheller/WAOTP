@@ -1,0 +1,78 @@
+{
+  "nc-app.php": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/lib/Service/AppSettings.php",
+    "sha256": "a7f89818d6b3eddea1e20eb85e2ce8015d993267d4fb4cd8aa7054f2465a99c6"
+  },
+  "wp.php": {
+    "url": "https://raw.githubusercontent.com/WordPress/two-factor/d742cfdc6565b93de93c4656bb5739a922181b0c/providers/class-two-factor-email.php",
+    "sha256": "0cc07fda2d65394efe71f8a7ded5bf7fb978e8e990f89fdaa4c2c8733cacf5d6"
+  },
+  "nc-ja.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/ja.json",
+    "sha256": "28333724da0e66f22382c1af08f2120fa7dd5f0beb591801eef5d39d048ecf21"
+  },
+  "nc-zh_CN.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/zh_CN.json",
+    "sha256": "f71655220c229ef184d61f8061af0e4f7b23d8706ecad079dffe6f8783b97094"
+  },
+  "nc-de.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/de.json",
+    "sha256": "e640db1c6c1a83d4fd10a588a51eeb6b109f2de2ac015bc28f585333cdfce84a"
+  },
+  "nc-fr.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/fr.json",
+    "sha256": "45413ba5f592e48c3964d7b5f190c983039e446864deb5eee4e4c806a4d7491f"
+  },
+  "nc-es.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/es.json",
+    "sha256": "6076d421e5820c739b8263488eabb7d5229b6de6953b4d94a1ea2928ed5118a0"
+  },
+  "nc-ar.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/ar.json",
+    "sha256": "9815db0ec3de52c18d5e6869fe0fd97cceb612cabdf54ae729e5ee95af3b5527"
+  },
+  "nc-tr.json": {
+    "url": "https://raw.githubusercontent.com/datenschutz-individuell/twofactor_email/c22b9506eebb52e794b7465eed615d1a7c43b780/l10n/tr.json",
+    "sha256": "7515ac8f7916679fae87d804b8182a7640d4945c677dcd7548d431f49e271922"
+  },
+  "gt-en-US.json": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/options/locale/locale_en-US.json",
+    "sha256": "3a5b0e3ca031f898841a9f7935c1ceb9b66cfea6c7517926c9f61dbfcf54c4af"
+  },
+  "gt-ja-JP.json": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/options/locale/locale_ja-JP.json",
+    "sha256": "a0fe925cc80cc0519889c439953c385267d605ccb37d734a509ffdfc1b49ad8d"
+  },
+  "gt-zh-CN.json": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/options/locale/locale_zh-CN.json",
+    "sha256": "ec985970995401962b4c1bafe1e6eb66985a4a436ff4a0e2e1f2249345fde499"
+  },
+  "gt-de-DE.json": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/options/locale/locale_de-DE.json",
+    "sha256": "58f3e233c02c7572d5b08d1ed2f1bdcd69b46f57b873a97f0925cdb2223e47ae"
+  },
+  "gt-fr-FR.json": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/options/locale/locale_fr-FR.json",
+    "sha256": "3ff3a12eb1db26f470306f446cb5e5eac9f67a8c58935e5bc63733dab6ab1dea"
+  },
+  "gt-es-ES.json": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/options/locale/locale_es-ES.json",
+    "sha256": "ed39ff42b95407a48bb196a96436aa88f456acd93f9ca0b46f423d657ae13bb4"
+  },
+  "gt-activate.tmpl": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/templates/mail/user/auth/activate.tmpl",
+    "sha256": "cd360177635d49663f25d700ac1d7f15f551f8de152053a39402267f896cfdee"
+  },
+  "gt-activate_email.tmpl": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/templates/mail/user/auth/activate_email.tmpl",
+    "sha256": "3bfa50ce1801fc928d6359a8a52fd9578dac40f185aea4c1d792fc5ddd4bbf0c"
+  },
+  "gt-reset_passwd.tmpl": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/templates/mail/user/auth/reset_passwd.tmpl",
+    "sha256": "9efd3651c5e82a2d411c569f0736c6c55201a062d29747b985eb6af268f81b8e"
+  },
+  "gt-register_notify.tmpl": {
+    "url": "https://raw.githubusercontent.com/go-gitea/gitea/024115b2285154204501138b14da0fc730564902/templates/mail/user/auth/register_notify.tmpl",
+    "sha256": "ee11808ccc63241cedc29c2038a8ee29583817f51743bb56adc379944de5c8af"
+  }
+}

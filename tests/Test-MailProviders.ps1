@@ -15,13 +15,15 @@ try {
     $suites=@(
         @{ Name='first'; Args=@(); Digest='5c185d1002e0e45594c26a9ab0ebaafaf94eaa6f4a1b9161e10be2672336bda0' },
         @{ Name='second'; Args=@('--second'); Digest='a9a7e802745eccee160e026b06db344ffb4e4fbae602e2b55debcf8c2ac3c32e' },
-        @{ Name='final'; Args=@('--final'); Digest='d2f0de927ac1d2183c6bc09b713a854786afaeeb4e0bcda6ba33617d9bb9ffb3' }
+        @{ Name='final'; Args=@('--final'); Digest='d2f0de927ac1d2183c6bc09b713a854786afaeeb4e0bcda6ba33617d9bb9ffb3' },
+        @{ Name='references'; Args=@(); Render='render-references.py'; Digest='fb0b7dfc323491667ddcc869acbdc16ae749a4568594a85a0090ba10cc2756e4' }
     )
     $all=Join-Path $scratch 'all.tsv'
     foreach ($suite in $suites) {
         $file=Join-Path $scratch ($suite.Name+'.tsv')
         $flags=$suite.Args
-        & python -B (Join-Path $PSScriptRoot 'mail-holdout\render.py') --cache $cache --output $file @flags
+        $render = if ($suite.Render) { $suite.Render } else { 'render.py' }
+        & python -B (Join-Path $PSScriptRoot ('mail-holdout\'+$render)) --cache $cache --output $file @flags
         if ($LASTEXITCODE -or (Get-FileHash -LiteralPath $file).Hash -ne $suite.Digest) {
             throw ('Could not reproduce the pinned mail inputs: '+$suite.Name)
         }

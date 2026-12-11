@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -12,32 +14,61 @@ using Timer = System.Windows.Forms.Timer;
 
 namespace JTWorks.CodeStrip
 {
-    // Keep only OS notification IDs and timestamps between snapshots.
+    // CreationTime is not a revision: clients can fill in a notification in
+    // place. Retain only IDs, timestamps and content digests between snapshots.
     internal sealed class ToastCursor
     {
         private readonly long since;
-        private Dictionary<uint, long> previous = new Dictionary<uint, long>();
+        private sealed class Revision { internal long Stamp; internal string Digest, Emitted; }
+        private Dictionary<uint, Revision> previous = new Dictionary<uint, Revision>();
         internal ToastCursor(DateTimeOffset start) { since = start.UtcTicks; }
 
-        internal IEnumerable<T> Advance<T>(IEnumerable<T> items, Func<T, uint> idOf, Func<T, DateTimeOffset> timeOf)
+        internal IEnumerable<T> Advance<T>(IEnumerable<T> items, Func<T, uint> idOf, Func<T, DateTimeOffset> timeOf, Func<T, string> digestOf)
         {
-            var current = new Dictionary<uint, long>();
+            var current = new Dictionary<uint, Revision>();
             var added = new List<T>();
             foreach (T item in items)
             {
                 uint id = idOf(item);
-                long stamp = timeOf(item).UtcTicks, last;
-                if (stamp >= since && !current.ContainsKey(id) && (!previous.TryGetValue(id, out last) || last != stamp))
-                    added.Add(item);
-                current[id] = stamp;
+                if (current.ContainsKey(id)) continue;
+                long stamp = timeOf(item).UtcTicks;
+                string digest = digestOf(item);
+                Revision last;
+                bool known = previous.TryGetValue(id, out last);
+                bool changed = known && last.Digest != digest;
+                if (changed || stamp >= since && (!known || last.Stamp != stamp)) added.Add(item);
+                current[id] = new Revision { Stamp = stamp, Digest = digest, Emitted=known && last.Stamp==stamp ? last.Emitted : null };
             }
             previous = current;
             return added;
+        }
+        internal bool Accept(uint id,string valueDigest)
+        {
+            Revision revision;
+            if(!previous.TryGetValue(id,out revision) || revision.Emitted==valueDigest)return false;
+            revision.Emitted=valueDigest;
+            return true;
         }
     }
 
     internal sealed class NotificationMonitor : INotificationSession
     {
+        private sealed class Snapshot
+        {
+            internal uint Id;
+            internal DateTimeOffset Time;
+            internal string[] Text;
+            internal string Digest;
+            internal Snapshot(uint id, DateTimeOffset time, string[] text)
+            {
+                Id=id; Time=time; Text=text;
+                Digest=Hash(String.Join("\n",text));
+            }
+        }
+        private static string Hash(string text)
+        {
+            using(var hash=SHA256.Create())return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(text)));
+        }
         private readonly Control ui;
         private readonly Action<string, bool> onCode;
         private readonly Action<Exception> onFault;
@@ -126,9 +157,9 @@ namespace JTWorks.CodeStrip
             var items = await AsTask(listener.GetNotificationsAsync(NotificationKinds.Toast));
             if (stopped) return;
             CheckAccess(); // Revocation can return an empty snapshot without an exception.
-            foreach (var item in cursor.Advance(items, n => n.Id, n => n.CreationTime).OrderBy(n => n.CreationTime))
+            var snapshots=new List<Snapshot>();
+            foreach (var item in items)
             {
-                string code; bool copyOnly=false;
                 try
                 {
                     var notification = item.Notification;
@@ -137,10 +168,7 @@ namespace JTWorks.CodeStrip
                     var binding = visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                     var lines = binding != null ? binding.GetTextElements().Select(t => t.Text)
                         : visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text);
-                    // Read WinRT on its owner thread; model initialization and inference
-                    // must not delay a click, a clipboard write or banner dismissal.
-                    string[] snapshot=lines.ToArray();
-                    code=await Task.Run(() => CodeReader.Extract(snapshot,out copyOnly));
+                    snapshots.Add(new Snapshot(item.Id,item.CreationTime,lines.ToArray()));
                 }
                 catch (Exception ex)
                 {
@@ -148,8 +176,16 @@ namespace JTWorks.CodeStrip
                     if (ex is ArgumentException || ex is COMException || ex.HResult == unchecked((int)0x80070490)) continue;
                     throw;
                 }
+            }
+            // Capture WinRT on its owner thread, including updated bodies. Run
+            // inference off the UI thread only for new/changed snapshots.
+            foreach (var snapshot in cursor.Advance(snapshots,n=>n.Id,n=>n.Time,n=>n.Digest).OrderBy(n=>n.Time))
+            {
                 if (stopped) return;
-                if (code != null) { CheckAccess(); onCode(code, copyOnly); }
+                bool copyOnly=false;
+                string code=await Task.Run(() => CodeReader.Extract(snapshot.Text,out copyOnly));
+                if (stopped) return;
+                if (code != null && cursor.Accept(snapshot.Id,Hash(code))) { CheckAccess(); onCode(code, copyOnly); }
             }
         }
 

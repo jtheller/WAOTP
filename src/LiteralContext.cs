@@ -39,7 +39,7 @@ namespace JTWorks.CodeStrip
         // 「name」 immediately modifying a Japanese compound noun still
         // names its subject when two headings lose their line separator.
         private static readonly Regex NounContinuation = new Regex(
-            @"\A(?:[ァ-ヺー]{2}|[\p{IsCJKUnifiedIdeographs}]{2,}(?:[ァ-ヺー]|[のへがをにで]))");
+            @"\A(?:の[\p{IsCJKUnifiedIdeographs}ァ-ヺー]|[ァ-ヺー]{2}|[\p{IsCJKUnifiedIdeographs}]{2,}(?:[ァ-ヺー]|[のへがをにで]))");
         // Some templates print a delivery status in the value field itself.
         private static readonly Regex NoValue = new Regex(
             @"\A(?:not (?:yet )?(?:available|issued|provided)|(?:will be|has been|was) (?:sent|delivered) " +
@@ -102,9 +102,9 @@ namespace JTWorks.CodeStrip
                 // or strong evidence of delivery from their own clause.
                 bool compound=(text[m.Index]=='「' || text[m.Index]=='『') && NounContinuation.IsMatch(right);
                 bool governed=assigned || (!named && !negated && (before.Success || after.Success ||
-                    indicated || StrongForm(raw) || !compound && document().DeliversLiteral(a,b)));
+                    indicated || !compound && (StrongForm(raw) || document().DeliversLiteral(a,b))));
                 if(!governed || NoValue.IsMatch(raw)) { Exclude(a,b); continue; }
-                var value=new Value {Start=a,End=b,Text=raw,Assigned=assigned,NamedAsCredential=declared};
+                var value=new Value {Start=a,End=b,Text=raw,Assigned=assigned,NamedAsCredential=assigned};
                 Values.Add(value);
                 if(owner==null)owner=new Value[length];
                 for(int i=a;i<b;i++)owner[i]=value;

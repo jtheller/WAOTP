@@ -1,0 +1,150 @@
+# Candidate-role supervision. Values and senders are never features. These are
+# authored training messages, separate from provider and regression fixtures.
+en	Your profile is ready. Your chosen username {n} can now be used to log in.
+en	Welcome aboard. Sign in with the user name {n} and the password you selected.
+en	The username associated with your account is {n}. You can change it in settings.
+en	A login was detected on the device {n}. If you recognize it, no action is necessary.
+en	The device label is {n}. It has been added to your list of trusted devices.
+en	We could not deliver your verification message. Diagnostic code {n}; please try again later.
+en	Sign-in failed with error {n}. Contact the help desk for assistance.
+en	A request was submitted. Request ID: {n}. Use your authenticator for the one-time password.
+en	We changed your authentication settings. Mention reference {n} if you contact the service desk.
+en	Your registered login name is {n}. To verify this request, enter {v} in the waiting window.
+en	This request is tracked as {n}. Your current verification password is {v}.
+en	Use {v} as the answer to the identity check. You may ignore this message if you did not request it.
+en	To finish joining, enter {v}. Your permanent login name will be selected afterwards.
+ja	登録が完了しました。お選びいただいたユーザー名 {n} でサイトにサインインできます。
+ja	会員情報を作成しました。ログイン名は {n} です。設定したパスワードと一緒にご使用ください。
+ja	お客様のユーザーID {n} をお知らせします。これは今後もお使いいただくIDです。
+ja	新たなアクセスを確認しました。使用された端末の名称は {n} です。
+ja	ログイン保護の設定を更新しました。お問い合わせの際は管理番号 {n} をお伝えください。
+ja	認証メールを配信できませんでした。エラー番号 {n} が発生しました。
+ja	サインインに失敗しました。障害コード {n} の詳細はヘルプページをご確認ください。
+ja	会員メニュー {n} を選ぶと登録内容を閲覧できます。
+ja	ログイン後に「{n}」という画面を開いてお届け先を変更してください。
+ja	ご本人によるログインであれば、何もする必要はありません。記録番号は {n} です。
+ja	認証手続きを続けるには {v} を先ほどの入力欄に入れてください。お問い合わせ番号は {n} です。
+ja	今回の合言葉は「{v}」です。ログインの確認欄にそのまま入力してください。
+ja	ユーザー名は {n} です。今回のみ使う確認コードとして {v} を送付します。
+zh	你的注册已完成，以后可使用用户名 {n} 和自行设置的密码登录。
+zh	欢迎加入，登录名称 {n} 已经分配给你的账户。请妥善保存此名称。
+zh	你注册时选定的用户名是 {n}，它也会出现在个人资料页。
+zh	有设备登录了账户，设备名称为 {n}。如果是你本人，无需做任何操作。
+zh	账户在标为 {n} 的电脑上登录成功。此信只是通知你这次操作。
+zh	登录验证码未能发送，故障代号 {n}。请等几分钟再申请。
+zh	短信下发失败，错误代码 {n}，这不是一次性密码。
+zh	身份确认服务故障，返回状态 {n}。我们正在排查问题。
+zh	你的登录保护设置已经保存。服务单 {n} 已关闭。
+zh	如果要查询本次申请，请告知客服受理号码 {n}，无需将其填写到登录页。
+zh	用户名 {n} 已注册成功。请在网页输入临时口令 {v} 完成这次登录。
+zh	故障记录号为 {n}。重新尝试的验证码为 {v}。
+zh	本次用词语验证，请输入「{v}」完成身份核实。
+fr	Votre inscription est terminée. Vous pouvez vous connecter avec le nom d'utilisateur {n} et le mot de passe choisi.
+fr	Voici votre identifiant permanent : {n}. Conservez-le pour vos prochaines connexions.
+fr	L'appareil nommé {n} vient de se connecter. Aucune action n'est nécessaire si c'est vous.
+fr	L'envoi du code a échoué. Erreur {n}. Veuillez réessayer plus tard.
+fr	La protection du compte a changé. Pour contacter le support, mentionnez le dossier {n}.
+fr	Votre nom d'utilisateur est {n}. Pour cette connexion, recopiez {v} dans la fenêtre de vérification.
+fr	Pour valider votre accès, saisissez {v}. Si vous n'avez rien demandé, ignorez cette lettre.
+de	Die Registrierung ist abgeschlossen. Du kannst dich mit dem Benutzernamen {n} und deinem gewählten Passwort anmelden.
+de	Dein dauerhafter Anmeldename lautet {n}. Bewahre ihn für spätere Anmeldungen auf.
+de	Eine Anmeldung auf dem Gerät mit dem Namen {n} wurde erkannt. Wenn du das warst, ist nichts zu tun.
+de	Der Code konnte nicht verschickt werden. Fehlerkennung {n}. Versuche es später erneut.
+de	Die Sicherheitseinstellungen wurden geändert. Gib bei Rückfragen die Vorgangsnummer {n} an.
+de	Dein Benutzername lautet {n}. Für den aktuellen Zugang trage {v} in das Bestätigungsfeld ein.
+de	Bestätige die Anmeldung mit {v}. Wenn du sie nicht angefordert hast, ignoriere die Nachricht.
+es	El registro ha terminado. Ya puedes iniciar sesión con el nombre de usuario {n}.
+es	Tu identificador permanente es {n}. Úsalo junto con la contraseña elegida.
+es	El dispositivo llamado {n} ha iniciado sesión. Si has sido tú, no hagas nada.
+es	No pudimos enviar la clave de acceso. Error {n}. Inténtalo más tarde.
+es	Los ajustes de seguridad cambiaron. Conserva la referencia {n} para hablar con soporte.
+es	Tu usuario es {n}. Escribe {v} en la página abierta para confirmar este acceso.
+ar	اكتمل التسجيل. اسم المستخدم الذي اخترته هو {n} ويمكنك الدخول به مع كلمة المرور.
+ar	اسم الجهاز الذي سجل الدخول هو {n}. إن كنت أنت فلا يلزمك فعل شيء.
+ar	تعذر إرسال رمز الدخول. رقم الخطأ {n}. حاول مرة أخرى لاحقا.
+ar	تم تحديث إعدادات الحماية. رقم المعاملة {n} مخصص للاستفسار لدى فريق الدعم.
+ar	اسم المستخدم هو {n}. لتأكيد الدخول هذه المرة اكتب {v} في الصفحة المفتوحة.
+tr	Kayıt tamamlandı. Seçtiğiniz kullanıcı adı {n} ile oturum açabilirsiniz.
+tr	Hesabınızın kalıcı kullanıcı adı {n}. Şifrenizle birlikte kullanın.
+tr	Oturum açan cihazın adı {n}. Bu sizseniz bir işlem yapmayın.
+tr	Doğrulama mesajı gönderilemedi. Hata numarası {n}. Daha sonra tekrar deneyin.
+tr	Güvenlik ayarları değişti. Destek için kayıt numarası {n} bilgisini saklayın.
+tr	Kullanıcı adınız {n}. Bu oturumu doğrulamak için açık sayfaya {v} yazın.
+ru	Регистрация завершена. Входите с именем пользователя {n} и выбранным паролем.
+ru	Выполнен вход с устройства {n}. Если это были вы, ничего делать не нужно.
+ru	Отправка кода не удалась. Номер ошибки {n}. Попробуйте позднее.
+ru	Настройки защиты обновлены. Для обращения в поддержку сохраните номер {n}.
+ru	Ваше имя пользователя {n}. Для подтверждения этого входа введите {v} в открытом окне.
+# Short field descriptions and subject/body flattening. Identical character
+# strings serve as references or as credentials according to the sentence.
+en	A security update\nIncident number {n} is for enquiries only.
+en	An update to your account\n{v}\nCopy the value into the authentication screen.
+en	Your login request\nRequest identifier {n}; the password is displayed on your phone.
+ja	アカウントの保護について\n受付番号 {n} を記載してサポートへご相談ください。
+ja	ログインの通知\n照会番号 {n} を記録として保管してください。
+ja	お問い合わせへの回答\n{v}\n認証画面の欄にこの文字列を転記してください。
+zh	关于账户安全的通知\n错误码 {n} 供技术支持人员排查问题。
+zh	登录验证异常\n错误信息为 {n}，目前无法下发口令。
+zh	你的申请结果\n{v}\n将上面的内容填入身份验证页面。
+ar	حول أمان الحساب\nرقم التذكرة {n} للاحتفاظ به عند التواصل مع خدمة العملاء.
+ar	تمت مراجعة طلب الدخول\nرقم الطلب {n} خاص بالاستفسارات ولا يستخدم لتأكيد الهوية.
+ar	بشأن حسابك\n{v}\nانسخ هذه الأحرف إلى خانة التحقق من الهوية.
+tr	Hesap güvenliği hakkında\nBaşvuru numarası {n} yalnızca müşteri hizmetleri içindir.
+tr	Oturum bilgisi\nTalep numaranız {n} ile destek ekibine başvurabilirsiniz.
+tr	Hesabınız hakkında\n{v}\nYukarıdaki karakterleri kimlik doğrulama kutusuna aktarın.
+# Support references occur both as bare fields and as objects of requests to
+# contact staff. Paired headings must not change what those fields identify.
+ja	受付番号 {n}
+ja	受付番号 {n} とお名前を添えてお問い合わせください。
+ja	ご相談の管理番号 {n} を担当者にお伝えください。
+ja	お問い合わせ番号 {n} は窓口で対応状況を調べるために必要です。
+ja	認証用の番号 {v} をログイン画面にご入力ください。
+zh	错误码 {n}
+zh	登录失败\n错误码 {n}。请稍后再次尝试。
+zh	确认错误\n诊断代码 {n} 仅用于技术人员排查。
+zh	认证口令 {v} 需在原页面填写。
+tr	Başvuru numaranız {n}
+tr	Girişle ilgili bildirim\nBaşvuru numaranız {n}. Bu bilgi yalnızca kayıt içindir.
+tr	Hesaba erişim hakkında\nBaşvuru numaranız {n}. Ekrana bir sayı girmeniz istenmiyor.
+tr	Kimlik doğrulama için {v} değerini giriş ekranına yazmalısınız.
+# This head detects a *named reference*, not absence of an input instruction.
+# {v} also marks neutral/boilerplate contexts below: not a reference does not
+# mean a credential. The original extractor still has to establish that role.
+en	The value is the following: {v}
+en	One Time Password for the serviceYour OTP is the following: {v}
+en	{v} This reset was requested using the application on your computer.
+en	{v} This message was sent automatically by the service.
+en	{v} Kind regards from the service team.
+en	We have some news for you. {v}
+en	The following information is provided below: {v}
+en	{v} If you did not request this, ignore this message.
+en	The following text: {v}
+en	Hello {v}
+ja	次のとおりです: {v}
+ja	ワンタイムパスワードは次のとおりです: {v}
+ja	{v} このメールは自動送信されています。
+ja	以下の内容をご確認ください: {v}
+zh	内容如下: {v}
+zh	{v} 此消息由系统自动发出，请勿直接回复。
+de	Wie folgt: {v}
+de	Dein Einmalpasswort lautet wie folgt: {v}
+de	{v} Diese Nachricht wurde automatisch erstellt.
+it	La password monouso è la seguente: {v}
+it	{v} Questo messaggio è stato generato automaticamente.
+fr	Voici le texte : {v}
+fr	Votre mot de passe à usage unique est le suivant : {v}
+pl	Twoje hasło jednorazowe jest następujące: {v}
+pl	{v} Wiadomość została wysłana automatycznie.
+pt	A sua senha de uso único é a seguinte: {v}
+pt	{v} Esta mensagem foi gerada automaticamente.
+es	El contenido es el siguiente: {v}
+es	{v} Este mensaje fue enviado automáticamente.
+tr	Aşağıdaki gibidir: {v}
+tr	{v} Bu ileti otomatik olarak gönderildi.
+ar	فيما يلي المحتوى: {v}
+ar	{v} تم إرسال هذه الرسالة تلقائيا.
+de	Dein Benutzername für das soeben angelegte Profil ist {n}. Das Passwort bleibt wie bisher.
+de	Die Anmeldung ist freigeschaltet. Der Name deines Benutzerkontos lautet {n}.
+de	Der Benutzername für deinen Zugang zum Dienst ist {n}.
+en	The username for your newly created profile is {n}. Your existing password is unchanged.
+fr	Le nom d'utilisateur de votre nouveau compte est {n}. Votre mot de passe reste le même.

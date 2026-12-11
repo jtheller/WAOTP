@@ -81,9 +81,23 @@ namespace JTWorks.CodeStrip
             if(spans.Count>=96)return fallback;
             foreach(var s in spans)s.Role=fields.At(s.Start,s.End);
             spans.RemoveAll(s=>s.Role==CodeReader.Role.Reference || CodeReader.IsQuantity(text,s.Start,s.End));
+            var doc=fields.Document();
+            // A weak format proposal must obey the same role check as a newly
+            // inferred span; otherwise a veto would leak through the fallback.
+            foreach(var s in spans) {
+                double following;
+                bool governed=CodeReader.InputGoverns(text,s.Start,s.End) ||
+                    (s.Role==CodeReader.Role.RequiresInstruction &&
+                    doc.DeliveryAfter(text,s.End,out following)>=Math.Log(2)) ||
+                    !Double.IsNegativeInfinity(doc.PrecedingInstruction(text,s.Start));
+                if(!governed && !fields.Values.Contains(s.Start) && doc.Reference(s.Start,s.End)>=Math.Log(2)) {
+                    if(s.Value==fallback)fallback=null;
+                    s.Role=CodeReader.Role.Reference;
+                }
+            }
+            spans.RemoveAll(s=>s.Role==CodeReader.Role.Reference);
             if(spans.Count==0)return fallback;
             if(requiredSlots==null && AdjacentAlternatives(text,spans))return null;
-            var doc=fields.Document();
             Span best=null;
             double prior=Double.NegativeInfinity;
             foreach(var span in spans) {

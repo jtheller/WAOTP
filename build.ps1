@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([switch]$Test, [switch]$DesktopSmoke, [switch]$BrowserSmoke, [switch]$MotionProbe, [switch]$ClipboardHistorySmoke, [string]$OutputExe)
+param([switch]$Test, [switch]$DesktopSmoke, [switch]$NotificationSmoke, [switch]$BrowserSmoke, [switch]$MotionProbe, [switch]$ClipboardHistorySmoke, [string]$OutputExe)
 $ErrorActionPreference = 'Stop'
 $fw = [Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()
 $compiler = Join-Path $fw 'csc.exe'
@@ -57,6 +57,10 @@ try {
         if ($LASTEXITCODE) { throw 'Mail role checks failed.' }
         & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\notices.tsv') --verbose
         if ($LASTEXITCODE) { throw 'Announcement/credential contrast checks failed.' }
+        & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\delivery-regressions.tsv') --verbose
+        if ($LASTEXITCODE) { throw 'Delivery/reference regression checks failed.' }
+        & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\audit-regressions.tsv') --verbose
+        if ($LASTEXITCODE) { throw 'Audited notification regression checks failed.' }
         $runner = Join-Path $scratch 'ClipboardChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardChecks "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Clipboard checks build failed.' }
@@ -81,6 +85,13 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'History smoke build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Live clipboard history smoke did not run to completion.' }
+    }
+    if ($NotificationSmoke) {
+        $runner = Join-Path $scratch 'NotificationUpdateSmoke.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.NotificationUpdateSmoke "/win32manifest:$manifest" "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\NotificationUpdateSmoke.cs')
+        if ($LASTEXITCODE) { throw 'Notification update test build failed.' }
+        & $runner
+        if ($LASTEXITCODE) { throw 'Live notification update check failed.' }
     }
     if ($DesktopSmoke) {
         $runner = Join-Path $scratch 'DesktopSmoke.exe'
@@ -135,7 +146,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','MailReadingChecks.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','MailReadingChecks.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','NotificationUpdateSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

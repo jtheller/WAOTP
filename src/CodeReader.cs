@@ -81,6 +81,18 @@ namespace JTWorks.CodeStrip
                 BeforeHint.Match(text.Substring(end, hint.Index - end)).Groups["delivery"].Success;
         }
         internal enum Role { Unmarked, RequiresInstruction, Reference }
+        private static readonly Regex QualifiedInput = new Regex(
+            @"\A[ \t]+to[ \t]+(?:enter|type|paste|use)\b(?:[ \t]+[a-z][a-z'-]*){0,8}[ \t]+is[ \t]*[:=]?[ \t]*\z", IgnoreCase);
+        internal static bool InputGoverns(string text,int start,int end)
+        {
+            if(ValuePrompt.IsMatch(Left(text,start,96)) || NamedByFollowingLabel(text,end) || MessageContext.PromptSlot(text,start))return true;
+            int from=Math.Max(0,start-120);
+            foreach(Match hint in Hint.Matches(text.Substring(from,start-from))) {
+                int after=from+hint.Index+hint.Length;
+                if(!NonAuthCode.IsMatch(Left(text,from+hint.Index,24)) && QualifiedInput.IsMatch(text.Substring(after,start-after)))return true;
+            }
+            return false;
+        }
 
         // An explicit assignment owns its value. A noun at the end of prose
         // supplies contrary evidence, but does not own the next span.
