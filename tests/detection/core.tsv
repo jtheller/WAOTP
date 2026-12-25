@@ -290,3 +290,9 @@ tech/hash-label	core/noise	en	both	-	SHA-256: abcdef012345
 tech/labelled-sha256	core/field	en	lines	SHA-256	Your security code is SHA-256
 tech/labelled-otp-sha256	core/field	en	lines	SHA-256	OTP: SHA-256
 tech/labelled-a12345	core/field	en	lines	A12345	Your verification code is A12345
+aero/preview-standard	core/mail	en	both	482910	Example Air\nVerification code to access your account\nHello Alex, Verification code: 482910 Please use this code to access your Example Air® account.
+aero/preview-glued-please	core/mail	en	both	482910	Example Air\nVerification code to access your account\nHello Alex, Verification code: 482910Please use this code.
+aero/status-ready-only	core/noise	en	both	-	Example Air\nYour verification code is ready.
+aero/status-ready-then-code	core/mail	en	both	482910	Your Example Air verification code is ready\nHi Alex, enter 482910 on the Example Air site to confirm it's you.
+aero/sign-in-account-colon	core/mail	en	both	482910	Outlook\nOne-time passcode\nEnter the following one-time passcode to sign in to your Example Air account: 482910. Valid for 15 minutes.
+aero/access-account-expiry	core/mail	en	both	482910	Mail\nOne-time passcode for your Example Air account\nHello, Enter the code below to access your Example Air account. 482910 This code expires in 15 minutes.

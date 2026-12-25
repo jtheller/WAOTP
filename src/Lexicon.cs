@@ -144,8 +144,13 @@ namespace JTWorks.CodeStrip
         internal static readonly Regex Alternative = new Regex(@"\G[ \t]*(?:\bor\b|或[者]?)[ \t]*(?<next>[a-z0-9]{4,16})(?![a-z0-9_-])", I);
         internal static readonly Regex SenderPrefix = new Regex(
             @"^\s*(?:【[^】\r\n]{1,24}】|\[[^\]\r\n]{1,24}\]|[a-z\p{IsCJKUnifiedIdeographs}][a-z0-9 .\p{IsCJKUnifiedIdeographs}]{0,20}:|use\b|请输入|請輸入)\s*$", I);
+        internal static readonly Regex AccountActionLead = new Regex(
+            @"\b(?:sign[ -]?in|log[ -]?in|access)\s+to\s+(?:your|the)(?:\s+[\p{L}\p{N}®™'’&-]+){0,3}\s+\z", I);
+        internal static readonly Regex CredentialPrefix = new Regex(
+            @"(?:" + CredentialHintPattern + @")[ \t]*[:=][ \t]*\z", I);
+        internal static readonly Regex GluedTitleWord = new Regex(@"\A[A-Z][a-z]{2,}");
         internal static readonly Regex SupportingText = new Regex(
-            @"(?:分钟|分鐘|秒)(?:内|內)?有效|请勿(?:向他人)?[泄透]|請勿(?:向他人)?[洩透]|do not share|don.t share|valid for|to (?:verify|sign in|log in)\b", I);
+            @"(?:分钟|分鐘|秒)(?:内|內)?有效|请勿(?:向他人)?[泄透]|請勿(?:向他人)?[洩透]|do not share|don.t share|valid for|expires? in|to (?:verify|sign in|log in)\b", I);
         internal static readonly Regex CodeInParens = new Regex(
             @"[(（][ \t]*(?:code|c[oó]dig[oa]|codice|cod(?:ul)?|k[oó]d|код|кодот|الرمز|کد|代[码碼]|コード|코드)[ \t]*:?[ \t]+(?<v>[A-Za-z0-9]{4,16})[ \t]*[)）]", I);
         internal static readonly Regex TextCode = new Regex(
@@ -156,7 +161,8 @@ namespace JTWorks.CodeStrip
             @"verify|confirm|sign[ -]?in|log[ -]?in|recovery|one-time|two-(?:factor|step)|multi-factor|authentication|authorization|confirmation|identity|device|phone|address|number|" +
             @"important|attention|notification|notice|newsletter|support|service|mail|team|message|username|reference|ticket|invoice|order|access|approved|denied|failed|success|successful|" +
             @"confidential|private|personal|sensitive|temporary|secret|purchase|payment|merchant|amount|transaction|currency|" +
-            @"required|request(?:ed)?|continue|complete|finish|below|above|following|characters?|letters?|digits?|copy|type|click|link|open|check|use|help|review|hello|thanks|thank|welcome|invalid|incorrect|wrong|missing|hidden|resent|blocked|reset)$", I);
+            @"required|request(?:ed)?|continue|complete|finish|below|above|following|characters?|letters?|digits?|copy|type|click|link|open|check|use|help|review|hello|thanks|thank|welcome|invalid|incorrect|wrong|missing|hidden|resent|blocked|reset|" +
+            @"ready|available|unavailable|pending|attached|enclosed|generated|issued|displayed|shown|listed|included|provided|updated|changed|disabled|enabled|locked|unlocked|active|inactive|coming|waiting|inside)$", I);
 
         // ---- Quotation grammar ----
 
@@ -209,7 +215,7 @@ namespace JTWorks.CodeStrip
             @"(?:https?://|www\.)[^\s<>""，。；、]+|(?<![a-z0-9._%+-])[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,63}\b|" +
             @"(?<![a-z0-9.-])(?:[a-z0-9-]+\.)+[a-z]{2,63}\b(?:[/?#][^\s<>""，。；、]*)?", I);
         internal static readonly Regex FormattedLength = new Regex(@"\b[0-9]{1,2}[- ](?:digits?|letters?|characters?)\b", I);
-        internal static readonly Regex Invisible = new Regex(@"[\u200B-\u200F\u2060\uFEFF]");
+        internal static readonly Regex Invisible = new Regex(@"[\u00AD\u034F\u200B-\u200F\u2060\uFEFF]");
         internal static readonly Regex Calendar = new Regex(
             @"(?<![0-9])(?:(?:[0-9]{4}[ \t]*[年년][ \t]*)?(?:1[0-2]|0?[1-9])[ \t]*[月월](?:[ \t]*(?:3[01]|[12][0-9]|0?[1-9])[ \t]*[日일])?|(?:19|20)[0-9]{2}[ \t]*[年년])");
         internal static readonly Regex IsoDate = new Regex(@"^(?:(?:19|20)\d{2}[ -]\d{2}[ -]\d{2}|\d{2}[ -]\d{2}[ -](?:19|20)\d{2})$");

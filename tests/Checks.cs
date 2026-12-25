@@ -43,6 +43,17 @@ namespace JTWorks.CodeStrip
                 NotificationMonitor.HashLines(new[] { "a", "b\nc" }),
                 "notification digest distinguishes line boundaries");
 
+            // Soft hyphen (U+00AD) and CGJ (U+034F) are stripped like other invisible format marks.
+            Check(CodeReader.Extract(new[] { "Example Air", "Verification code: 482\u00AD91\u034F0 Please use this code." }, out copyOnly) == "482910" && !copyOnly,
+                "invisible soft hyphen and combining grapheme joiner inside code are stripped");
+
+            // Adaptive fallback poll interval keeps resident CPU bounded under heavy Action Center backlogs.
+            Check(NotificationMonitor.FallbackIntervalMs(0) == 1000 &&
+                NotificationMonitor.FallbackIntervalMs(50) == 1000 &&
+                NotificationMonitor.FallbackIntervalMs(331) == 2000 &&
+                NotificationMonitor.FallbackIntervalMs(2000) == 4000,
+                "fallback poll interval scales smoothly between 1s and 4s");
+
             // Per-app mute store (keyed by AppUserModelId, case-insensitive).
             var store = new MutedAppStore(new[] { "com.example.chat\tChat App", "bad-empty\t", "" });
             Check(store.Count == 2 && store.IsMuted("COM.EXAMPLE.CHAT") && !store.IsMuted("other.app") && !store.IsMuted(null),

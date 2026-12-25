@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Windows.ApplicationModel;
 using Windows.Foundation;
 using Windows.UI.Notifications;
 using Windows.UI.Notifications.Management;
@@ -59,13 +60,52 @@ namespace JTWorks.CodeStrip
             internal DateTimeOffset Time;
             internal string[] Text;
             internal string Digest;
-            internal string AppId;
-            internal string AppName;
-            internal Snapshot(uint id, DateTimeOffset time, string[] text, string appId, string appName)
+            internal UserNotification Item;
+            internal Snapshot(uint id, DateTimeOffset time, string[] text, UserNotification item)
             {
-                Id = id; Time = time; Text = text; AppId = appId; AppName = appName;
+                Id = id; Time = time; Text = text; Item = item;
                 Digest = HashLines(text);
             }
+        }
+        internal static int FallbackIntervalMs(double readMs)
+        {
+            if (readMs < 100.0) return 1000;
+            int scaled = (int)Math.Ceiling(readMs * 5.0 / 500.0) * 500;
+            return Math.Min(4000, Math.Max(1000, scaled));
+        }
+        private static void ReadAppInfo(UserNotification item, out string appId, out string appName)
+        {
+            appId = null;
+            appName = null;
+            if (item == null) return;
+            AppInfo appInfo;
+            try { appInfo = item.AppInfo; }
+            catch (Exception ex)
+            {
+                if (IsMetadataError(ex)) return;
+                throw;
+            }
+            if (appInfo == null) return;
+            try { appId = appInfo.AppUserModelId; }
+            catch (Exception ex)
+            {
+                if (!IsMetadataError(ex)) throw;
+            }
+            try
+            {
+                var display = appInfo.DisplayInfo;
+                if (display != null) appName = display.DisplayName;
+            }
+            catch (Exception ex)
+            {
+                if (!IsMetadataError(ex)) throw;
+            }
+        }
+        private static bool IsMetadataError(Exception ex)
+        {
+            return ex is ArgumentException || ex is COMException || ex is UnauthorizedAccessException ||
+                ex is InvalidOperationException || ex is NotSupportedException || ex is NotImplementedException ||
+                ex.HResult == unchecked((int)0x80070490) || ex.HResult == unchecked((int)0x80004005);
         }
         internal static string HashLines(string[] lines)
         {
@@ -172,6 +212,7 @@ namespace JTWorks.CodeStrip
         private async Task ReadAsync()
         {
             CheckAccess();
+            var scanSw = System.Diagnostics.Stopwatch.StartNew();
             var items = await AsTask(listener.GetNotificationsAsync(NotificationKinds.Toast));
             if (stopped) return;
             CheckAccess(); // Revocation can return an empty snapshot without an exception.
@@ -186,23 +227,7 @@ namespace JTWorks.CodeStrip
                     var binding = visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                     var lines = binding != null ? binding.GetTextElements().Select(t => t.Text)
                         : visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text);
-                    string appId = null, appName = null;
-                    try
-                    {
-                        var appInfo = item.AppInfo;
-                        if (appInfo != null)
-                        {
-                            appId = appInfo.AppUserModelId;
-                            var display = appInfo.DisplayInfo;
-                            if (display != null) appName = display.DisplayName;
-                        }
-                    }
-                    catch (Exception appEx)
-                    {
-                        if (!(appEx is ArgumentException || appEx is COMException || appEx is UnauthorizedAccessException ||
-                            appEx.HResult == unchecked((int)0x80070490))) throw;
-                    }
-                    snapshots.Add(new Snapshot(item.Id, item.CreationTime, lines.ToArray(), appId, appName));
+                    snapshots.Add(new Snapshot(item.Id, item.CreationTime, lines.ToArray(), item));
                 }
                 catch (Exception ex)
                 {
@@ -211,16 +236,24 @@ namespace JTWorks.CodeStrip
                     throw;
                 }
             }
-            // Capture WinRT on its owner thread, including updated bodies. Run
-            // inference off the UI thread only for new/changed snapshots.
+            scanSw.Stop();
+            if (!subscribed && poll.Enabled)
+            {
+                int nextInterval = FallbackIntervalMs(scanSw.Elapsed.TotalMilliseconds);
+                if (poll.Interval != nextInterval) poll.Interval = nextInterval;
+            }
+            // Capture WinRT on its owner thread, including updated bodies. Fetch
+            // expensive AppInfo metadata and run inference only for new/changed toasts.
             foreach (var snapshot in cursor.Advance(snapshots,n=>n.Id,n=>n.Time,n=>n.Digest).OrderBy(n=>n.Time))
             {
                 if (stopped) return;
-                if (isMuted != null && isMuted(snapshot.AppId)) continue;
+                string appId, appName;
+                ReadAppInfo(snapshot.Item, out appId, out appName);
+                if (isMuted != null && isMuted(appId)) continue;
                 bool copyOnly=false;
                 string code=await Task.Run(() => CodeReader.Extract(snapshot.Text,out copyOnly));
                 if (stopped) return;
-                if (code != null && cursor.Accept(snapshot.Id,Hash(code))) { CheckAccess(); onCode(code, copyOnly, snapshot.AppId, snapshot.AppName); }
+                if (code != null && cursor.Accept(snapshot.Id,Hash(code))) { CheckAccess(); onCode(code, copyOnly, appId, appName); }
             }
         }
 

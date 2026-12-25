@@ -179,8 +179,10 @@ namespace JTWorks.CodeStrip
                 int start = run.Index, end = start + run.Length;
                 bool before = start > 0 && Char.IsLetter(text[start - 1]);
                 bool after = end < text.Length && Char.IsLetter(text[end]);
-                if ((!before && !after) || !NamedByFollowingLabel(text, end) ||
-                    (before && !EndsAuthAction(text, start, start))) continue;
+                bool gluedAfterLabel = !before && after && Lexicon.GluedTitleWord.IsMatch(text.Substring(end)) &&
+                    Lexicon.CredentialPrefix.IsMatch(Left(text, start, 64));
+                if ((!before && !after) || (!gluedAfterLabel && (!NamedByFollowingLabel(text, end) ||
+                    (before && !EndsAuthAction(text, start, start))))) continue;
                 if (copy == null) copy = new StringBuilder(text.Length + 2);
                 copy.Append(text, consumed, start - consumed);
                 if (before) copy.Append(' ');
@@ -258,7 +260,9 @@ namespace JTWorks.CodeStrip
                 bool account = m.Groups["account"].Success;
                 var detail = m.Groups["detail"];
                 if (detail.Success && "=#".IndexOf(Text[m.Index + m.Length - 1]) < 0 &&
-                    EndsAuthAction(Text, detail.Index, detail.Index + detail.Length)) continue;
+                    (EndsAuthAction(Text, detail.Index, detail.Index + detail.Length) ||
+                     (String.Equals(detail.Value, "account", StringComparison.OrdinalIgnoreCase) &&
+                      Lexicon.AccountActionLead.IsMatch(Left(Text, detail.Index, 72))))) continue;
                 if (detail.Success || (account && !IsAccountCredential(m, pos, end)))
                 {
                     var boundary = Lexicon.FieldBreak.Match(Text, pos, end - pos);
@@ -275,7 +279,14 @@ namespace JTWorks.CodeStrip
                 bool genericCode = String.Equals(m.Groups["credential"].Value, "code", StringComparison.OrdinalIgnoreCase);
                 if (genericCode && Lexicon.NonAuthCodeQualifier.IsMatch(Left(Text, m.Index, 24))) continue;
                 while (pos < end && (Char.IsWhiteSpace(Text[pos]) || "([（【「『«„“‘\"'#".IndexOf(Text[pos]) >= 0)) pos++;
-                if (pos < end)
+                bool proseStatusWord = false;
+                if (!account && !m.Groups["separator"].Success && pos < end)
+                {
+                    var word = Regex.Match(Text.Substring(pos, Math.Min(24, end - pos)), @"\A[A-Za-z]+(?![A-Za-z0-9_-])", RegexOptions.CultureInvariant);
+                    if (word.Success && Lexicon.OrdinaryWord.IsMatch(word.Value))
+                        proseStatusWord = true;
+                }
+                if (pos < end && !proseStatusWord)
                 {
                     CredentialSlots.Add(pos);
                     if (genericCode) GenericCredentialSlots.Add(pos);
@@ -466,7 +477,9 @@ namespace JTWorks.CodeStrip
             if (field.Groups["qualified"].Success || field.Groups["assigned"].Success) return CandidateRole.Reference;
 
             var noun = field.Groups["noun"];
-            bool action = EndsAuthAction(left, noun.Index, noun.Index + noun.Length);
+            bool action = EndsAuthAction(left, noun.Index, noun.Index + noun.Length) ||
+                (String.Equals(noun.Value, "account", StringComparison.OrdinalIgnoreCase) &&
+                 Lexicon.AccountActionLead.IsMatch(left.Substring(0, noun.Index)));
             int next = end;
             while (next < Text.Length && (Text[next] == ' ' || Text[next] == '\t')) next++;
             if (action && (next == Text.Length || "\n.!?;。！？；".IndexOf(Text[next]) >= 0)) return CandidateRole.Unmarked;

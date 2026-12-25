@@ -155,7 +155,7 @@ namespace JTWorks.CodeStrip
             if (fallback == null && second != null && IsCredible(best, 1.25) && IsCredible(second, 1.25)) return null;
             if (best.Value == fallback)
             {
-                double floor = fallbackScore <= 78 ? -1.5 : -6.5;
+                double floor = fallbackScore <= 78 ? (msg.HasSupportingText && gateOpen ? -4.5 : -1.5) : -6.5;
                 if (best.SemanticScore > floor) return fallback;
                 // A sole value directly after a localized credential label (e.g., "…:")
                 // must not be vetoed by unrelated footer/boilerplate outside that field.
