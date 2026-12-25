@@ -48,6 +48,10 @@ namespace JTWorks.CodeStrip
         private readonly ToolStripMenuItem enterAfterFill = new ToolStripMenuItem { CheckOnClick = true };
         private readonly LoginStartup startup;
         private readonly ToolStripMenuItem language = new ToolStripMenuItem("语言 / Language");
+        private readonly ToolStripMenuItem muteLastApp = new ToolStripMenuItem { Visible = false };
+        private readonly ToolStripMenuItem mutedAppsMenu = new ToolStripMenuItem();
+        private readonly MutedAppStore mutedApps = new MutedAppStore(Preferences.MutedApps);
+        private string lastAppId, lastAppName;
         private readonly ToolStripMenuItem quit = new ToolStripMenuItem();
         private readonly NotifyIcon tray;
         private readonly SetupWindow setupWindow;
@@ -75,8 +79,9 @@ namespace JTWorks.CodeStrip
             if (startup != null) startup.Initialize();
             updates = new TrayUpdates(target, () => !strips.HasActive && !menu.Visible && (listener == null || !listener.Starting),
                 text => tray.ShowBalloonTip(3000, "WAOTP", text, ToolTipIcon.Info));
-            menu.Items.AddRange(new ToolStripItem[] { notice, preview, settings, startupItem, enterAfterFill, language, updates.Menu, new ToolStripSeparator(), quit });
-            menu.Opening += delegate { RefreshStartup(); };
+            menu.Items.AddRange(new ToolStripItem[] { notice, preview, muteLastApp, mutedAppsMenu, settings, startupItem, enterAfterFill, language, updates.Menu, new ToolStripSeparator(), quit });
+            menu.Opening += delegate { RefreshStartup(); RefreshMutedMenu(); };
+            muteLastApp.Click += delegate { MuteLastSender(); };
             startupItem.Click += delegate { ToggleStartup(); };
             enterAfterFill.Click += delegate { Preferences.EnterAfterFill = strips.EnterAfterFill = enterAfterFill.Checked; };
             preview.Click += delegate { ShowCode("008214"); };
@@ -104,7 +109,7 @@ namespace JTWorks.CodeStrip
             }
             else
             {
-                listener = new ListenerLifetime(dispatcher, ShowCode, ListenerChanged);
+                listener = new ListenerLifetime(dispatcher, ShowCodeFromApp, mutedApps.IsMuted, ListenerChanged);
                 dispatcher.BeginInvoke((Action)(async delegate { await listener.StartAsync(); }));
             }
             RefreshText();
@@ -124,6 +129,53 @@ namespace JTWorks.CodeStrip
         private void ShowCode(string code, bool copyOnly = false)
         {
             if (!disposed && !updates.HandedOff) strips.Show(code, copyOnly);
+        }
+
+        private void ShowCodeFromApp(string code, bool copyOnly, string appId, string appName)
+        {
+            if (!String.IsNullOrWhiteSpace(appId))
+            {
+                lastAppId = appId.Trim();
+                lastAppName = String.IsNullOrWhiteSpace(appName) ? lastAppId : appName.Trim();
+            }
+            ShowCode(code, copyOnly);
+        }
+
+        private void MuteLastSender()
+        {
+            if (String.IsNullOrWhiteSpace(lastAppId)) return;
+            if (mutedApps.Mute(lastAppId, lastAppName))
+            {
+                Preferences.MutedApps = mutedApps.Serialize();
+                lastAppId = null;
+                lastAppName = null;
+            }
+            RefreshMutedMenu();
+        }
+
+        private void RefreshMutedMenu()
+        {
+            bool canMute = !String.IsNullOrWhiteSpace(lastAppId) && !mutedApps.IsMuted(lastAppId);
+            muteLastApp.Visible = canMute;
+            if (canMute) muteLastApp.Text = String.Format(Strings.Get(Caption.MuteLastApp), lastAppName);
+            mutedAppsMenu.Text = Strings.Get(Caption.MutedApps);
+            mutedAppsMenu.DropDownItems.Clear();
+            var entries = mutedApps.Snapshot();
+            if (entries.Length == 0)
+            {
+                mutedAppsMenu.DropDownItems.Add(new ToolStripMenuItem(Strings.Get(Caption.NoMutedApps)) { Enabled = false });
+                return;
+            }
+            foreach (var entry in entries)
+            {
+                string id = entry.Key;
+                var item = new ToolStripMenuItem(String.Format(Strings.Get(Caption.UnmuteApp), entry.Value));
+                item.Click += delegate {
+                    if (mutedApps.Unmute(id)) Preferences.MutedApps = mutedApps.Serialize();
+                    RefreshMutedMenu();
+                };
+                mutedAppsMenu.DropDownItems.Add(item);
+            }
         }
 
         private void RefreshStartup()
@@ -161,6 +213,7 @@ namespace JTWorks.CodeStrip
             preview.Text = Strings.Get(Caption.Preview);
             enterAfterFill.Text = Strings.Get(Caption.EnterAfterFill);
             settings.Text = Strings.Get(Caption.Settings);
+            RefreshMutedMenu();
             RefreshStartup();
             quit.Text = Strings.Get(Caption.Exit);
             notice.Text = message.HasValue ? String.Format(Strings.Get(message.Value), lastError) : "";

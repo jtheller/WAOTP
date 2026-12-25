@@ -369,6 +369,7 @@ namespace JTWorks.CodeStrip
             var corpora = new List<string>();
             var providers = new List<string>();
             bool rolesMatrix = false, bench = false;
+            int noiseBudget = -1;
             string modelPath = null;
 
             for (int i = 0; i < args.Length; i++)
@@ -378,6 +379,7 @@ namespace JTWorks.CodeStrip
                 else if (a == "--show-limits") showLimits = true;
                 else if (a == "--roles-matrix") rolesMatrix = true;
                 else if (a == "--bench") bench = true;
+                else if (a == "--noise-budget" && i + 1 < args.Length) noiseBudget = Int32.Parse(args[++i]);
                 else if (a == "--limits" && i + 1 < args.Length) LoadKnownLimits(args[++i]);
                 else if (a == "--assembly" && i + 1 < args.Length) LoadAssembly(args[++i]);
                 else if (a == "--corpus" && i + 1 < args.Length) corpora.Add(args[++i]);
@@ -417,7 +419,17 @@ namespace JTWorks.CodeStrip
             Console.WriteLine("Known limits hit: {0}; resolved: {1}; unexpected failures: {2}.",
                 total.KnownLimit, total.ResolvedLimit, unexpected);
 
+            bool noiseOnly = byCategory.Count > 0 && byCategory.Keys.All(k => k.StartsWith("desktop-noise/", StringComparison.Ordinal));
+            if (noiseOnly)
+            {
+                double fpr = allN == 0 ? 0.0 : (double)total.FalseAlert / allN;
+                Console.WriteLine("Desktop noise FPR: {0}/{1} ({2:P2}, {3:F1} per 1,000 notifications){4}.",
+                    total.FalseAlert, allN, fpr, fpr * 1000.0,
+                    noiseBudget >= 0 ? String.Format("; budget <= {0}", noiseBudget) : "");
+            }
+
             if (bench) RunBenchmark(modelPath);
+            if (noiseOnly && noiseBudget >= 0) return total.FalseAlert <= noiseBudget ? 0 : 1;
             return unexpected == 0 ? 0 : 1;
         }
     }

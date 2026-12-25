@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string[]]$Corpus, [string[]]$Providers, [string]$Application, [switch]$RolesMatrix, [switch]$Bench, [switch]$ShowLimits, [switch]$VerboseOutput)
+param([string[]]$Corpus, [string[]]$Providers, [string]$Application, [switch]$RolesMatrix, [switch]$DesktopNoise, [int]$NoiseBudget = -1, [switch]$Bench, [switch]$ShowLimits, [switch]$VerboseOutput)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $exe = Join-Path ([IO.Path]::GetTempPath()) ('WAOTP-eval-' + [guid]::NewGuid().ToString('N') + '.exe')
@@ -20,7 +20,10 @@ try {
     if ($VerboseOutput) { $evalArgs += '--verbose' }
     $evalArgs += @('--limits', (Join-Path $PSScriptRoot 'detection\known-limits.tsv'))
 
-    if (-not $Corpus -and -not $Providers) {
+    if ($DesktopNoise) {
+        $evalArgs += (Join-Path $PSScriptRoot 'detection\desktop-noise.tsv')
+        if ($NoiseBudget -ge 0) { $evalArgs += @('--noise-budget', [string]$NoiseBudget) }
+    } elseif (-not $Corpus -and -not $Providers) {
         foreach ($suite in 'core.tsv','multilingual.tsv','roles.tsv','quotes.tsv') {
             $evalArgs += (Join-Path $PSScriptRoot ('detection\' + $suite))
         }

@@ -43,6 +43,18 @@ namespace JTWorks.CodeStrip
                 NotificationMonitor.HashLines(new[] { "a", "b\nc" }),
                 "notification digest distinguishes line boundaries");
 
+            // Per-app mute store (keyed by AppUserModelId, case-insensitive).
+            var store = new MutedAppStore(new[] { "com.example.chat\tChat App", "bad-empty\t", "" });
+            Check(store.Count == 2 && store.IsMuted("COM.EXAMPLE.CHAT") && !store.IsMuted("other.app") && !store.IsMuted(null),
+                "muted app store loads serialized entries and matches case-insensitively");
+            Check(!store.Mute("  ", "Blank") && store.Mute("org.ci.app", "CI Bot") && store.IsMuted("org.ci.app"),
+                "muted app store rejects empty IDs and adds new senders");
+            var roundTrip = new MutedAppStore(store.Serialize());
+            Check(roundTrip.Count == 3 && roundTrip.Snapshot().Any(e => e.Key == "org.ci.app" && e.Value == "CI Bot"),
+                "muted app store round-trips serialized AppUserModelId and label");
+            Check(roundTrip.Unmute("COM.EXAMPLE.CHAT") && !roundTrip.IsMuted("com.example.chat") && roundTrip.Count == 2,
+                "muted app store unmutes cleanly");
+
             var start = DateTimeOffset.UtcNow;
             var cursor = new ToastCursor(start);
             var old = Tuple.Create(1u, start.AddDays(-1));

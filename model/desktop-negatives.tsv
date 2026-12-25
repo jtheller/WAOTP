@@ -1,0 +1,272 @@
+# Realistic non-OTP desktop, developer, CI, IM, system, commerce, travel, and
+# account-status notifications across languages. {n} marks a distractor token.
+# Strictly independent from tests/detection/desktop-noise.tsv (blind evaluation).
+en	GitHub Actions\nBuild {n} completed successfully on ubuntu-latest.
+en	GitHub\nMerged pull request {n} into main branch.
+en	GitHub\nWorkflow job finished with exit code {n}.
+en	GitHub\nCommit {n} passed all checks.
+en	GitHub\nRelease published with artifact checksum {n}.
+en	GitHub\nApproved review on change {n}.
+en	Git\nChecked out branch at revision {n}.
+en	Git\nRebased local branch onto {n}.
+en	Git\nVerified commit signature {n}.
+en	CI Pipeline\nDeployment {n} is live in production.
+en	CI Pipeline\nVerification suite passed: {n} tests green.
+en	CI Pipeline\nDigest check succeeded for {n}.
+en	CI Pipeline\nUploaded installer bundle ({n} bytes).
+en	CI Pipeline\nChecksum validation passed for hash {n}.
+en	CI Pipeline\nSigned release verified against key {n}.
+en	CI Pipeline\nBuild duration {n} ms; artifacts retained.
+en	CI Pipeline\nUnit tests finished with hash {n}.
+en	Docker\nImage {n} pulled from registry.
+en	Docker\nStopped container {n} cleanly.
+en	Docker\nPod {n} restarted after health probe.
+en	Kubernetes\nDeployment rollout {n} succeeded.
+en	Terraform\nPlan completed with state serial {n}.
+en	Terminal\nCommand exited with status {n}.
+en	Terminal\nPID {n} terminated after timeout.
+en	Terminal\nListening on local port {n}.
+en	Terminal\nUploaded {n} bytes to staging bucket.
+en	Compiler\nBuild failed with error {n} in module core.
+en	Compiler\nWarning {n}: unused variable removed.
+en	Compiler\nType check failed at line {n}.
+en	Windows Update\nCumulative update {n} installed. Restart later.
+en	Windows Update\nOS build {n} is ready.
+en	Windows Security\nQuick scan finished. {n} files checked.
+en	Windows Security\nSignature update {n} applied.
+en	Windows\nDriver update {n} installed successfully.
+en	Windows\nDisk cleanup freed {n} megabytes.
+en	Antivirus\nNo threats found across {n} items.
+en	Browser\nDownload complete. File size {n} KB.
+en	Browser\nExtension updated to build {n}.
+en	Browser\nCertificate fingerprint {n} verified.
+en	Sentry\nResolved incident {n} in worker service.
+en	Sentry\nNew regression {n} detected after deploy.
+en	Datadog\nMonitor {n} recovered to normal state.
+en	Cloudflare\nCache purge {n} completed.
+en	Cloudflare\nTrace reference {n} logged.
+en	AWS\nLambda execution {n} finished cleanly.
+en	Azure\nJob {n} succeeded in eastus.
+en	Slack\nAlice\nChecked it on staging, commit {n} looks good.
+en	Slack\nBob\nI verified the checksum {n} on my laptop.
+en	Slack\nCarol\nCan you look at build {n} when free?
+en	Slack\nDave\nMeeting moved to room {n}.
+en	Slack\nEve\nForgot my lunch card, door {n}.
+en	Slack\nOps\nRolled back service to revision {n}.
+en	Discord\nSam\nHop into voice channel {n}.
+en	Discord\nKai\nNew patch {n} just dropped.
+en	Discord\nMia\nCheck out video {n} later.
+en	Discord\nBot\nAccount already verified. Member ID {n}.
+en	Discord\nBot\nServer boost level reached {n} points.
+en	Teams\nCalendar\nUpcoming call ID {n} starts soon.
+en	Teams\nChat\nConfirmed receipt {n} with accounting.
+en	Teams\nChat\nPlease test hash {n} before merging.
+en	Telegram\nAlex\nSwitch the proxy to port {n}.
+en	Telegram\nLin\nThe document hash is {n}.
+en	Telegram\nNina\nArriving at platform {n} in ten minutes.
+en	Telegram\nMark\nDid you validate commit {n} yet?
+en	Security Check\nYour identity verification succeeded. Log ID {n}.
+en	Account Status\nVerification could not be completed. Code {n}.
+en	Account Alert\nYour phone verification failed with error {n}.
+en	Account Alert\nSign-in attempt blocked. Event {n}.
+en	Account Alert\nYour password was changed successfully. Record {n}.
+en	Account Alert\nTwo-factor authentication is now enabled. Ref {n}.
+en	Account Alert\nEmail verified successfully. Member {n}.
+en	Security\nDigest algorithm {n} verified cleanly.
+en	Security\nTLS handshake validated with profile {n}.
+en	Security\nAudit passed for release {n}.
+en	Newsletter\nWeekend sale: save with promo {n} at checkout.
+en	Newsletter\nLimited offer! Enter coupon {n} for half off.
+en	Newsletter\nYou earned {n} reward miles this month.
+en	Newsletter\nRedeem {n} loyalty points before Friday.
+en	Newsletter\nSpring clearance: use {n} on orders over fifty dollars.
+en	Receipt\nThank you for your payment. Receipt {n}.
+en	Receipt\nSubscription renewed. Invoice {n}.
+en	Receipt\nRefund processed for transaction {n}.
+en	Bank\nDirect deposit of {n} received today.
+en	Bank\nYour monthly statement {n} is ready.
+en	Bank\nCard purchase declined at merchant. Ref {n}.
+en	Bank\nTransfer confirmed. Confirmation number {n}.
+en	Hotel\nReservation confirmed. Booking {n}.
+en	Airline\nFlight {n} is now boarding at the gate.
+en	Airline\nBoarding pass issued. Record locator {n}.
+en	Dining\nYour table reservation {n} is confirmed.
+en	Parcel\nPackage arrived at locker {n}.
+en	Parcel\nOut for delivery. Tracking {n}.
+en	Support\nTicket {n} has been marked resolved.
+en	Support\nThanks for reaching out. Case {n}.
+en	Video\nNew upload published: {n}.
+en	Music\nAlbum track {n} added to your playlist.
+en	Game\nClient updated to patch {n}.
+en	Release\nInstaller size is {n} bytes.
+en	Release\nPackage verified using {n}.
+en	Project\nAssigned task {n} to your queue.
+en	Project\nMilestone {n} closed cleanly.
+en	Calendar\nReminder: standup {n} begins in 5 minutes.
+en	Webinar\nJoin link ready. Session {n}.
+en	Docs\nUpdated section {n} of the specification.
+en	App\nYour account is already verified. No code is needed. ID {n}.
+en	App\nVerification expired. Please request a new message. Ref {n}.
+en	App\nWe could not verify your address right now. Status {n}.
+en	App\nThis hash matches our release archive: {n}.
+en	App\nVerify checksum {n} before installing the driver.
+en	App\nPlease verify the build artifact {n}.
+en	App\nCheck the uploaded file digest {n}.
+en	App\nConfirmed SHA checksum {n} matches local build.
+en	App\nHardware model {n} detected.
+en	App\nProcessor architecture {n} selected.
+en	App\nStandard compliance check {n} passed.
+en	App\nAPI version {n} deprecated next month.
+en	App\nDatabase migration {n} applied.
+en	App\nBackup snapshot {n} completed.
+en	App\nCertificate {n} renews automatically.
+en	App\nSSH key fingerprint {n} added.
+en	App\nDevice profile {n} synced.
+en	App\nGPU driver {n} available for download.
+en	App\nPower profile {n} active.
+en	App\nKernel module {n} loaded.
+en	App\nMemory dump {n} saved.
+en	App\nNetwork route {n} updated.
+en	App\nProxy tunnel {n} connected.
+en	App\nFirmware {n} ready to flash.
+en	App\nLicense renewal {n} processed.
+en	App\nPayroll deposit {n} scheduled.
+en	App\nUtility bill {n} due next Tuesday.
+en	App\nProperty tax notice {n}.
+en	App\nLibrary book {n} due soon.
+en	App\nGym check-in {n} recorded.
+en	App\nParking session {n} started.
+en	App\nToll invoice {n} charged.
+en	App\nPrescription {n} ready for pickup.
+en	App\nClinic appointment {n} confirmed.
+en	App\nLab report {n} available online.
+en	App\nInsurance claim {n} approved.
+en	App\nScoreboard update: {n} points.
+en	App\nRanked match {n} ended.
+en	App\nBroadcast {n} starting live.
+en	App\nPodcast episode {n} released.
+en	App\nNewsletter issue {n} published.
+zh	GitHub\n合并请求 {n} 已合入主分支。
+zh	GitHub\n工作流运行 {n} 全部通过。
+zh	GitHub\n提交 {n} 已推送到远程仓库。
+zh	GitHub\n发布包摘要 {n} 校验一致。
+zh	构建通知\n已校验安装包签名 {n}。
+zh	构建通知\n构建产物大小为 {n} 字节。
+zh	构建通知\n验证通过，提交 {n} 可以发布。
+zh	构建通知\n回归测试完成，共通过 {n} 条用例。
+zh	构建通知\n散列值 {n} 核对一致。
+zh	构建通知\n部署任务 {n} 已上线。
+zh	构建通知\n容器 {n} 正常重启。
+zh	构建通知\n镜像 {n} 拉取完成。
+zh	构建通知\n编译失败，错误编号 {n}。
+zh	构建通知\n进程 {n} 已退出。
+zh	构建通知\n本地服务已监听端口 {n}。
+zh	构建通知\n请核对提交 {n} 的变更日志。
+zh	构建通知\n已验证哈希 {n} 与官方一致。
+zh	构建通知\n签名验证成功，密钥编号 {n}。
+zh	构建通知\n发布前检查 {n} 已完成。
+zh	构建通知\n校验和 {n} 验证完毕。
+zh	系统通知\nWindows 更新 {n} 安装完成，请稍后重启。
+zh	系统通知\n安全扫描已完成，共检查 {n} 个文件。
+zh	系统通知\n显卡驱动 {n} 可下载更新。
+zh	系统通知\n磁盘清理已释放 {n} MB 空间。
+zh	系统通知\n硬件型号 {n} 已连接。
+zh	系统通知\n设备备份 {n} 已完成。
+zh	微信\n同事\n下午在 {n} 会议室碰头。
+zh	微信\n朋友\n我到了，在 {n} 号楼门口。
+zh	微信\n老王\n那个 commit 是 {n}，你拉一下。
+zh	微信\n小李\n哈希 {n} 对上了，没问题。
+zh	微信\n小张\n帮我验一下包 {n} 能不能装。
+zh	微信\n小陈\n服务端口改到 {n} 了。
+zh	微信\n小赵\n文档第 {n} 节改好了。
+zh	微信\n小刘\n这笔报销金额是 {n} 元。
+zh	微信\n群聊\n今晚 {n} 点集合吃饭。
+zh	微信\n客服\n售后单号 {n} 已受理。
+zh	微信\n物业\n车位 {n} 到期提醒。
+zh	微信\n医院\n挂号序号 {n} 请前往候诊。
+zh	微信\n餐厅\n排号 {n} 即将叫号，请留意。
+zh	微信\n饮品店\n叫号 {n} 已制作完成。
+zh	微信\n商城\n双十一满减券 {n} 已到账。
+zh	微信\n商城\n结账填写优惠码 {n} 立减。
+zh	微信\n航空\n您本月新增 {n} 里程积分。
+zh	微信\n航空\n航班 {n} 开始登机。
+zh	微信\n高铁\n车次 {n} 检票中。
+zh	微信\n酒店\n预订号 {n} 已确认。
+zh	微信\n银行\n您账户收到入账 {n} 元。
+zh	微信\n银行\n信用卡账单 {n} 已出。
+zh	微信\n银行\n尾号 {n} 的银行卡消费成功。
+zh	微信\n安全\n您的身份已验证完成，日志编号 {n}。
+zh	微信\n安全\n验证未通过，错误码 {n}，请重试。
+zh	微信\n安全\n新设备已绑定，记录号 {n}。
+zh	微信\n安全\n密码已修改成功，无需操作，单号 {n}。
+zh	微信\n安全\n邮箱已通过验证，成员编号 {n}。
+zh	微信\n视频\n您关注的作者发布新稿件 {n}。
+zh	微信\n音乐\n单曲 {n} 已加入歌单。
+zh	微信\n游戏\n客户端已更新至版本 {n}。
+zh	微信\n网盘\n文件下载完成，大小 {n} 字节。
+zh	微信\n快递\n快件已投递，运单 {n}。
+zh	微信\n快递\n包裹已在驿站，货架号 {n}。
+ja	GitHub\nプルリクエスト {n} がマージされました。
+ja	CI\nビルド {n} が成功しました。
+ja	CI\nチェックサム {n} の検証が完了しました。
+ja	CI\nテスト {n} 件がすべて通過しました。
+ja	システム\n更新プログラム {n} が利用可能です。
+ja	システム\nスキャン完了：{n} 件のファイルを確認しました。
+ja	チャット\n会議室 {n} で始めます。
+ja	チャット\nコミット {n} を確認してください。
+ja	通知\nポイント {n} が付与されました。
+ja	通知\n認証に失敗しました。エラー {n}。
+ja	通知\n本人確認が完了しました。記録番号 {n}。
+ja	通知\n動画 {n} が公開されました。
+fr	GitHub\nLa pull request {n} a été fusionnée.
+fr	CI\nVérification de l’empreinte {n} réussie.
+fr	CI\nConstruction {n} terminée sans erreur.
+fr	Système\nMise à jour {n} installée avec succès.
+fr	Chat\nRendez-vous en salle {n}.
+fr	Compte\nLa vérification a échoué. Code {n}.
+fr	Compte\nVotre compte est vérifié. Référence {n}.
+fr	Promo\nProfitez de la remise avec le coupon {n}.
+de	GitHub\nCommit {n} wurde erfolgreich geprüft.
+de	CI\nPrüfsumme {n} stimmt überein.
+de	CI\nBuild {n} abgeschlossen.
+de	System\nUpdate {n} wurde installiert.
+de	Chat\nTreffen in Raum {n}.
+de	Konto\nVerifizierung fehlgeschlagen. Fehler {n}.
+de	Konto\nIhr Konto ist verifiziert. Nummer {n}.
+de	Werbung\nNutzen Sie Gutschein {n} beim Einkauf.
+es	GitHub\nLa confirmación {n} pasó todas las pruebas.
+es	CI\nSuma de verificación {n} validada.
+es	Sistema\nActualización {n} instalada.
+es	Chat\nNos vemos en la sala {n}.
+es	Cuenta\nLa verificación falló. Error {n}.
+es	Cuenta\nTu identidad está verificada. Registro {n}.
+es	Promo\nUsa el cupón {n} para obtener descuento.
+ru	GitHub\nКоммит {n} успешно проверен.
+ru	CI\nСборка {n} завершена.
+ru	CI\nКонтрольная сумма {n} совпала.
+ru	Система\nОбновление {n} установлено.
+ru	Чат\nВстреча в комнате {n}.
+ru	Аккаунт\nПроверка не удалась. Ошибка {n}.
+ru	Аккаунт\nЛичность подтверждена. Номер {n}.
+ar	GitHub\nتم دمج الطلب {n} بنجاح.
+ar	CI\nتم التحقق من البصمة {n}.
+ar	النظام\nاكتمل التحديث {n}.
+ar	الدردشة\nالاجتماع في الغرفة {n}.
+ar	الحساب\nفشل التحقق. خطأ {n}.
+tr	GitHub\nBirleştirme isteği {n} tamamlandı.
+tr	CI\nSağlama toplamı {n} doğrulandı.
+tr	Sistem\nGüncelleme {n} yüklendi.
+tr	Sohbet\nToplantı oda {n} içinde başlayacak.
+tr	Hesap\nDoğrulama başarısız oldu. Hata {n}.
+ko	GitHub\n커밋 {n} 검사가 완료되었습니다.
+ko	CI\n빌드 {n} 성공.
+ko	CI\n체크섬 {n} 확인 완료.
+ko	시스템\n업데이트 {n} 설치 완료.
+ko	채팅\n회의실 {n}에서 만나요.
+ko	계정\n인증에 실패했습니다. 오류 {n}.
+ko	계정\n본인 확인이 완료되었습니다. 번호 {n}.
+hi	GitHub\nकमिट {n} की जांच सफल रही।
+hi	CI\nबिल्ड {n} पूरा हुआ।
+hi	सिस्टम\nअपडेट {n} इंस्टॉल हुआ।
+hi	चैट\nकमरा {n} में मिलते हैं।
+hi	खाता\nसत्यापन विफल रहा। त्रुटि {n}।

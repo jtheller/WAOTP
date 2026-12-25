@@ -56,6 +56,8 @@ try {
         $suites = @('core.tsv','multilingual.tsv','roles.tsv','quotes.tsv') | ForEach-Object { Join-Path $PSScriptRoot ('tests\detection\' + $_) }
         & $runner @suites --roles-matrix --limits (Join-Path $PSScriptRoot 'tests\detection\known-limits.tsv')
         if ($LASTEXITCODE -ne 0) { throw 'Detection evaluation failed.' }
+        & $runner (Join-Path $PSScriptRoot 'tests\detection\desktop-noise.tsv') --noise-budget 5
+        if ($LASTEXITCODE -ne 0) { throw 'Desktop noise FPR budget exceeded.' }
         $runner = Join-Path $scratch 'ClipboardChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardChecks "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Clipboard checks build failed.' }

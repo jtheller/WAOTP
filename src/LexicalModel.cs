@@ -6,27 +6,29 @@ using System.IO.Compression;
 
 namespace JTWorks.CodeStrip
 {
-    // Compact local cross-lingual lexical scorer (WAC4: 48-bit bucketed hash,
-    // uint8 unigram costs, symmetric per-column int8 projections). Keeps ~6.6 MB
-    // in RAM for all 485k multilingual subwords (~3.1x smaller than WAC3) with
-    // zero codebooks and integer dot products inside every hot loop.
+    // Compact local cross-lingual lexical scorer (WAC5: 48-bit bucketed hash,
+    // uint8 unigram costs, symmetric per-column int8 projections across 9 heads
+    // including the Stage A whole-document OTP delivery gate). Keeps ~7.1 MB in
+    // RAM for all 485k multilingual subwords with integer dot products.
     internal sealed class LexicalModel
     {
-        private const uint MagicWac4 = 0x34434157; // "WAC4"
+        private const uint MagicWac5 = 0x35434157; // "WAC5"
+        private const int HeadCount = 9;
         private const int BucketCount = 65536;
         private const ulong FnvOffset = 14695981039346656037UL;
         private const ulong FnvPrime = 1099511628211UL;
 
         // Columns: 0=spanLeft, 1=spanRight, 2=spanClause, 3=spanOuter,
-        //          4=delivery, 5=refLeft,   6=refRight,   7=refClause.
+        //          4=delivery, 5=refLeft,   6=refRight,   7=refClause,
+        //          8=docGate.
         private readonly int[] bucketStart = new int[BucketCount + 1];
         private readonly uint[] hashSuffix;
         private readonly byte[] cost;
-        private readonly sbyte[] weights; // interleaved 8 bytes per subword (1 cache-line lookup)
+        private readonly sbyte[] weights; // interleaved 9 bytes per subword
         private readonly int spaceCost, costMin;
         private readonly float costStep;
-        private readonly float bias, deliveryBias, referenceBias;
-        private readonly float[] colScales = new float[8];
+        private readonly float bias, deliveryBias, referenceBias, gateBias;
+        private readonly float[] colScales = new float[HeadCount];
 
         internal static readonly Lazy<LexicalModel> Local = new Lazy<LexicalModel>(() => new LexicalModel());
 
@@ -39,7 +41,7 @@ namespace JTWorks.CodeStrip
                 using (var stream = new BufferedStream(zip, 65536))
                 using (var r = new BinaryReader(stream))
                 {
-                    if (r.ReadUInt32() != MagicWac4) throw new InvalidDataException("Unknown lexical model format.");
+                    if (r.ReadUInt32() != MagicWac5) throw new InvalidDataException("Unknown lexical model format.");
                     int n = r.ReadInt32();
                     if (n < 1 || n > 600000) throw new InvalidDataException("Invalid vocabulary size.");
                     spaceCost = r.ReadUInt16();
@@ -48,7 +50,8 @@ namespace JTWorks.CodeStrip
                     bias = r.ReadSingle();
                     deliveryBias = r.ReadSingle();
                     referenceBias = r.ReadSingle();
-                    for (int k = 0; k < 8; k++) colScales[k] = r.ReadSingle();
+                    gateBias = r.ReadSingle();
+                    for (int k = 0; k < HeadCount; k++) colScales[k] = r.ReadSingle();
 
                     byte[] counts = ReadExact(r, BucketCount);
                     int sum = 0;
@@ -75,12 +78,12 @@ namespace JTWorks.CodeStrip
                     }
 
                     cost = ReadExact(r, n);
-                    weights = new sbyte[n * 8];
+                    weights = new sbyte[n * HeadCount];
                     byte[] plane = new byte[n];
-                    for (int k = 0; k < 8; k++)
+                    for (int k = 0; k < HeadCount; k++)
                     {
                         ReadInto(r, plane);
-                        for (int i = 0; i < n; i++) weights[i * 8 + k] = unchecked((sbyte)plane[i]);
+                        for (int i = 0; i < n; i++) weights[i * HeadCount + k] = unchecked((sbyte)plane[i]);
                     }
                 }
             }
@@ -226,6 +229,16 @@ namespace JTWorks.CodeStrip
                 return lo;
             }
 
+            internal double GateScore()
+            {
+                int count = Math.Min(pieces.Count, 64);
+                if (count < 2) return Double.NegativeInfinity;
+                int sum = 0;
+                sbyte[] w = model.weights;
+                for (int i = 0; i < count; i++) sum += w[pieces[i].Row * HeadCount + 8];
+                return model.gateBias + model.colScales[8] * sum / Math.Sqrt(count + 2);
+            }
+
             internal double SpanScore(int a, int b)
             {
                 int j = BoundaryAfter(a), k = BoundaryAfter(b);
@@ -246,20 +259,20 @@ namespace JTWorks.CodeStrip
                 sbyte[] w = model.weights;
                 for (int i = last; i >= 0 && last - i < 20 && pieces[i].Start >= left; i--)
                 {
-                    int o = pieces[i].Row * 8;
+                    int o = pieces[i].Row * HeadCount;
                     if (last - i < 12) { s0 += w[o]; c0++; }
                     s2 += w[o + 2]; c2++;
                 }
                 for (int i = first; i < pieces.Count && i - first < 20 && pieces[i].End <= right; i++)
                 {
-                    int o = pieces[i].Row * 8;
+                    int o = pieces[i].Row * HeadCount;
                     if (i - first < 12) { s1 += w[o + 1]; c1++; }
                     s2 += w[o + 2]; c2++;
                 }
                 for (int i = 0; i < pieces.Count && c3 < 48; i++)
                 {
                     var p = pieces[i];
-                    if (p.End <= outerLeft || p.Start >= outerRight) { s3 += w[p.Row * 8 + 3]; c3++; }
+                    if (p.End <= outerLeft || p.Start >= outerRight) { s3 += w[p.Row * HeadCount + 3]; c3++; }
                 }
                 float[] sc = model.colScales;
                 return model.bias
@@ -280,14 +293,14 @@ namespace JTWorks.CodeStrip
                 for (int i = FirstPieceStartingAtOrAfter(start) - 1; i >= 0 && lc < 20 && pieces[i].Start >= left; i--)
                 {
                     if (pieces[i].End > start) continue;
-                    int o = pieces[i].Row * 8;
+                    int o = pieces[i].Row * HeadCount;
                     if (lc < 4) sl += w[o + 5];
                     scl += w[o + 7];
                     lc++;
                 }
                 for (int i = FirstPieceStartingAtOrAfter(end); i < pieces.Count && rc < 20 && pieces[i].End <= right; i++)
                 {
-                    int o = pieces[i].Row * 8;
+                    int o = pieces[i].Row * HeadCount;
                     if (rc < 4) sr += w[o + 6];
                     scl += w[o + 7];
                     rc++;
@@ -310,13 +323,13 @@ namespace JTWorks.CodeStrip
                 for (int i = FirstPieceStartingAtOrAfter(start) - 1; i >= 0 && count < 12 && pieces[i].Start >= left; i--)
                 {
                     if (pieces[i].End > start) continue;
-                    sum += w[pieces[i].Row * 8 + 4];
+                    sum += w[pieces[i].Row * HeadCount + 4];
                     count++;
                 }
                 leftCount = count;
                 for (int i = FirstPieceStartingAtOrAfter(end); i < pieces.Count && count - leftCount < 12 && pieces[i].End <= right; i++)
                 {
-                    sum += w[pieces[i].Row * 8 + 4];
+                    sum += w[pieces[i].Row * HeadCount + 4];
                     count++;
                 }
                 totalCount = count;
@@ -338,7 +351,7 @@ namespace JTWorks.CodeStrip
                 sbyte[] w = model.weights;
                 for (int i = first; i < pieces.Count && count < 24 && pieces[i].End <= stop; i++)
                 {
-                    int o = pieces[i].Row * 8;
+                    int o = pieces[i].Row * HeadCount;
                     del += w[o + 4];
                     if (count < 12) right += w[o + 1];
                     if (count < 20) clause += w[o + 2];
@@ -370,7 +383,7 @@ namespace JTWorks.CodeStrip
                 sbyte[] w = model.weights;
                 for (int i = last; i >= 0 && count < 24 && pieces[i].Start >= begin; i--)
                 {
-                    int o = pieces[i].Row * 8;
+                    int o = pieces[i].Row * HeadCount;
                     del += w[o + 4];
                     if (count < 12) left += w[o];
                     if (count < 20) clause += w[o + 2];

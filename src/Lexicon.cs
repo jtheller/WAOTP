@@ -219,7 +219,8 @@ namespace JTWorks.CodeStrip
         internal static readonly Regex MoneyBefore = new Regex(@"(?:\p{Sc}|\b" + Currency + @")[ \t]*$", I);
         internal static readonly Regex MoneyAfter = new Regex(@"^[ \t]*(?:\p{Sc}|" + Currency + @"\b|日元|美元|港元|人民[币幣])", I);
         internal static readonly Regex CurrencyToken = new Regex(@"^(?:" + Currency + @"[0-9]+|[0-9]+" + Currency + @")$", I);
-        internal static readonly Regex Units = new Regex(@"^[ \t]*(?:(?:seconds?|minutes?|hours?|days?)\b|秒|分[钟鐘]|小[时時])", I);
+        internal static readonly Regex Units = new Regex(
+            @"^[ \t]*(?:(?:seconds?|minutes?|hours?|days?|bytes?|ki?b|mi?b|gi?b|ti?b|ms|hz|px|fps)\b|秒|分[钟鐘]|小[时時]|字[节節]|比特|毫秒|千字[节節]|兆字[节節])", I);
 
         internal static readonly Regex Token = new Regex(
             @"(?<![a-zA-Z0-9_\-])(?:G-[0-9]{6}|[0-9](?: [0-9]){3,7}|[0-9]{2,4}(?:[ \-][0-9]{2,4}){1,2}|[a-zA-Z0-9]{2,8}(?:-[a-zA-Z0-9]{2,8}){1,2}|[a-zA-Z0-9]{4,16})(?![a-zA-Z0-9_\-])");
@@ -247,13 +248,10 @@ namespace JTWorks.CodeStrip
 
         internal static bool LooksMixed(string word)
         {
-            int digits = 0, changes = 0;
-            for (int i = 0; i < word.Length; i++)
-            {
-                if (Char.IsDigit(word[i])) digits++;
-                if (i > 0 && Char.IsDigit(word[i]) != Char.IsDigit(word[i - 1])) changes++;
-            }
-            return changes >= 2 || digits >= 2;
+            int changes = 0;
+            for (int i = 1; i < word.Length; i++)
+                if (Char.IsDigit(word[i]) != Char.IsDigit(word[i - 1])) changes++;
+            return changes >= 2;
         }
 
         internal static bool LooksOpaque(string word)

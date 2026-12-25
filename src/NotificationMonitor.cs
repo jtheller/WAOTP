@@ -59,10 +59,12 @@ namespace JTWorks.CodeStrip
             internal DateTimeOffset Time;
             internal string[] Text;
             internal string Digest;
-            internal Snapshot(uint id, DateTimeOffset time, string[] text)
+            internal string AppId;
+            internal string AppName;
+            internal Snapshot(uint id, DateTimeOffset time, string[] text, string appId, string appName)
             {
-                Id=id; Time=time; Text=text;
-                Digest=HashLines(text);
+                Id = id; Time = time; Text = text; AppId = appId; AppName = appName;
+                Digest = HashLines(text);
             }
         }
         internal static string HashLines(string[] lines)
@@ -81,7 +83,8 @@ namespace JTWorks.CodeStrip
             using(var hash=SHA256.Create())return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(text)));
         }
         private readonly Control ui;
-        private readonly Action<string, bool> onCode;
+        private readonly Action<string, bool, string, string> onCode;
+        private readonly Func<string, bool> isMuted;
         private readonly Action<Exception> onFault;
         private readonly Timer poll = new Timer();
         private UserNotificationListener listener;
@@ -91,9 +94,13 @@ namespace JTWorks.CodeStrip
         private int posted;
 
         internal NotificationMonitor(Control ui, Action<string, bool> onCode, Action<Exception> onFault)
+            : this(ui, (code, copyOnly, appId, appName) => onCode(code, copyOnly), null, onFault) { }
+
+        internal NotificationMonitor(Control ui, Action<string, bool, string, string> onCode, Func<string, bool> isMuted, Action<Exception> onFault)
         {
             this.ui = ui;
             this.onCode = onCode;
+            this.isMuted = isMuted;
             this.onFault = onFault;
             poll.Tick += delegate { Refresh(); };
         }
@@ -179,7 +186,23 @@ namespace JTWorks.CodeStrip
                     var binding = visual.GetBinding(KnownNotificationBindings.ToastGeneric);
                     var lines = binding != null ? binding.GetTextElements().Select(t => t.Text)
                         : visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text);
-                    snapshots.Add(new Snapshot(item.Id,item.CreationTime,lines.ToArray()));
+                    string appId = null, appName = null;
+                    try
+                    {
+                        var appInfo = item.AppInfo;
+                        if (appInfo != null)
+                        {
+                            appId = appInfo.AppUserModelId;
+                            var display = appInfo.DisplayInfo;
+                            if (display != null) appName = display.DisplayName;
+                        }
+                    }
+                    catch (Exception appEx)
+                    {
+                        if (!(appEx is ArgumentException || appEx is COMException || appEx is UnauthorizedAccessException ||
+                            appEx.HResult == unchecked((int)0x80070490))) throw;
+                    }
+                    snapshots.Add(new Snapshot(item.Id, item.CreationTime, lines.ToArray(), appId, appName));
                 }
                 catch (Exception ex)
                 {
@@ -193,10 +216,11 @@ namespace JTWorks.CodeStrip
             foreach (var snapshot in cursor.Advance(snapshots,n=>n.Id,n=>n.Time,n=>n.Digest).OrderBy(n=>n.Time))
             {
                 if (stopped) return;
+                if (isMuted != null && isMuted(snapshot.AppId)) continue;
                 bool copyOnly=false;
                 string code=await Task.Run(() => CodeReader.Extract(snapshot.Text,out copyOnly));
                 if (stopped) return;
-                if (code != null && cursor.Accept(snapshot.Id,Hash(code))) { CheckAccess(); onCode(code, copyOnly); }
+                if (code != null && cursor.Accept(snapshot.Id,Hash(code))) { CheckAccess(); onCode(code, copyOnly, snapshot.AppId, snapshot.AppName); }
             }
         }
 

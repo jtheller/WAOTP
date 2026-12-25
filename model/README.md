@@ -40,4 +40,36 @@ The [notice and password contrasts](../tests/detection/quotes.tsv) render 81 dis
 
 Version 2.3.2 adds an independent reference-role reader trained on [role contrasts](roles.tsv) and the existing training messages. It reads the nearest four subwords on either side and up to twenty on either side within the clause; the proposed value and the document-level heading are excluded. It only rejects named references and cannot select a new code. Input instructions and assignments remain stronger evidence. Neutral text is not treated as a reference merely because it lacks authentication words. Flattened inputs and independent headings are training augmentations. The original span/delivery projections are unchanged.
 
-The WAC4 resource is 5,487,124 bytes, SHA-256 `a32508e55b695a6f4c4f3871b42482ec657395fa9050192b6bcb989c35d5102a` (down from WAC3's 11,699,681 bytes and ~20.8 MB resident heap to ~6.7 MB resident heap, keeping all 485,619 subwords with zero collisions via 48-bit bucketed FNV hashes, `uint8` unigram costs, and symmetric per-column `int8` projections at 0.99978 min / 0.99990 mean cosine similarity). `model/pack_wac4.py` converts a WAC3 file to WAC4 using Python + `numpy`; `model/build_context.py` emits WAC4 directly when retraining from the pinned upstream embeddings. See the [2.3.2 quality record](../docs/QUALITY-2.3.2.md) for measured gains, known misses, and the unconfirmed original Google notification failure.
+The WAC4 resource was 5,487,124 bytes, SHA-256 `a32508e55b695a6f4c4f3871b42482ec657395fa9050192b6bcb989c35d5102a` (down from WAC3's 11,699,681 bytes and ~20.8 MB resident heap to ~6.7 MB resident heap, keeping all 485,619 subwords with zero collisions via 48-bit bucketed FNV hashes, `uint8` unigram costs, and symmetric per-column `int8` projections at 0.99978 min / 0.99990 mean cosine similarity).
+
+## Two-stage calibrated WAC5
+
+WAC5 adds a 9th projection (`col 8`: Stage A whole-document OTP delivery gate) trained strictly by [build_wac5.py](build_wac5.py) from the pinned upstream `potion-multilingual-128M@73908c3438cf03b6a01bcb9611d62b23d0726f08` embeddings using only `numpy` and `scipy`:
+
+- Stage B (`cols 0..7`: span, delivery, and reference-role heads) stays cleanly trained on `train.tsv`, `delivery.tsv`, and `roles.tsv` so desktop noise never corrupts candidate-level role decisions.
+- Stage A (`col 8`: `docGate`) trains with balanced L2 logistic regression (`C=0.05`) on `train.tsv`, `roles.tsv` (excluding the neutral boilerplate section), `delivery.tsv`, [gate-positives.tsv](gate-positives.tsv) (93 original multilingual OTP delivery examples balancing auth terminology), and [desktop-negatives.tsv](desktop-negatives.tsv) (269 realistic dev/CI/IM/system/commerce/travel/account-status negatives). Grouped 5-fold OOF reaches `AUC=0.9554` / `deskAUC=0.9863` (`Rec=94.0%`, `deskFPR=5.9%` at `GateThreshold=-0.4` before Stage B).
+- Checked-in resource: `5,925,222` bytes, `relRMSE=0.01476`, `minCos=0.99979`, `meanCos=0.99991`, SHA-256 `05d7d9b9b937a8f2e8dd56d55d475933bb1b438109e468fb9022665382271a50`.
+- Strict evidence contract: removes zero-evidence bare-token fallback (`standaloneShape` scores 53/55/60), requires two letter/digit transitions in `Lexicon.LooksMixed`, routes bare generic `Code:` without auth intent through Stage A, adds data/compute units (`bytes`, `KB`, `MB`, `字节`, etc.) to `Lexicon.Units`, excludes `#`-prefixed digits from soft inline `HasAuthIntent` fallback, and tightens the `structScore <= 78` veto floor from `-6.5` to `-1.5`.
+
+Rebuild WAC5 locally:
+
+~~~powershell
+python -B model/build_wac5.py --source <scratch-directory> --output model/context.bin.gz
+.\build.ps1 -Test
+~~~
+
+Measured comparison on DevG:
+
+| Metric | WAC3 (`v2.3.2`) | WAC4 (`v2.4.0`) | WAC5 (`feat/wac5-two-stage`) |
+| --- | ---: | ---: | ---: |
+| Model gz size | 11.16 MB | 5.23 MB | 5.65 MB |
+| `WAOTP.exe` size | 11.38 MB | 5.46 MB | 5.88 MB |
+| Cold load (first call) | 260.2 ms | 129.8 ms | 119.1–123.3 ms |
+| Managed heap delta | 20.74 MB | 6.70 MB | 7.14 MB |
+| Working set | 56.6 MB | 35.6 MB | 37.0–37.2 MB |
+| Blind `desktop-noise.tsv` FPR | — | 79/290 (27.2% / 272.4‰) | **4/290 (1.4% / 13.8‰)** |
+| `Test-MailProviders.ps1` | 545/545 | 545/545 | **545/545 (100.00%)** |
+| Offline precision / recall | 100.00% / 100.0%* | 100.00% / 100.0%* | 100.00% / 94.99% |
+| Public corpus precision / recall | 100.00% / 100.0%* | 100.00% / 100.0%* | 100.00% / 97.69% |
+
+`*` Excluding prior 16 offline and 14 corpus documented limits. Blind `desktop-noise.tsv` stays strictly separate from all training files and runs in `build.ps1 -Test` under `--noise-budget 5`. See the [2.3.2 quality record](../docs/QUALITY-2.3.2.md) for historical notes.

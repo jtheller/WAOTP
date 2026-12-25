@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -13,7 +14,8 @@ namespace JTWorks.CodeStrip
         Startup, StartupWindows, StartupOther, StartupUnavailable, StartupFailed, StartupWindowsHelp,
         Copy, CopyOnly, Copied, ClipboardBusy, CopyKey, CopyOnlyKey, ClipboardBusyKey, Dismiss, DismissHelp, Updates, UpdateCheck, UpdateInstall,
         UpdateAuto, UpdateNotes, UpdateIdle, UpdateChecking, UpdateCurrent, UpdateAvailable,
-        UpdateDownloading, UpdateWaiting, UpdateStarting, UpdateInvalid, UpdateFailed, UpdateManual
+        UpdateDownloading, UpdateWaiting, UpdateStarting, UpdateInvalid, UpdateFailed, UpdateManual,
+        MuteLastApp, MutedApps, UnmuteApp, NoMutedApps
     }
 
     internal static class Strings
@@ -76,6 +78,10 @@ namespace JTWorks.CodeStrip
                 case Caption.UpdateInvalid: return chinese ? "更新校验失败，未安装" : "Update verification failed; nothing was installed";
                 case Caption.UpdateFailed: return chinese ? "未能完成更新，可重试或查看发布说明" : "Update could not complete. Retry or view release notes.";
                 case Caption.UpdateManual: return chinese ? "此启动方式需从发布页手动更新" : "Use the release page to update this copy";
+                case Caption.MuteLastApp: return chinese ? "忽略来自「{0}」的通知" : "Mute notifications from {0}";
+                case Caption.MutedApps: return chinese ? "已忽略的应用" : "Muted apps";
+                case Caption.UnmuteApp: return chinese ? "取消忽略「{0}」" : "Unmute {0}";
+                case Caption.NoMutedApps: return chinese ? "暂无" : "None";
                 default: throw new ArgumentOutOfRangeException("key");
             }
         }
@@ -122,6 +128,72 @@ namespace JTWorks.CodeStrip
                 return tag == "zh-CN" ? Language.Chinese : tag == "en" ? Language.English : Language.System;
             }
             set { Write("Language", value == Language.Chinese ? "zh-CN" : value == Language.English ? "en" : "system", RegistryValueKind.String); }
+        }
+
+        internal static string[] MutedApps
+        {
+            get { return Read("MutedApps", new string[0]) as string[] ?? new string[0]; }
+            set { Write("MutedApps", value ?? new string[0], RegistryValueKind.MultiString); }
+        }
+    }
+
+    // Local per-app mute list keyed strictly by AppUserModelId (plus optional
+    // display label for the tray menu). Never stores notification text or codes.
+    internal sealed class MutedAppStore
+    {
+        private readonly Dictionary<string, string> entries = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        internal MutedAppStore(IEnumerable<string> serialized = null)
+        {
+            if (serialized == null) return;
+            foreach (string raw in serialized)
+            {
+                if (String.IsNullOrWhiteSpace(raw)) continue;
+                int tab = raw.IndexOf('\t');
+                string id = (tab < 0 ? raw : raw.Substring(0, tab)).Trim();
+                string label = tab < 0 ? "" : raw.Substring(tab + 1).Trim();
+                if (id.Length == 0) continue;
+                entries[id] = label.Length > 0 ? label : id;
+            }
+        }
+
+        internal int Count { get { return entries.Count; } }
+
+        internal bool IsMuted(string appId)
+        {
+            return !String.IsNullOrWhiteSpace(appId) && entries.ContainsKey(appId.Trim());
+        }
+
+        internal bool Mute(string appId, string displayName)
+        {
+            if (String.IsNullOrWhiteSpace(appId)) return false;
+            string id = appId.Trim();
+            string label = String.IsNullOrWhiteSpace(displayName) ? id : displayName.Trim();
+            string existing;
+            if (entries.TryGetValue(id, out existing) && existing == label) return false;
+            entries[id] = label;
+            return true;
+        }
+
+        internal bool Unmute(string appId)
+        {
+            return !String.IsNullOrWhiteSpace(appId) && entries.Remove(appId.Trim());
+        }
+
+        internal KeyValuePair<string, string>[] Snapshot()
+        {
+            var list = new List<KeyValuePair<string, string>>(entries);
+            list.Sort((a, b) => String.Compare(a.Value, b.Value, StringComparison.CurrentCultureIgnoreCase));
+            return list.ToArray();
+        }
+
+        internal string[] Serialize()
+        {
+            var snap = Snapshot();
+            var lines = new string[snap.Length];
+            for (int i = 0; i < snap.Length; i++)
+                lines[i] = snap[i].Key.Replace("\t", " ") + "\t" + snap[i].Value.Replace("\t", " ");
+            return lines;
         }
     }
 }

@@ -5,10 +5,14 @@ using System.Text.RegularExpressions;
 namespace JTWorks.CodeStrip
 {
     // Thin, unified OTP extractor over the unidirectional pipeline:
-    //   Lexicon -> MessageAnalysis -> LexicalModel (WAC4) -> arbitration below.
+    //   Lexicon -> MessageAnalysis -> LexicalModel (WAC5: Stage A docGate +
+    //   Stage B span/delivery/reference) -> arbitration below.
     // Exposes the exact Extract(...) signatures used by NotificationMonitor and tests.
     internal static class CodeReader
     {
+        // Log-odds threshold frozen from model/build_wac5.py grouped 5-fold OOF
+        // (Rec 94.0%, desktop-negative FPR 5.9% before Stage B).
+        private const double GateThreshold = -0.4;
         private static readonly double Log2 = Math.Log(2);
         private static readonly double Log3 = Math.Log(3);
 
@@ -31,6 +35,8 @@ namespace JTWorks.CodeStrip
             var direct = new Choice();
             var fallbackChoice = new Choice();
             bool repeatedDomain = false;
+            bool specificBound = false;
+            int fallbackScore = 0;
             foreach (var c in msg.Candidates)
             {
                 if (msg.DomainCode != null && c.Value == msg.DomainCode && c.StructuralScore > 0)
@@ -40,11 +46,14 @@ namespace JTWorks.CodeStrip
                 {
                     direct.Offer(c.Value, 1);
                     if (c.HasAlternative) direct.Offer(c.AlternativeValue, 1);
+                    if (!msg.GenericCredentialSlots.Contains(c.Start)) specificBound = true;
                 }
                 else if (c.IsAssignedField && c.IsPhrase)
                 {
                     direct.Offer(c.Value, 1);
+                    if (!msg.GenericCredentialSlots.Contains(c.Start)) specificBound = true;
                 }
+                if (c.StructuralScore > fallbackScore) fallbackScore = c.StructuralScore;
                 fallbackChoice.Offer(c.Value, c.StructuralScore);
             }
 
@@ -57,17 +66,19 @@ namespace JTWorks.CodeStrip
             }
 
             bool bound = direct.HasOffer;
+            bool genericOnly = bound && !specificBound && !msg.HasAuthIntent;
             string fallback = bound || msg.RequiresValue ? direct.Value : fallbackChoice.Value;
 
-            // Origin-bound SMS, explicit password assignments (including contradictions),
-            // and visibly redacted bodies carry stronger evidence than statistical inference.
-            if (msg.CopyOnly || bound || msg.HasRedaction) return fallback;
+            // Origin-bound SMS, explicit non-generic credential assignments
+            // (including contradictions), and visibly redacted bodies carry
+            // stronger evidence than statistical inference.
+            if (msg.CopyOnly || (bound && !genericOnly) || msg.HasRedaction) return fallback;
 
-            // Stage 3: Unified cross-lingual candidate scoring and reference veto.
-            return Arbitrate(msg, fallback);
+            // Stage 3: Two-stage cross-lingual scoring (Stage A docGate + Stage B span/role).
+            return Arbitrate(msg, fallback, fallbackScore, genericOnly);
         }
 
-        private static string Arbitrate(MessageAnalysis msg, string fallback)
+        private static string Arbitrate(MessageAnalysis msg, string fallback, int fallbackScore, bool genericOnly)
         {
             var pool = new List<Candidate>(msg.Candidates.Count);
             foreach (var c in msg.Candidates)
@@ -77,9 +88,16 @@ namespace JTWorks.CodeStrip
                 if (msg.IsQuantity(c.Start, c.End)) continue;
                 pool.Add(c);
             }
-            if (pool.Count == 0 || msg.Candidates.Count >= 96) return fallback;
+            if (pool.Count == 0 || msg.Candidates.Count >= 96) return genericOnly ? null : fallback;
 
             var doc = msg.Document();
+            // Stage A: Whole-document OTP delivery gate suppresses non-OTP desktop,
+            // dev, CI, IM, commerce, and status messages before Stage B fires.
+            // Only explicit non-generic credential declarations (score >= 110)
+            // bypass a closed gate.
+            double gateScore = doc.GateScore();
+            bool gateOpen = gateScore >= GateThreshold;
+            if (!gateOpen && (genericOnly || fallback == null || fallbackScore < 110)) return null;
 
             // Apply the local reference-role reader uniformly to both inferred and fallback spans.
             var active = new List<Candidate>(pool.Count);
@@ -137,7 +155,8 @@ namespace JTWorks.CodeStrip
             if (fallback == null && second != null && IsCredible(best, 1.25) && IsCredible(second, 1.25)) return null;
             if (best.Value == fallback)
             {
-                if (best.SemanticScore > -6.5) return fallback;
+                double floor = fallbackScore <= 78 ? -1.5 : -6.5;
+                if (best.SemanticScore > floor) return fallback;
                 // A sole value directly after a localized credential label (e.g., "…:")
                 // must not be vetoed by unrelated footer/boilerplate outside that field.
                 if (second == null && !best.IsDateLike && IsDirectCredentialPrompt(msg.Text, best.Start))
@@ -147,7 +166,7 @@ namespace JTWorks.CodeStrip
             if (IsCredible(best, 1.65) && (second == null || best.SemanticScore - second.SemanticScore >= 1.8) &&
                 (fallback == null || (!Double.IsNegativeInfinity(prior) && prior <= -2.0 && best.SemanticScore >= 3.5)))
                 return best.Value;
-            return fallback;
+            return gateOpen || (!genericOnly && fallbackScore >= 110) ? fallback : null;
         }
 
         private static bool IsCredible(Candidate c, double numericThreshold)

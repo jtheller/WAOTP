@@ -227,7 +227,8 @@ inline/porkbun-enter	core/mail	en	lines	VXQKJZMPTR	Porkbun\nporkbun.com | Email 
 inline/porkbun-lines	core/mail	en	lines	VXQKJZMPTR	Mail\nporkbun.com | Email Code\nVXQKJZMPTR\nThis message was sent automatically.
 inline/x-leading-zero	core/mail	en	lines	X008129	Verify your account\nX008129 is your verification code.
 inline/digits-is-suffix	core/mail	en	lines	008129IS	Verify your account\n008129IS is your verification code.
-inline/solo-opaque	core/mail	en	lines	VXQKJZMPTR	VXQKJZMPTR
+# Deliberately retired under WAC5: bare zero-evidence tokens stay silent.
+inline/solo-opaque	core/noise	en	lines	-	VXQKJZMPTR
 inline/email-addr-decoy	core/mail	en	lines	MVQTRPKX	Porkbun\nMvQTRPKX@example.test\nTwo-step verification\nMVQTRPKX
 inline/lower-alpha	core/mail	en	lines	qvxtrmjksn	Email code: qvxtrmjksn.
 inline/mixed-long-16	core/mail	en	lines	BKSTVQ9M4ZR2JNH7	Finish signing in\nType BKSTVQ9M4ZR2JNH7 on the device.
@@ -259,3 +260,33 @@ inline/word-han-unquoted	core/field	zh	lines	青山见	动态口令：青山见�
 inline/app-hash-with-code	core/protocol	en	lines	018276	Your verification code is 018276\nE4rTv36BQy8
 inline/ordinary-hello	core/noise	en	lines	-	HELLO
 inline/empty	core/noise	-	lines	-	
+tech/sha256-bare	core/noise	en	both	-	SHA-256
+tech/sha512-bare	core/noise	en	both	-	SHA-512
+tech/aes256-bare	core/noise	en	both	-	AES-256
+tech/rsa3072-bare	core/noise	en	both	-	RSA-3072
+tech/arm64-bare	core/noise	en	both	-	ARM-64
+tech/x86-64-bare	core/noise	en	both	-	X86-64
+tech/tls13-bare	core/noise	en	both	-	TLS-13
+tech/utf16-bare	core/noise	en	both	-	UTF-16
+tech/crc32-bare	core/noise	en	both	-	CRC-32
+tech/iso8601-bare	core/noise	en	both	-	ISO-8601
+tech/rfc7519-bare	core/noise	en	both	-	RFC-7519
+tech/http404-bare	core/noise	en	both	-	HTTP-404
+tech/cve2026-bare	core/noise	en	both	-	CVE-2026
+tech/base64-bare	core/noise	en	both	-	BASE-64
+tech/hmac256-bare	core/noise	en	both	-	HMAC-256
+tech/win11-bare	core/noise	en	both	-	WIN-11
+tech/net48-bare	core/noise	en	both	-	NET-48
+tech/covid19-bare	core/noise	en	both	-	COVID-19
+tech/pr1234-bare	core/noise	en	both	-	PR-1234
+tech/sha256-zh-verify	core/noise	zh	both	-	TRGentic\n已验证 SHA-256 摘要，准备发布。
+tech/sha256-zh-check	core/noise	zh	both	-	TRGentic\n校验 SHA-256 签名
+tech/sha256-en-verify	core/noise	en	both	-	TRGentic\nPlease verify your SHA-256 checksum.
+tech/sha256-en-signed	core/noise	en	both	-	TRGentic\nSigned with RSA-3072 / SHA-256.
+tech/device-arm64	core/noise	en	both	-	New sign-in detected\nDevice: ARM-64
+tech/algo-aes256	core/noise	en	both	-	Account security\nAlgorithm: AES-256
+tech/signin-tls-sha	core/noise	en	both	-	Sign-in check\nUsing TLS-12 and SHA-256
+tech/hash-label	core/noise	en	both	-	SHA-256: abcdef012345
+tech/labelled-sha256	core/field	en	lines	SHA-256	Your security code is SHA-256
+tech/labelled-otp-sha256	core/field	en	lines	SHA-256	OTP: SHA-256
+tech/labelled-a12345	core/field	en	lines	A12345	Your verification code is A12345

@@ -57,6 +57,7 @@ namespace JTWorks.CodeStrip
         internal readonly bool HasCodeNoun;
         internal readonly bool HasSupportingText;
         internal readonly HashSet<int> CredentialSlots = new HashSet<int>();
+        internal readonly HashSet<int> GenericCredentialSlots = new HashSet<int>();
         internal readonly HashSet<int> AccountSlots = new HashSet<int>();
         internal readonly List<Match> Hints = new List<Match>();
         internal readonly List<Candidate> Candidates = new List<Candidate>();
@@ -271,15 +272,16 @@ namespace JTWorks.CodeStrip
                     });
                     continue;
                 }
-                if (String.Equals(m.Groups["credential"].Value, "code", StringComparison.OrdinalIgnoreCase) &&
-                    Lexicon.NonAuthCodeQualifier.IsMatch(Left(Text, m.Index, 24))) continue;
+                bool genericCode = String.Equals(m.Groups["credential"].Value, "code", StringComparison.OrdinalIgnoreCase);
+                if (genericCode && Lexicon.NonAuthCodeQualifier.IsMatch(Left(Text, m.Index, 24))) continue;
                 while (pos < end && (Char.IsWhiteSpace(Text[pos]) || "([（【「『«„“‘\"'#".IndexOf(Text[pos]) >= 0)) pos++;
                 if (pos < end)
                 {
                     CredentialSlots.Add(pos);
+                    if (genericCode) GenericCredentialSlots.Add(pos);
                     if (account) AccountSlots.Add(pos);
                 }
-                if (account || (m.Groups["separator"].Success && (pos >= end ||
+                if (account || (!genericCode && m.Groups["separator"].Success && (pos >= end ||
                     !Lexicon.ForwardReference.IsMatch(Text.Substring(pos, Math.Min(28, end - pos))))))
                     requiresValue = true;
             }
@@ -382,7 +384,7 @@ namespace JTWorks.CodeStrip
             {
                 if (token.Index != 0 || token.Length != raw.Length) continue;
                 string flat = raw.Replace(" ", "").Replace("-", "");
-                if (Lexicon.LooksMixed(flat) || Lexicon.LooksOpaque(flat)) return true;
+                if (Lexicon.IsAllDigits(flat) || Lexicon.LooksMixed(flat) || Lexicon.LooksOpaque(flat)) return true;
             }
             int runs = 0, longest = 0, run = 0;
             foreach (char c in raw)
@@ -693,17 +695,15 @@ namespace JTWorks.CodeStrip
                             if (isPrompted) structScore = 99;
                             else if (isOnOwnLine) structScore = isHeading ? 84 : 93;
                             else if ((!HasDetails || LocalIntent || (nearHint && !HasVisibleNoise)) &&
+                                !(digits && InRange(Text, token.Index - 1, "#＃")) &&
                                 ((opaque && upper) || mixed || (digits && (compact.Length >= 5 || LocalIntent))))
                                 structScore = 78;
                         }
                     }
-                    if (structScore == 0 && !HasDetails && !HasVisibleNoise && !dateLike)
+                    if (structScore == 0 && !HasDetails && !HasVisibleNoise && !dateLike &&
+                        !letters && compact.Length <= 8 && HasSupportingText)
                     {
-                        bool standaloneShape = letters ? upper && opaque : compact.Length <= (digits ? 8 : 10) && (!HasAuthIntent || digits || mixed);
-                        if (standaloneShape && isOnOwnLine) structScore = isHeading ? 53 : 60;
-                        else if (standaloneShape && lineEnd - lineStart <= 50 && IsPadding(Text, end, lineEnd) &&
-                            Lexicon.SenderPrefix.IsMatch(Text.Substring(lineStart, token.Index - lineStart))) structScore = 55;
-                        else if (!letters && compact.Length <= 8 && HasSupportingText) structScore = 40;
+                        structScore = 40;
                     }
                     if (assignedField)
                     {

@@ -1,0 +1,98 @@
+# Original positive OTP delivery notifications strictly for Stage A docGate (col 8).
+# Balanced against model/desktop-negatives.tsv so real auth terms (email, mail,
+# code, OTP, PIN, passcode, reset code, login code) are never falsely penalized
+# by train.tsv's synonym-only phrasing. Never copied from any test, provider,
+# corpus, holdout, or desktop-noise suite.
+en	Email Code\n{v}\nEnter this code to continue signing in.
+en	Email Code\n{v}\nThis message was sent automatically.
+en	Mail\nYour one-time OTP is {v}. It expires in ten minutes.
+en	One-time passcode\nOTP: {v}\nKeep this code private.
+en	Account verification\n{v}\nUse this verification code in your browser.
+en	Login code\nYour login code is {v}. If you did not request it, ignore this email.
+en	Security code\n{v}\nDo not share this security code with anyone.
+en	Verify your email\nYour email verification code is {v}.
+en	Email verification\nEnter {v} to confirm your email address.
+en	Two-factor authentication\nYour 2FA code is {v}.
+en	MFA code\nPlease enter {v} to finish logging in.
+en	Password reset code\nUse {v} to reset your password.
+en	Verification code\nYour code for this sign-in is {v}.
+en	Sign-in code\n{v} expires in 5 minutes.
+en	Confirm your account\nUse OTP {v} on the open tab.
+en	Mail\nAuthentication code: {v}\nDo not forward this email.
+en	Short-lived OTP\n{v}\nEnter it on the page that asked for verification.
+en	Email\nYour temporary PIN is {v}.
+en	Email\nUse this code to verify your phone: {v}.
+en	Access code\n{v} will verify your new device.
+en	Account recovery\nEnter recovery code {v} to regain access.
+en	Mail\nVerify your identity with code {v}.
+en	Identity check\nPlease type {v} into the sign-in box.
+en	New login attempt\nApprove with the one-time code {v}.
+en	Your request to sign in\nType {v} to prove it is you.
+en	Device verification\n{v}\nOnly enter this on our official site.
+en	Purchase confirmation\nTransaction passcode: {v}.
+en	Mail\nYour confirmation code is {v}.
+en	OTP notification\n{v} is your one-time password.
+en	Email\nA sign-in needs your approval. Use code {v}.
+zh	邮件验证码\n{v}\n请在登录页面输入，十分钟内有效。
+zh	安全验证\n您的验证码为 {v}，请勿泄露给他人。
+zh	登录验证\n本次登录动态口令：{v}，非本人操作请忽略。
+zh	身份核验\n校验码 {v}，仅用于本次操作。
+zh	重置密码\n您的重置验证码是 {v}，请及时填写。
+zh	绑定手机\n一次性密码：{v}，请勿转发。
+zh	双重验证\n请输入 {v} 完成登录确认。
+zh	账户验证\n邮箱验证码：{v}，五分钟后失效。
+zh	交易确认\n本次支付授权码：{v}。
+zh	新设备登录\n请填入认证码 {v} 以确认是您本人。
+zh	注册验证\n您的注册码为 {v}，请在网页中输入。
+zh	快速登录\n本次 OTP 为 {v}。
+ja	メール認証\n認証コード：{v}\n画面に入力してください。
+ja	ログイン確認\n確認コードは {v} です。有効期限は10分です。
+ja	本人確認\nワンタイムパスワード：{v}\n第三者に教えないでください。
+ja	パスワード再設定\n認証コード {v} をご入力ください。
+ja	二段階認証\nログイン用コード：{v}。
+ja	新規端末ログイン\n{v} を入力して認証を完了してください。
+ko	이메일 인증\n인증번호: {v}\n로그인 화면에 입력해 주세요.
+ko	본인 확인\n일회용 코드 {v}를 입력하여 계속 진행하세요.
+ko	보안 코드\n확인 코드: {v}. 다른 사람과 공유하지 마세요.
+ko	비밀번호 재설정\n인증 코드 {v}.
+fr	Code par e-mail\nVotre code de vérification est {v}.
+fr	Connexion sécurisée\nCode OTP : {v}. Ne le partagez pas.
+fr	Vérification de l’e-mail\nEntrez le code {v} pour continuer.
+fr	Réinitialisation\nCode de confirmation : {v}.
+de	E-Mail-Code\nDein Bestätigungscode lautet {v}.
+de	Anmeldung bestätigen\nEinmalcode: {v}. Bitte nicht weitergeben.
+de	Sicherheitscode\nGib {v} ein, um fortzufahren.
+de	Passwort zurücksetzen\nVerifizierungscode: {v}.
+es	Código por correo\nTu código de verificación es {v}.
+es	Inicio de sesión\nCódigo OTP: {v}. No lo compartas con nadie.
+es	Confirmar correo\nIntroduce el código {v} en la pantalla.
+es	Restablecer contraseña\nCódigo de seguridad: {v}.
+it	Codice email\nIl tuo codice di verifica è {v}. Non condividerlo.
+it	Accesso richiesto\nCodice OTP: {v}. Inseriscilo per continuare.
+it	Conferma account\nUsa il codice di sicurezza {v}.
+pt	Código por e-mail\nSeu código de verificação é {v}.
+pt	Acesso à conta\nCódigo OTP: {v}. Não compartilhe.
+pt	Redefinir senha\nDigite o código {v} para confirmar.
+nl	E-mailcode\nJe verificatiecode is {v}. Deel deze niet.
+nl	Aanmelden\nEenmalige code: {v}.
+pl	Kod e-mail\nTwój kod weryfikacyjny to {v}. Nie udostępniaj go.
+pl	Logowanie\nJednorazowy kod OTP: {v}.
+tr	E-posta kodu\nDoğrulama kodunuz: {v}. Kimseyle paylaşmayın.
+tr	Giriş onayı\nTek kullanımlık şifre: {v}.
+ru	Код из письма\nВаш код подтверждения: {v}. Никому не сообщайте.
+ru	Подтверждение входа\nОдноразовый код: {v}.
+uk	Код із листа\nВаш код підтвердження: {v}. Не передавайте його.
+ro	Cod de verificare\nCodul dvs. de verificare este {v}.
+sv	E-postkod\nDin verifieringskod är {v}. Dela den inte.
+id	Kode email\nKode verifikasi Anda adalah {v}. Jangan bagikan.
+vi	Mã email\nMã xác minh của bạn là {v}. Không chia sẻ.
+ar	رمز البريد\nرمز التحقق الخاص بك هو {v}. لا تشاركه.
+ar	تأكيد الدخول\nكلمة المرور لمرة واحدة: {v}.
+hi	ईमेल कोड\nआपका सत्यापन कोड {v} है। इसे साझा न करें।
+bn	ইমেইল কোড\nআপনার যাচাইকরণ কোড {v}। কাউকে জানাবেন না।
+he	קוד אימייל\nקוד האימות שלך הוא {v}.
+th	รหัสอีเมล\nรหัสยืนยันของคุณคือ {v}
+cs	E-mailový kód\nVáš ověřovací kód je {v}.
+hu	E-mail kód\nAz ellenőrző kód: {v}.
+fi	Sähköpostikoodi\nVahvistuskoodisi on {v}.
+el	Κωδικός email\nΟ κωδικός επαλήθευσής σας είναι {v}.

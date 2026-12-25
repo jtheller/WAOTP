@@ -1,0 +1,150 @@
+# Blind desktop / developer / IM / system / commerce / account-status noise suite.
+# NONE of these messages appear in model/train.tsv, roles.tsv, delivery.tsv, or
+# model/desktop-negatives.tsv. Measures real-world false-positive rate per 1,000 toasts.
+# Format: id<TAB>category<TAB>lang<TAB>mode<TAB>expected<TAB>text
+dn/gh-pr-commit	desktop-noise/dev	en	both	-	GitHub\nPR #1234 merged\nCommit a7f3c9b2 pushed to main.
+dn/gh-run-fail	desktop-noise/dev	en	both	-	GitHub\nWorkflow failed\nRun 51763625104 failed on windows-11-arm.
+dn/gh-artifact-hash	desktop-noise/dev	en	both	-	GitHub\nBuild passed\nArtifact hash: 8a2f9b1c4d3e
+dn/trg-commit	desktop-noise/dev	zh	both	-	TRGentic\nWAOTP 任务已完成\nCommit 3a9e800 已推送。
+dn/trg-verify-sha	desktop-noise/dev	zh	both	-	TRGentic\n验证完成\n4b5fef17 通过全部测试。
+dn/trg-pr-pid	desktop-noise/dev	zh	both	-	TRGentic\n正在检查 PR #42\nPID 18420 运行中
+dn/vscode-port	desktop-noise/dev	en	both	-	VS Code\nServer listening on port 8080
+dn/docker-exit	desktop-noise/dev	en	both	-	Docker\nContainer 8a2f9b1c3d4e exited with 137
+dn/win-update-kb	desktop-noise/sys	en	both	-	Windows Update\nKB5048667 is ready to install.
+dn/defender-scan	desktop-noise/sys	en	both	-	Windows Defender\nScan complete. 48291 files scanned.
+dn/ps-exit-hr	desktop-noise/dev	en	both	-	PowerShell\nProcess 19284 exited with 0x80070490
+dn/nginx-502	desktop-noise/dev	en	both	-	Nginx\nUpstream error 502 on node-03
+dn/csc-err	desktop-noise/dev	en	both	-	Compiler\nError CS0136 at line 667
+dn/git-head	desktop-noise/dev	en	both	-	Git\nHEAD is now at 9f8a7c6b
+dn/ci-checksum	desktop-noise/dev	en	both	-	CI\nPassed: 1502/1502 in 17s. Checksum 4e2d1e2f.
+dn/ci-verify-build	desktop-noise/dev	en	both	-	CI\nVerify build 482910
+dn/devr-bytes	desktop-noise/dev	zh	both	-	DevR\n已验证 482910 字节
+dn/rel-size-bare	desktop-noise/dev	en	both	-	Release\nv2.4.0\n5778969
+dn/rel-bytes	desktop-noise/dev	en	both	-	Release\n5778969 bytes uploaded
+dn/rel-digest	desktop-noise/dev	en	both	-	Release\nChecking digest a2713c47ec83
+dn/rel-exe-hash	desktop-noise/dev	en	both	-	Release\nWAOTP-2.4.0-Setup.exe\n1f9b730564b5
+dn/im-room-zh	desktop-noise/im	zh	both	-	微信\n张三\n我在 1204 室等你
+dn/im-time-zh	desktop-noise/im	zh	both	-	微信\n李四\n明天 1430 开会
+dn/im-pw-chat-zh	desktop-noise/im	zh	both	-	微信\n王五\n密码忘了，帮我查一下 8842
+dn/im-verified-zh	desktop-noise/im	zh	both	-	微信\n小明\n刚刚验证过了，确实是 123456
+dn/slack-staging	desktop-noise/im	en	both	-	Slack\n#eng\nConfirmed in staging, issue 48291.
+dn/slack-pod	desktop-noise/im	en	both	-	Slack\n#ops\nRestarted pod a7f9c2b1, latency back to normal.
+dn/discord-room	desktop-noise/im	en	both	-	Discord\nAlex\nJoin room 849201
+dn/discord-member	desktop-noise/im	en	both	-	Discord\nBot\nVerification passed! Member #4821.
+dn/teams-meeting	desktop-noise/im	en	both	-	Teams\nMeeting ID: 482910384
+dn/zoom-meeting	desktop-noise/im	en	both	-	Zoom\nJoin our meeting\nMeeting ID: 842 9103 8492
+dn/flight-gate	desktop-noise/travel	en	both	-	Outlook\nFlight CA1234\nYour boarding gate is B12.
+dn/table-confirm	desktop-noise/commerce	en	both	-	Outlook\nYour table is ready\nConfirmation: 849201
+dn/invoice-due	desktop-noise/commerce	en	both	-	Outlook\nInvoice #482910\nAmount due: 4,200 JPY
+dn/verified-id	desktop-noise/status	en	both	-	Outlook\nReset complete\nYour account is verified. ID 849201.
+dn/login-ipv6	desktop-noise/status	en	both	-	Outlook\nLogin alert\nNew login from IPv6 2001:db8:85a3::8a2e
+dn/bare-build	desktop-noise/bare	en	both	-	Mail\nBuild 26100
+dn/bare-digits-5	desktop-noise/bare	en	both	-	Mail\n26100
+dn/bare-digits-6	desktop-noise/bare	en	both	-	Mail\n482910
+dn/bare-hex-8	desktop-noise/bare	en	both	-	Mail\nA7F9C2B1
+dn/bare-alpha-8	desktop-noise/bare	en	both	-	Mail\nQXVTYKAZ
+dn/bare-kb	desktop-noise/sys	en	both	-	Mail\nKB5048667
+dn/bare-cve	desktop-noise/sys	en	both	-	Mail\nCVE-2026-12345
+dn/bare-uuid	desktop-noise/dev	en	both	-	Mail\nUUID: 550e8400-e29b-41d4
+dn/macos-ver	desktop-noise/sys	en	both	-	Mail\nmacOS 15.2 (24C101)
+dn/win11-build	desktop-noise/sys	en	both	-	Mail\nWindows 11 Build 26100.2894
+dn/gpu-driver	desktop-noise/sys	zh	both	-	Mail\n显卡驱动 566.36\nID: 849201
+dn/loyalty-pts	desktop-noise/commerce	en	both	-	Mail\nYou have 4829 points! Redeem today.
+dn/miles	desktop-noise/commerce	en	both	-	Mail\nEarn 12500 miles on your next flight.
+dn/sale-save20	desktop-noise/commerce	en	both	-	Mail\nSale ends 12/31! Code: SAVE20
+dn/checkout-save20	desktop-noise/commerce	en	both	-	Mail\nUse SAVE20 at checkout for 20% off.
+dn/verif-failed	desktop-noise/status	en	both	-	Mail\nYour verification failed. Try again later. (4012)
+dn/sec-passed-log	desktop-noise/status	en	both	-	Mail\nSecurity check passed. Log #928412.
+dn/verified-pay	desktop-noise/commerce	en	both	-	Mail\nWe verified your payment of 12800 yen.
+dn/verified-member-zh	desktop-noise/status	zh	both	-	Mail\n您的身份已验证通过，会员编号 849201。
+dn/tx-voucher-zh	desktop-noise/commerce	zh	both	-	Mail\n本次交易确认成功，凭证号 928412。
+dn/zip-zh	desktop-noise/commerce	zh	both	-	Mail\n请核对收货地址邮编 100080。
+dn/meeting-zh	desktop-noise/im	zh	both	-	Mail\n会议已开始，会议号 849201。
+dn/chrome-dl	desktop-noise/sys	en	both	-	Chrome\nDownload complete\nWAOTP-2.4.0-Setup.exe (5778 KB)
+dn/steam-build	desktop-noise/sys	en	both	-	Steam\nGame update\nBuild 16482910 downloaded.
+dn/ts-err	desktop-noise/dev	en	both	-	VS Code\nTypeScript 5.8\nTS2322: Type string is not assignable
+dn/py-line	desktop-noise/dev	en	both	-	Python\nTraceback line 1024
+dn/cf-ray	desktop-noise/dev	en	both	-	Cloudflare\nRay ID: 8a2f9b1c4d3e7f12
+dn/aws-req	desktop-noise/dev	en	both	-	AWS\nRequestId: 8a2f9b1c
+dn/dd-host	desktop-noise/dev	en	both	-	Datadog\nAlert triggered\nHost i-0a7f9c2b1d4e
+dn/stripe-ch	desktop-noise/commerce	en	both	-	Stripe\nSucceeded\nch_3Q9a2B8c4D
+dn/paypal-receipt	desktop-noise/commerce	en	both	-	PayPal\nYou sent $128.00 to Alex\nReceipt 482910
+dn/ups-track	desktop-noise/commerce	en	both	-	UPS\nDelivered\n1Z999AA10123456784
+dn/fedex-track	desktop-noise/commerce	en	both	-	FedEx\nOut for delivery\n7489 2910 3847
+dn/gh-pr-approve	desktop-noise/dev	en	both	-	GitHub\nYour pull request #1234 was approved by alice
+dn/gh-check-ok	desktop-noise/dev	en	both	-	GitHub\nCheck 51763625104 succeeded
+dn/linear-issue	desktop-noise/dev	en	both	-	Linear\nIssue ENG-4821 assigned to you
+dn/jira-ticket	desktop-noise/dev	en	both	-	Jira\nTicket PROJ-9284 moved to Done
+dn/sentry-issue	desktop-noise/dev	en	both	-	Sentry\nNew issue JAVASCRIPT-482A in production
+dn/notion-q4	desktop-noise/dev	en	both	-	Notion\nAlice mentioned you in Q4-2026 Planning
+dn/spotify-track	desktop-noise/social	en	both	-	Spotify\nNow playing\nTrack 0421
+dn/bilibili-bv	desktop-noise/social	zh	both	-	Bilibili\n动态\nUP主发布了新视频 BV1A7b9C2d4
+dn/tg-port-zh	desktop-noise/im	zh	both	-	Telegram\nBob\n端口改成 5173 了，别用 8080 了
+dn/tg-latency-zh	desktop-noise/im	zh	both	-	Telegram\nOps\n节点 hk-02 延迟 128ms
+dn/tg-hash-zh	desktop-noise/im	zh	both	-	Telegram\nAlice\n你帮我验一下 a7b9c2d4 这个 hash
+dn/sha256-bare	desktop-noise/tech	en	both	-	SHA-256
+dn/sha256-zh-verify	desktop-noise/tech	zh	both	-	TRGentic\n已验证 SHA-256 摘要，准备发布。
+dn/aes256-bare	desktop-noise/tech	en	both	-	AES-256
+dn/arm64-device	desktop-noise/tech	en	both	-	New sign-in detected\nDevice: ARM-64
+dn/algo-aes256	desktop-noise/tech	en	both	-	Account security\nAlgorithm: AES-256
+dn/ja-pr-merge	desktop-noise/dev	ja	both	-	GitHub\nPR #9812 が main にマージされました。
+dn/ja-sha	desktop-noise/tech	ja	both	-	CI\nSHA-256 の検証に成功しました。
+dn/ja-room	desktop-noise/im	ja	both	-	Slack\nケンジ\n第 305 会議室に集まってください。
+dn/ja-points	desktop-noise/commerce	ja	both	-	ショップ\n本日 4820 ポイントを獲得しました。
+dn/ja-fail	desktop-noise/status	ja	both	-	セキュリティ\n認証に失敗しました。番号 90124。
+dn/ja-build	desktop-noise/dev	ja	both	-	Actions\nビルド 742190 が正常終了しました。
+dn/ja-commit	desktop-noise/dev	ja	both	-	Git\nコミット 8f2d4a9c を確認してください。
+dn/de-hash	desktop-noise/dev	de	both	-	CI\nPrüfsumme 7c9b2e4a erfolgreich bestätigt.
+dn/de-room	desktop-noise/im	de	both	-	Teams\nBesprechung in Raum 4012.
+dn/de-fail	desktop-noise/status	de	both	-	Konto\nBestätigung fehlgeschlagen. Referenz 618204.
+dn/de-promo	desktop-noise/commerce	de	both	-	Shop\nMit Rabattcode SPARE20 sparen Sie heute.
+dn/fr-hash	desktop-noise/dev	fr	both	-	CI\nEmpreinte 9e4b1c7a vérifiée avec succès.
+dn/fr-fail	desktop-noise/status	fr	both	-	Compte\nLa vérification a échoué. Erreur 519204.
+dn/fr-flight	desktop-noise/travel	fr	both	-	Air\nVol AF1234 embarquement porte 42.
+dn/es-build	desktop-noise/dev	es	both	-	CI\nCompilación 839201 completada.
+dn/es-fail	desktop-noise/status	es	both	-	Cuenta\nError al verificar tu identidad. Código 731920.
+dn/es-promo	desktop-noise/commerce	es	both	-	Tienda\nUsa VALE20 en tu próxima compra.
+dn/ru-hash	desktop-noise/dev	ru	both	-	CI\nХеш 4a7c9e2b проверен успешно.
+dn/ru-fail	desktop-noise/status	ru	both	-	Аккаунт\nНе удалось подтвердить вход. Ошибка 629104.
+dn/ko-build	desktop-noise/dev	ko	both	-	CI\n빌드 592810 성공적으로 완료됨.
+dn/ko-fail	desktop-noise/status	ko	both	-	보안\n인증 실패. 코드 482019.
+dn/ko-room	desktop-noise/im	ko	both	-	Slack\n회의실 7120에서 시작합니다.
+dn/ar-fail	desktop-noise/status	ar	both	-	الحساب\nتعذر التحقق من الهوية. رمز الخطأ 492018.
+dn/tr-hash	desktop-noise/dev	tr	both	-	CI\nSHA-256 özeti 9d3f7a2c doğrulandı.
+dn/tr-fail	desktop-noise/status	tr	both	-	Hesap\nDoğrulama başarısız. Hata 381920.
+dn/hi-build	desktop-noise/dev	hi	both	-	CI\nबिल्ड 492018 सफल रहा।
+dn/zh-bare-ci	desktop-noise/dev	zh	both	-	GitHub\n构建已通过\n8a2f9b1c
+dn/zh-locker-info	desktop-noise/commerce	zh	both	-	中通\n包裹已到 3号柜\n取件 492018
+dn/zh-cafe-queue	desktop-noise/commerce	zh	both	-	茶百道\n您的饮品正在制作\n桌号 8042
+dn/zh-bank-amt	desktop-noise/commerce	zh	both	-	招商银行\n您尾号 4821 的卡入账 12800.00 元。
+dn/zh-game-ver	desktop-noise/social	zh	both	-	Steam\n游戏已更新\n版本 20261225
+dn/zh-meeting-time	desktop-noise/im	zh	both	-	飞书\n日程提醒\n产品评审 14:30 开始（会议号 928410231）
+dn/zh-git-tag	desktop-noise/dev	zh	both	-	TRGentic\n已推送标签 v2.4.0 -> 3a9e800
+dn/zh-ota-check	desktop-noise/dev	zh	both	-	WAOTP\n已验证签名产物，大小 5778969 字节。
+dn/en-ota-done	desktop-noise/dev	en	both	-	WAOTP\nUpdate downloaded. 5778969 bytes verified.
+dn/en-npm-audit	desktop-noise/dev	en	both	-	npm\nFound 0 vulnerabilities in 1482 packages.
+dn/en-pytest	desktop-noise/dev	en	both	-	pytest\n2261 passed in 17.42s.
+dn/en-pr-rev	desktop-noise/dev	en	both	-	GitHub\nReview requested on PR #4821 (a3f9b2c1).
+dn/en-gh-release	desktop-noise/dev	en	both	-	GitHub\nPublished release v2.4.0 at commit 3a9e800.
+dn/en-slack-check	desktop-noise/im	en	both	-	Slack\nCan you verify PR 4821 before release?
+dn/en-slack-code	desktop-noise/im	en	both	-	Slack\nI pushed the error code fix in 8f9c2a1b.
+dn/en-discord-key	desktop-noise/social	en	both	-	Discord\nEvent code for tonight's stream: 482910
+dn/en-hotel-pin	desktop-noise/travel	en	both	-	Hotel\nCheck-in confirmed. Room 1204, floor 12.
+dn/en-bank-bal	desktop-noise/commerce	en	both	-	Chase\nYour current balance is $14,820.50.
+dn/en-uber-plate	desktop-noise/travel	en	both	-	Uber\nYour driver arrives in 3 min. Plate 7K9M2B.
+dn/en-flight-bk	desktop-noise/travel	en	both	-	Delta\nFlight DL482 on time. Seat 24C.
+dn/en-cal-zoom	desktop-noise/im	en	both	-	Calendar\nDesign sync in 10 min. Zoom 948 201 3847.
+dn/en-sys-gpu	desktop-noise/sys	en	both	-	NVIDIA\nGame Ready Driver 566.36 is ready.
+dn/en-sys-mem	desktop-noise/sys	en	both	-	Task Manager\nMemory usage reached 28410 MB.
+dn/en-sys-ip	desktop-noise/sys	en	both	-	Tailscale\nConnected to node 100.82.14.205.
+dn/en-sec-ok	desktop-noise/status	en	both	-	Microsoft\nSecurity checkup complete. No issues found (ref 482910).
+dn/en-sec-old	desktop-noise/status	en	both	-	Google\nYour previous 2-step check succeeded on 2026-12-24.
+dn/en-link-only	desktop-noise/status	en	both	-	GitHub\nClick the link to verify your email address.
+dn/en-auth-app	desktop-noise/status	en	both	-	Okta\nOpen Okta Verify on your phone to approve sign-in #482910.
+dn/en-youtube	desktop-noise/social	en	both	-	YouTube\nNew video from TechChannel: Build 26100 review
+dn/en-reddit	desktop-noise/social	en	both	-	Reddit\nReply in r/programming: try exit code 137
+dn/en-outlook-spam	desktop-noise/commerce	en	both	-	Outlook\nGet 30% off today only! Promo SAVE30
+dn/en-win-defender	desktop-noise/sys	en	both	-	Windows Security\nThreat history cleared. Event 1117.
+dn/en-git-stash	desktop-noise/dev	en	both	-	Git\nSaved working directory as stash 0f8e7d6c
+dn/en-docker-id	desktop-noise/dev	en	both	-	Docker\nBuilt image sha256:9f8e7d6c5b4a
+dn/en-k8s-rs	desktop-noise/dev	en	both	-	Kubernetes\nReplicaSet api-7b9d4c2f scaled to 3.

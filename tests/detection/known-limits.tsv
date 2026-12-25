@@ -29,3 +29,68 @@ stress-zitadel/id.InitCode.with-details	lines	no-intent-in-upstream-text
 stress-zitadel/id.InitCode.with-details	flat	no-intent-in-upstream-text
 stress-zitadel/id.VerifyPhone.with-details	lines	no-intent-in-upstream-text
 stress-zitadel/id.VerifyPhone.with-details	flat	no-intent-in-upstream-text
+# Deliberately retired under WAC5: bare zero-evidence digits with no text.
+public-appwrite/af.verify-sms	lines	retired-zero-evidence-bare-token
+# WAC5 Stage A docGate abstentions on implicit messages without explicit credential labels.
+An update about your order/Type the value shown above to finish signing in./008371	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./008371	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./008371/first-reference	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./008371/first-reference	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./008371/footer	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./008371/footer	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./692548	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./692548	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./692548/first-reference	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./692548/first-reference	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./692548/footer	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./692548/footer	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./a9V2q7	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./a9V2q7	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./a9V2q7/first-reference	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./a9V2q7/first-reference	lines	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./a9V2q7/footer	flat	wac5-docgate-abstention
+An update about your order/Type the value shown above to finish signing in./a9V2q7/footer	lines	wac5-docgate-abstention
+de	flat	wac5-docgate-abstention
+holdout/05-it	plain	wac5-docgate-abstention
+holdout/05-it	quoted-digits	wac5-docgate-abstention
+holdout/05-it	quoted-phrase	wac5-docgate-abstention
+holdout/52-it	plain	wac5-docgate-abstention
+holdout/52-it	quoted-digits	wac5-docgate-abstention
+holdout/53-nl	quoted-phrase	wac5-docgate-abstention
+holdout/54-tr	quoted-phrase	wac5-docgate-abstention
+ja-display	flat	wac5-docgate-abstention
+public-appwrite/ca.otpSession.body	flat	wac5-docgate-abstention
+public-appwrite/ca.otpSession.body	lines	wac5-docgate-abstention
+public-appwrite/sl.otpSession.body	flat	wac5-docgate-abstention
+public-appwrite/sl.otpSession.body	lines	wac5-docgate-abstention
+public-mozilla/eu.verifyLoginCode	flat	wac5-docgate-abstention
+public-mozilla/eu.verifyLoginCode	lines	wac5-docgate-abstention
+public-mozilla/sk.verifyLoginCode	flat	wac5-docgate-abstention
+public-mozilla/sk.verifyLoginCode	lines	wac5-docgate-abstention
+public-zitadel/hu.VerifyPhone	lines	wac5-docgate-abstention
+public-zitadel/ja.VerifyPhone	lines	wac5-docgate-abstention
+public-zitadel/pl.VerifyPhone	lines	wac5-docgate-abstention
+public-zitadel/ro.VerifyPhone	lines	wac5-docgate-abstention
+public-zitadel/ru.VerifyPhone	lines	wac5-docgate-abstention
+public-zitadel/uk.VerifyPhone	lines	wac5-docgate-abstention
+reserved/31-ka	plain	wac5-docgate-abstention
+reserved/31-ka	quoted-digits	wac5-docgate-abstention
+reserved/31-ka	quoted-phrase	wac5-docgate-abstention
+reserved/35-ur	plain	wac5-docgate-abstention
+reserved/35-ur	quoted-digits	wac5-docgate-abstention
+reserved/35-ur	quoted-phrase	wac5-docgate-abstention
+reserved/49-lo	plain	wac5-docgate-abstention
+reserved/49-lo	quoted-digits	wac5-docgate-abstention
+reserved/49-lo	quoted-phrase	wac5-docgate-abstention
+reserved/51-am	plain	wac5-docgate-abstention
+reserved/51-am	quoted-digits	wac5-docgate-abstention
+reserved/59-zu	plain	wac5-docgate-abstention
+reserved/59-zu	quoted-digits	wac5-docgate-abstention
+stress-appwrite/sl.otpSession.body.with-details	flat	wac5-docgate-abstention
+stress-appwrite/sl.otpSession.body.with-details	lines	wac5-docgate-abstention
+stress-mozilla/eu.verifyLoginCode.with-details	flat	wac5-docgate-abstention
+stress-mozilla/eu.verifyLoginCode.with-details	lines	wac5-docgate-abstention
+stress-zitadel/ro.VerifyPhone.with-details	flat	wac5-docgate-abstention
+stress-zitadel/ro.VerifyPhone.with-details	lines	wac5-docgate-abstention
+stress-zitadel/ru.VerifyPhone.with-details	flat	wac5-docgate-abstention
+stress-zitadel/ru.VerifyPhone.with-details	lines	wac5-docgate-abstention
