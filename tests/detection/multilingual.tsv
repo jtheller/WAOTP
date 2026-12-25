@@ -1,0 +1,129 @@
+# 55-language contrast evaluation + scripts: id<TAB>category<TAB>lang<TAB>mode<TAB>expected<TAB>text
+holdout/01-en	multilingual/set-a	en	quote-pair	037561	The laptop is waiting for you to prove who you are. Key in 037561 there to finish.
+holdout/02-en	multilingual/set-a	en	quote-pair	-	The laptop was delivered this morning. The packing slip lists 037561 as the serial number.
+holdout/03-zh	multilingual/set-a	zh	quote-pair	037561	新手机还在等你确认是本人。把 037561 填回刚才那个页面就好了。
+holdout/04-zh	multilingual/set-a	zh	quote-pair	-	新手机已经发货，快递回执上写的是 037561。
+holdout/05-it	multilingual/set-a	it	quote-pair	037561	Per terminare l’accesso sul nuovo telefono, digita 037561 nella schermata rimasta aperta.
+holdout/06-it	multilingual/set-a	it	quote-pair	-	Il tuo pacco è in viaggio. Il numero di spedizione è 037561.
+holdout/07-pt	multilingual/set-a	pt	quote-pair	037561	Para concluir a entrada na sua conta, digite 037561 na janela que ficou aberta.
+holdout/08-pt	multilingual/set-a	pt	quote-pair	-	Guarde o número da encomenda 037561 para consultar a entrega.
+holdout/09-nl	multilingual/set-a	nl	quote-pair	037561	Vul 037561 in op het aanmeldscherm om te laten zien dat jij het bent.
+holdout/10-nl	multilingual/set-a	nl	quote-pair	-	Je pakket is onderweg. Het verzendnummer is 037561.
+holdout/11-sv	multilingual/set-a	sv	quote-pair	037561	Skriv in 037561 på inloggningssidan så att vi vet att det är du.
+holdout/12-sv	multilingual/set-a	sv	quote-pair	-	Ditt paket har försändelsenummer 037561.
+holdout/13-fi	multilingual/set-a	fi	quote-pair	037561	Syötä 037561 kirjautumisikkunaan vahvistaaksesi henkilöllisyytesi.
+holdout/14-fi	multilingual/set-a	fi	quote-pair	-	Lähetyksesi seurantatunnus on 037561.
+holdout/15-pl	multilingual/set-a	pl	quote-pair	037561	Aby dokończyć logowanie, wpisz 037561 w otwartym wcześniej oknie.
+holdout/16-pl	multilingual/set-a	pl	quote-pair	-	Numer nadania twojej przesyłki to 037561.
+holdout/17-cs	multilingual/set-a	cs	quote-pair	037561	Pro dokončení přihlášení zadejte 037561 do otevřeného okna.
+holdout/18-cs	multilingual/set-a	cs	quote-pair	-	Zásilka byla předána dopravci pod číslem 037561.
+holdout/19-ro	multilingual/set-a	ro	quote-pair	037561	Pentru a finaliza autentificarea, introdu 037561 pe ecranul de unde ai început.
+holdout/20-ro	multilingual/set-a	ro	quote-pair	-	Numărul de urmărire al coletului tău este 037561.
+holdout/21-tr	multilingual/set-a	tr	quote-pair	037561	Oturum açma işlemini bitirmek için açık ekrana 037561 yazın.
+holdout/22-tr	multilingual/set-a	tr	quote-pair	-	Kargonuzun takip numarası 037561 olarak kaydedildi.
+holdout/23-id	multilingual/set-a	id	quote-pair	037561	Untuk menyelesaikan proses masuk, ketik 037561 di layar yang masih terbuka.
+holdout/24-id	multilingual/set-a	id	quote-pair	-	Nomor resi paket yang sedang dikirim adalah 037561.
+holdout/25-vi	multilingual/set-a	vi	quote-pair	037561	Nhập 037561 vào màn hình đăng nhập để chứng minh đó là bạn.
+holdout/26-vi	multilingual/set-a	vi	quote-pair	-	Bưu kiện đang được giao với số vận đơn 037561.
+holdout/27-el	multilingual/set-a	el	quote-pair	037561	Για να ολοκληρώσεις τη σύνδεση, πληκτρολόγησε 037561 στην ανοιχτή οθόνη.
+holdout/28-el	multilingual/set-a	el	quote-pair	-	Ο αριθμός αποστολής του δέματός σου είναι 037561.
+holdout/29-uk	multilingual/set-a	uk	quote-pair	037561	Щоб завершити вхід, наберіть 037561 у вікні, яке залишилось відкритим.
+holdout/30-uk	multilingual/set-a	uk	quote-pair	-	Номер відправлення вашої посилки — 037561.
+holdout/31-he	multilingual/set-a	he	quote-pair	037561	כדי להשלים את הכניסה לחשבון, הקלד 037561 בחלון הפתוח.
+holdout/32-he	multilingual/set-a	he	quote-pair	-	מספר המעקב של החבילה שלך הוא 037561.
+holdout/33-fa	multilingual/set-a	fa	quote-pair	037561	برای تکمیل ورود به حساب، ۰۳۷۵۶۱ را در پنجره باز وارد کنید.
+holdout/34-fa	multilingual/set-a	fa	quote-pair	-	شماره پیگیری بسته شما ۰۳۷۵۶۱ است.
+holdout/35-bn	multilingual/set-a	bn	quote-pair	037561	প্রবেশ শেষ করতে খোলা পর্দায় ০৩৭৫৬১ লিখুন।
+holdout/36-bn	multilingual/set-a	bn	quote-pair	-	আপনার পার্সেলের ট্র্যাকিং নম্বর ০৩৭৫৬১।
+holdout/37-ko	multilingual/set-a	ko	quote-pair	037561	열어 둔 화면에 037561을 입력하면 본인 확인이 끝납니다.
+holdout/38-ko	multilingual/set-a	ko	quote-pair	-	배송 중인 소포의 운송장 번호는 037561입니다.
+holdout/39-th	multilingual/set-a	th	quote-pair	037561	กรอก 037561 ในหน้าที่เปิดอยู่เพื่อยืนยันตัวตนและเข้าสู่ระบบ
+holdout/40-th	multilingual/set-a	th	quote-pair	-	หมายเลขติดตามพัสดุที่ส่งให้คุณคือ 037561
+holdout/41-sw	multilingual/set-a	sw	quote-pair	037561	Ili kukamilisha kuingia katika akaunti yako, andika 037561 kwenye dirisha lililo wazi.
+holdout/42-sw	multilingual/set-a	sw	quote-pair	-	Nambari ya kufuatilia kifurushi chako ni 037561.
+holdout/43-ta	multilingual/set-a	ta	quote-pair	037561	உள்நுழைவை முடிக்க திறந்திருக்கும் திரையில் 037561 ஐ உள்ளிடவும்.
+holdout/44-ta	multilingual/set-a	ta	quote-pair	-	உங்கள் பார்சலின் கண்காணிப்பு எண் 037561.
+holdout/45-mr	multilingual/set-a	mr	quote-pair	037561	खात्यात प्रवेश पूर्ण करण्यासाठी उघड्या पडद्यावर ०३७५६१ टाका.
+holdout/46-mr	multilingual/set-a	mr	quote-pair	-	तुमच्या पार्सलचा मागोवा क्रमांक ०३७५६१ आहे.
+holdout/47-et	multilingual/set-a	et	quote-pair	037561	Sisselogimise lõpuleviimiseks sisesta avatud aknasse 037561.
+holdout/48-et	multilingual/set-a	et	quote-pair	-	Sinu paki jälgimisnumber on 037561.
+holdout/49-is	multilingual/set-a	is	quote-pair	037561	Sláðu inn 037561 í opna gluggann til að ljúka innskráningunni.
+holdout/50-is	multilingual/set-a	is	quote-pair	-	Rakningarnúmer pakkans þíns er 037561.
+holdout/51-en	multilingual/set-a	en	quote-pair	037561	Shipment 810492 is on its way. To prove this sign-in is yours, key in 037561.
+holdout/52-it	multilingual/set-a	it	quote-pair	037561	Riferimento della spedizione: 810492. Per accedere al tuo profilo, inserisci 037561.
+holdout/53-nl	multilingual/set-a	nl	quote-pair	037561	Gebruik 037561 om je identiteit te bevestigen. Het factuurnummer is 810492.
+holdout/54-tr	multilingual/set-a	tr	quote-pair	037561	Gönderi numarası 810492. Kimliğinizi doğrulamak için 037561 girin.
+holdout/55-en	multilingual/set-a	en	quote-pair	-	Two devices requested access. Enter 037561 on the first login screen, or 810492 on the second login screen.
+holdout/56-en	multilingual/set-a	en	quote-pair	-	Open the link in your email to sign in. The shipment reference is 037561.
+reserved/01-af	multilingual/set-b	af	quote-pair	084719	Om jou aanmelding te voltooi, tik 084719 in die oop venster.
+reserved/02-af	multilingual/set-b	af	quote-pair	-	Jou pakkie is op pad. Die naspoornommer is 084719.
+reserved/03-ca	multilingual/set-b	ca	quote-pair	084719	Per acabar d’entrar al compte, escriu 084719 a la finestra oberta.
+reserved/04-ca	multilingual/set-b	ca	quote-pair	-	El número de seguiment del paquet és 084719.
+reserved/05-da	multilingual/set-b	da	quote-pair	084719	Skriv 084719 i loginvinduet for at bekræfte din identitet.
+reserved/06-da	multilingual/set-b	da	quote-pair	-	Pakken er på vej. Dens sporingsnummer er 084719.
+reserved/07-nb	multilingual/set-b	nb	quote-pair	084719	For å fullføre innloggingen må du skrive 084719 i vinduet som er åpent.
+reserved/08-nb	multilingual/set-b	nb	quote-pair	-	Sporingsnummeret til pakken din er 084719.
+reserved/09-hu	multilingual/set-b	hu	quote-pair	084719	A bejelentkezés befejezéséhez írja be a nyitott ablakba: 084719.
+reserved/10-hu	multilingual/set-b	hu	quote-pair	-	A csomag követési száma 084719.
+reserved/11-sk	multilingual/set-b	sk	quote-pair	084719	Ak chcete dokončiť prihlásenie, zadajte 084719 do otvoreného okna.
+reserved/12-sk	multilingual/set-b	sk	quote-pair	-	Číslo zásielky je 084719.
+reserved/13-bg	multilingual/set-b	bg	quote-pair	084719	За да завършите влизането, въведете 084719 в отворения прозорец.
+reserved/14-bg	multilingual/set-b	bg	quote-pair	-	Номерът за проследяване на пратката е 084719.
+reserved/15-hr	multilingual/set-b	hr	quote-pair	084719	Za dovršetak prijave upišite 084719 u otvoreni prozor.
+reserved/16-hr	multilingual/set-b	hr	quote-pair	-	Broj za praćenje vaše pošiljke je 084719.
+reserved/17-sr	multilingual/set-b	sr	quote-pair	084719	Да бисте завршили пријаву, унесите 084719 у отворени прозор.
+reserved/18-sr	multilingual/set-b	sr	quote-pair	-	Број за праћење ваше пошиљке је 084719.
+reserved/19-lt	multilingual/set-b	lt	quote-pair	084719	Norėdami baigti prisijungti, atidarytame lange įveskite 084719.
+reserved/20-lt	multilingual/set-b	lt	quote-pair	-	Jūsų siuntos sekimo numeris yra 084719.
+reserved/21-lv	multilingual/set-b	lv	quote-pair	084719	Lai pabeigtu pieteikšanos, atvērtajā logā ievadiet 084719.
+reserved/22-lv	multilingual/set-b	lv	quote-pair	-	Jūsu sūtījuma izsekošanas numurs ir 084719.
+reserved/23-eu	multilingual/set-b	eu	quote-pair	084719	Saioa hasteko, idatzi 084719 irekita dagoen leihoan.
+reserved/24-eu	multilingual/set-b	eu	quote-pair	-	Zure paketearen jarraipen zenbakia 084719 da.
+reserved/25-gl	multilingual/set-b	gl	quote-pair	084719	Para rematar de iniciar sesión, escribe 084719 na xanela aberta.
+reserved/26-gl	multilingual/set-b	gl	quote-pair	-	O número de seguimento do teu paquete é 084719.
+reserved/27-cy	multilingual/set-b	cy	quote-pair	084719	I orffen mewngofnodi, teipiwch 084719 yn y ffenestr agored.
+reserved/28-cy	multilingual/set-b	cy	quote-pair	-	Rhif olrhain eich parsel yw 084719.
+reserved/29-az	multilingual/set-b	az	quote-pair	084719	Hesabınıza girişi tamamlamaq üçün açıq pəncərəyə 084719 yazın.
+reserved/30-az	multilingual/set-b	az	quote-pair	-	Bağlamanızın izləmə nömrəsi 084719-dir.
+reserved/31-ka	multilingual/set-b	ka	quote-pair	084719	შესვლის დასასრულებლად გახსნილ ფანჯარაში შეიყვანეთ 084719.
+reserved/32-ka	multilingual/set-b	ka	quote-pair	-	თქვენი ამანათის ნომერია 084719.
+reserved/33-hy	multilingual/set-b	hy	quote-pair	084719	Մուտքն ավարտելու համար բաց պատուհանում մուտքագրեք 084719։
+reserved/34-hy	multilingual/set-b	hy	quote-pair	-	Ձեր ծանրոցի հետևման համարն է 084719։
+reserved/35-ur	multilingual/set-b	ur	quote-pair	084719	اپنے اکاؤنٹ میں داخل ہونے کے لیے کھلی ونڈو میں ۰۸۴۷۱۹ درج کریں۔
+reserved/36-ur	multilingual/set-b	ur	quote-pair	-	آپ کے پارسل کا ٹریکنگ نمبر ۰۸۴۷۱۹ ہے۔
+reserved/37-gu	multilingual/set-b	gu	quote-pair	084719	લૉગિન પૂર્ણ કરવા માટે ખુલ્લી વિન્ડોમાં ૦૮૪૭૧૯ દાખલ કરો.
+reserved/38-gu	multilingual/set-b	gu	quote-pair	-	તમારા પાર્સલનો ટ્રેકિંગ નંબર ૦૮૪૭૧૯ છે.
+reserved/39-te	multilingual/set-b	te	quote-pair	084719	లాగిన్ పూర్తి చేయడానికి తెరిచి ఉన్న విండోలో 084719 నమోదు చేయండి.
+reserved/40-te	multilingual/set-b	te	quote-pair	-	మీ పార్సెల్ ట్రాకింగ్ నంబర్ 084719.
+reserved/41-ml	multilingual/set-b	ml	quote-pair	084719	ലോഗിൻ പൂർത്തിയാക്കാൻ തുറന്നിരിക്കുന്ന വിൻഡോയിൽ 084719 നൽകുക.
+reserved/42-ml	multilingual/set-b	ml	quote-pair	-	നിങ്ങളുടെ പാർസലിന്റെ ട്രാക്കിങ് നമ്പർ 084719 ആണ്.
+reserved/43-ms	multilingual/set-b	ms	quote-pair	084719	Untuk melengkapkan log masuk, masukkan 084719 dalam tetingkap yang terbuka.
+reserved/44-ms	multilingual/set-b	ms	quote-pair	-	Nombor penjejakan bungkusan anda ialah 084719.
+reserved/45-tl	multilingual/set-b	tl	quote-pair	084719	Ilagay ang 084719 sa bukas na pahina para matapos ang pagpasok sa iyong account.
+reserved/46-tl	multilingual/set-b	tl	quote-pair	-	Ang tracking number ng iyong padala ay 084719.
+reserved/47-km	multilingual/set-b	km	quote-pair	084719	ដើម្បីបញ្ចប់ការចូលគណនី សូមបញ្ចូល 084719 ក្នុងបង្អួចដែលបើក។
+reserved/48-km	multilingual/set-b	km	quote-pair	-	លេខតាមដានកញ្ចប់របស់អ្នកគឺ 084719។
+reserved/49-lo	multilingual/set-b	lo	quote-pair	084719	ເພື່ອເຂົ້າສູ່ບັນຊີ ໃຫ້ປ້ອນ 084719 ໃນປ່ອງຢ້ຽມທີ່ເປີດຢູ່.
+reserved/50-lo	multilingual/set-b	lo	quote-pair	-	ເລກຕິດຕາມພັດສະດຸຂອງທ່ານແມ່ນ 084719.
+reserved/51-am	multilingual/set-b	am	quote-pair	084719	ወደ መለያዎ ለመግባት በተከፈተው መስኮት 084719 ያስገቡ።
+reserved/52-am	multilingual/set-b	am	quote-pair	-	የጥቅልዎ መከታተያ ቁጥር 084719 ነው።
+reserved/53-yo	multilingual/set-b	yo	quote-pair	084719	Láti wọlé sí àkọọ́lẹ̀ rẹ, tẹ 084719 sínú fèrèsé tó ṣí.
+reserved/54-yo	multilingual/set-b	yo	quote-pair	-	Nọ́mbà ìtọ́pasẹ̀ ẹrù rẹ ni 084719.
+reserved/55-uz	multilingual/set-b	uz	quote-pair	084719	Hisobingizga kirishni yakunlash uchun ochiq oynaga 084719 ni kiriting.
+reserved/56-uz	multilingual/set-b	uz	quote-pair	-	Jo‘natmangizni kuzatish raqami 084719.
+reserved/57-mn	multilingual/set-b	mn	quote-pair	084719	Нэвтрэх үйлдлээ дуусгахын тулд нээлттэй цонхонд 084719 оруулна уу.
+reserved/58-mn	multilingual/set-b	mn	quote-pair	-	Таны илгээмжийн хяналтын дугаар 084719.
+reserved/59-zu	multilingual/set-b	zu	quote-pair	084719	Ukuze ungene ku-akhawunti yakho, bhala 084719 efasiteleni elivuliwe.
+reserved/60-zu	multilingual/set-b	zu	quote-pair	-	Inombolo yokulandelela iphasela lakho ngu-084719.
+scripts/01-unicode	multilingual/scripts	unicode	quote-pair	Ж7Б2К9	To finish signing in on your new phone, enter Ж7Б2К9 in the open window.
+scripts/02-unicode	multilingual/scripts	unicode	quote-pair	شمس زرقاء	لإتمام تسجيل الدخول اكتب «شمس زرقاء» في النافذة المفتوحة.
+scripts/03-unicode	multilingual/scripts	unicode	quote-pair	031942	To finish signing in on this device, enter 𐒠𐒣𐒡𐒩𐒤𐒢 in the open window.
+scripts/04-unicode	multilingual/scripts	unicode	quote-pair	月と星	To finish signing in on this device, type 「月と星」 in the identity prompt.
+scripts/05-unicode	multilingual/scripts	unicode	quote-pair	К7Д2Г5	Verification code: К7Д2Г5. Type it on the sign-in screen.
+scripts/06-unicode	multilingual/scripts	unicode	quote-pair	-	The warehouse flagged «شمس زرقاء» as the name printed on the box.
+scripts/07-unicode	multilingual/scripts	unicode	quote-pair	2026	Finish signing in on your other device by typing 2026 in the open window.
+scripts/08-unicode	multilingual/scripts	unicode	quote-pair	-	Our next annual conference will take place in 2026.
+scripts/09-unicode	multilingual/scripts	unicode	quote-pair	-	We recorded a new sign-in on June 15, 2031. If this was you, there is nothing to do.
+scripts/10-unicode	multilingual/scripts	unicode	quote-pair	ЛУНА	Verification code: ЛУНА. Enter it in the sign-in window.
+scripts/11-unicode	multilingual/scripts	unicode	quote-pair	شمس	One-time password: شمس. Type it into the sign-in window.
+scripts/12-unicode	multilingual/scripts	unicode	quote-pair	-	We shipped a parcel marked ЛУНА. The first delivery was in 2026.

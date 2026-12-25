@@ -50,29 +50,17 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Test build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Checks failed.' }
-        $runner = Join-Path $scratch 'MailReadingChecks.exe'
-        & $compiler /nologo /codepage:65001 /warnaserror+ "/out:$runner" (Join-Path $PSScriptRoot 'tests\MailReadingChecks.cs')
-        if ($LASTEXITCODE) { throw 'Mail role checks build failed.' }
-        & $runner $exe
-        if ($LASTEXITCODE) { throw 'Mail role checks failed.' }
-        & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\notices.tsv') --verbose
-        if ($LASTEXITCODE) { throw 'Announcement/credential contrast checks failed.' }
-        & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\delivery-regressions.tsv') --verbose
-        if ($LASTEXITCODE) { throw 'Delivery/reference regression checks failed.' }
-        & $runner $exe (Join-Path $PSScriptRoot 'tests\semantic\audit-regressions.tsv') --verbose
-        if ($LASTEXITCODE) { throw 'Audited notification regression checks failed.' }
+        $runner = Join-Path $scratch 'DetectionEval.exe'
+        & $compiler @options /target:exe /main:JTWorks.CodeStrip.DetectionEval "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\DetectionEval.cs')
+        if ($LASTEXITCODE -ne 0) { throw 'Detection evaluation build failed.' }
+        $suites = @('core.tsv','multilingual.tsv','roles.tsv','quotes.tsv') | ForEach-Object { Join-Path $PSScriptRoot ('tests\detection\' + $_) }
+        & $runner @suites --roles-matrix --limits (Join-Path $PSScriptRoot 'tests\detection\known-limits.tsv')
+        if ($LASTEXITCODE -ne 0) { throw 'Detection evaluation failed.' }
         $runner = Join-Path $scratch 'ClipboardChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.ClipboardChecks "/out:$runner" (Join-Path $PSScriptRoot 'src\CodeClipboard.cs') (Join-Path $PSScriptRoot 'tests\ClipboardChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'Clipboard checks build failed.' }
         & $runner
         if ($LASTEXITCODE -ne 0) { throw 'Isolated clipboard checks failed.' }
-        & (Join-Path $PSScriptRoot 'tests\Test-Corpus.ps1')
-        $runner = Join-Path $scratch 'ContextChecks.exe'
-        & $compiler @options /target:exe /main:JTWorks.CodeStrip.ContextChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\ContextChecks.cs')
-        if ($LASTEXITCODE -ne 0) { throw 'Context test build failed.' }
-        $evaluation = @('abstentions.tsv','holdout.tsv','reserved.tsv','scripts.tsv') | ForEach-Object { Join-Path $PSScriptRoot ('tests\semantic\'+$_) }
-        & $runner @evaluation
-        if ($LASTEXITCODE -ne 0) { throw 'Context checks failed.' }
         $runner = Join-Path $scratch 'OtaChecks.exe'
         & $compiler @options /target:exe /main:JTWorks.CodeStrip.OtaChecks "/out:$runner" @sources (Join-Path $PSScriptRoot 'tests\OtaChecks.cs')
         if ($LASTEXITCODE -ne 0) { throw 'OTA test build failed.' }
@@ -146,7 +134,7 @@ try {
     }
 } finally {
     # Only remove the known compiler outputs in the temporary directory we created.
-    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','MailReadingChecks.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','ContextChecks.exe','OtaChecks.exe','DesktopSmoke.exe','NotificationUpdateSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
+    foreach ($leaf in 'tray-black.ico','tray-white.ico','MakeAssets.exe','Checks.exe','DetectionEval.exe','ClipboardChecks.exe','ClipboardHistorySmoke.exe','OtaChecks.exe','DesktopSmoke.exe','NotificationUpdateSmoke.exe','FocusedInputSmoke.exe','BrowserInputSmoke.exe','MotionProbe.exe') {
         $path = Join-Path $scratch $leaf
         if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
     }

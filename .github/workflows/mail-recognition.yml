@@ -34,4 +34,4 @@ jobs:
           $stress=Join-Path $env:RUNNER_TEMP 'waotp-stress.tsv'
           python -B .\tests\corpus\fetch_public.py --output $public --stress-output $stress
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          .\tests\Test-Corpus.ps1 -Corpus @('tests/corpus/formats.tsv',$public,$stress) -PublicBenchmark
+          .\tests\Test-Detection.ps1 -Application .\app\WAOTP.exe -Corpus @($public,$stress)

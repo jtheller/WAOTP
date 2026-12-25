@@ -37,7 +37,7 @@ The [14 documented misses](known-abstentions.tsv) are variants of four Bulgarian
 
 ## Reproduce on Windows
 
-From the repository root, run `.\tests\Test-Corpus.ps1` for the local suite; `.\build.ps1 -Test` includes it. Python 3.9+ (standard library only) is needed **only** for the optional fetch:
+From the repository root, run `.\tests\Test-Detection.ps1` for the unified local suite (`core.tsv`, `multilingual.tsv`, `roles.tsv`, `quotes.tsv`, plus `known-limits.tsv`); `.\build.ps1 -Test` includes it with `--roles-matrix`. Python 3.9+ (standard library only) is needed **only** for the optional upstream fetch:
 
 ```powershell
 $caseDir = Join-Path $env:TEMP ('waotp-public-' + [guid]::NewGuid().ToString('N'))
@@ -45,7 +45,7 @@ $caseDir = Join-Path $env:TEMP ('waotp-public-' + [guid]::NewGuid().ToString('N'
 $publicCases = Join-Path $caseDir 'upstream.tsv'
 $stressCases = Join-Path $caseDir 'stress.tsv'
 python -B tests/corpus/fetch_public.py --output $publicCases --stress-output $stressCases
-.\tests\Test-Corpus.ps1 -Corpus @('tests/corpus/formats.tsv', $publicCases, $stressCases) -PublicBenchmark
+.\tests\Test-Detection.ps1 -Application .\app\WAOTP.exe -Corpus @($publicCases, $stressCases)
 ```
 
 SHA-256: upstream `c2d8d194efafdad4ec4887570a65a99a3d97d93424145ed6cff297c8810c9e0f`; derived stress `a26eff645366c91435fce0044abd63c8c78c4891a7698442e086af4e356fc36a`. Pass `-ShowFailures` to list each failure. The public gate tolerates **only** a missed positive at a listed case and layout; a returned wrong value, false alert or any new miss fails it. Without `-PublicBenchmark` every mismatch fails.

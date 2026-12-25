@@ -62,8 +62,19 @@ namespace JTWorks.CodeStrip
             internal Snapshot(uint id, DateTimeOffset time, string[] text)
             {
                 Id=id; Time=time; Text=text;
-                Digest=Hash(String.Join("\n",text));
+                Digest=HashLines(text);
             }
+        }
+        internal static string HashLines(string[] lines)
+        {
+            if (lines == null || lines.Length == 0) return Hash("");
+            var sb = new StringBuilder();
+            foreach (string line in lines)
+            {
+                string s = line ?? "";
+                sb.Append(s.Length).Append(':').Append(s).Append('\n');
+            }
+            return Hash(sb.ToString());
         }
         private static string Hash(string text)
         {

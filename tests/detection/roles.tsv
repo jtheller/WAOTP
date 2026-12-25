@@ -1,0 +1,76 @@
+# Role disambiguation, audit regressions, and Windows Mail 100-char truncation limits
+cloud-windows-mail-100	roles/delivery	-	both	-	Google\nGoogle Cloud verification code\nGoogle Cloud verification codePlease verify your email to access Google CloudWe received a request t
+cloud-windows-mail-complete	roles/delivery	-	both	4TD8YW	Google\nGoogle Cloud verification code\nGoogle Cloud verification codePlease verify your email to access Google CloudWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW This code expires in a few minutes. If you didn't request this code, you can ignore this message. Do not forward or give this code to anyone. Sincerely, The Google Team
+cloud-complete	roles/delivery	-	both	4TD8YW	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is:\n4TD8YW\nThis code expires in a few minutes. If you didn't request this code, you can ignore this message. Do not forward or give this code to anyone.\nSincerely,\nThe Google Team
+cloud-preview	roles/delivery	-	both	4TD8YW	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is: 4TD8YW
+cloud-clipped	roles/delivery	-	both	-	Google\nPlease verify your email to access Google Cloud\nWe received a request to use sample@example.test for Google Cloud. Your one-time verification code is:
+cloud-partial	roles/delivery	-	both	-	Google\nPlease verify your email to access Google Cloud\nYour one-time verification code is: 4TD…
+cloud-wrapped	roles/delivery	-	both	4TD8YW	Please verify your email to access Google Cloud\nYour one-\ntime verification code is:\n4TD8YW
+cloud-alpha	roles/delivery	-	both	TKWPVQNX	Please verify your email to access Google Cloud\nYour one-time verification code is:\nTKWPVQNX\nThis code expires in a few minutes.
+cloud-numeric	roles/delivery	-	both	008731	Please verify your email to access Google Cloud\nYour one-time verification code is:\n008731\nThis code expires in a few minutes.
+cloud-error	roles/delivery	-	both	-	Google Cloud\nYour verification request failed. Request ID: 412768. Return to the website to request a new code.
+held-en-user	roles/delivery	-	both	-	Welcome to the workspace\nThe administrator has created your user account. The name you will sign in with is meadow913. Set your password using the link in the invitation.
+held-en-code	roles/delivery	-	both	B7TZQ4	Continue in your browser\nYour email confirmation code is B7TZQ4. Enter it in the tab where you started. Workspace ID: 731295.
+held-en-reference	roles/delivery	-	both	-	Your sign-in report is ready\nIncident reference: 631874. Give this reference to our support team if you need help investigating the login.
+held-en-recovery	roles/delivery	-	both	008462	Restore your access\nUse 008462 as your one-time password. Ignore reference 639174, which is only for the support desk.
+held-ja-user	roles/delivery	-	both	-	登録情報のご案内\n登録されたログインIDは sora915 です。次回から設定済みのパスワードと一緒にお使いください。
+held-ja-support	roles/delivery	-	both	-	認証サービスへのお問い合わせ\nお客様からのお問い合わせには受付番号 328916 が付いています。回答が届くまでしばらくお待ちください。
+held-ja-code	roles/delivery	-	both	045831	本人確認メール\nこの画面に入力する確認コードは 045831 です。有効期限を過ぎた場合は再発行してください。
+held-ja-words	roles/delivery	-	both	星の庭	認証コードのご案内\n認証コードは「星の庭」です。画面にそのまま入力してください。
+held-zh-user	roles/delivery	-	both	-	注册资料已确认\n您的账号名称是 star815，今后可用这个名称配合注册时设置的密码登录服务。
+held-zh-device	roles/delivery	-	both	-	已成功授权新设备\n设备名称：Desk 381952。该设备已经登录，如果是您的设备，不必回复本信。
+held-zh-code	roles/delivery	-	both	041572	手机验证\n此操作的验证码是 041572，请在申请验证的页面输入；不要发送给其他人。
+held-zh-reference	roles/delivery	-	both	-	安全服务受理结果\n工单号：Q8MK29，验证码下发问题正在处理，请等待后续通知。
+held-fr-user	roles/delivery	-	both	-	Votre profil a été créé\nNom d'utilisateur : lune582. Utilisez le mot de passe choisi lors de votre inscription pour vous connecter.
+held-fr-code	roles/delivery	-	both	TZ8WQ4	Confirmez votre adresse\nVotre code de vérification est TZ8WQ4. Recopiez-le dans la fenêtre ouverte.
+held-de-user	roles/delivery	-	both	-	Willkommen im Portal\nDer Benutzername für dein neues Konto ist stern581. Dein bereits gewähltes Passwort bleibt unverändert.
+held-de-code	roles/delivery	-	both	072614	E-Mail-Adresse bestätigen\nDein Bestätigungscode ist 072614. Trage ihn auf der geöffneten Seite ein.
+held-tr-reference	roles/delivery	-	both	-	Güvenlik talebiniz alındı\nTalep numarası: 741386. İnceleme tamamlandığında size haber vereceğiz.
+held-tr-code	roles/delivery	-	both	084163	E-posta doğrulaması\nDoğrulama kodunuz: 084163. Açık olan sayfaya girin.
+ja-01	roles/audit	-	both	-	ログインに関するお知らせ\n端末「森のタブレット」からログインがありました。心当たりがあれば操作は不要です。
+ja-02	roles/audit	-	both	-	会員ページ メンテナンス完了\n8月21日（金）より「会員証384521」の画面から再度ログインできます。
+ja-03	roles/audit	-	both	-	二段階認証の設定が変更されました\nご自身の操作でない場合は、受付番号 581204 を添えて窓口へご連絡ください。
+ja-04	roles/audit	-	both	-	ログインについてのお問い合わせ\n「再認証」を押すと、別のメールに確認用の番号が届きます。照会番号：742861
+ja-05	roles/audit	-	both	-	北町ストアから出荷のお知らせ\nご注文 438215 を発送しました。お届け状況はマイページにログインしてご確認ください。
+ja-06	roles/audit	-	both	-	メッセージの件名を確認してください\nメールの件名は『ログイン用確認番号』です。本文中のリンクを開いてください。
+ja-07	roles/audit	-	both	-	お支払いが完了しました\n北町ストアからの領収書です。金額は 5,480 円、カード末尾は 7216 です。
+ja-08	roles/audit	-	both	063847	北町ストア 会員ページ\n注文番号は 438215 です。本人確認の欄に入力する認証コードは 063847 です。
+ja-09	roles/audit	-	both	KTQVNPLR	新しい端末での手続き\n確認コードは「KTQVNPLR」です。開いたままの画面に入力してください。
+ja-10	roles/audit	-	both	青い雲	本人確認のお願い\n今回は数字ではありません。認証コードは「青い雲」です。
+ja-11	roles/audit	-	both	728041	ログインの続き\nはじめに表示された入力欄に 728041 と入力して、本人確認を完了してください。
+zh-01	roles/audit	-	both	-	账号保护已更新\n我们刚为你的账户开启登录保护。工单编号 581204，后续查询请保留这个编号。
+zh-02	roles/audit	-	both	-	验证码发送失败\n错误码：A19407。请稍后重试，本条消息不包含可用验证码。
+zh-03	roles/audit	-	both	-	安全中心通知\n请点菜单里的「一次性密码」，页面上显示的六位数才是登录用的验证码。
+zh-04	roles/audit	-	both	-	新设备登录提醒\n设备名：Leaf 843192。若为本人操作，无需处理。
+zh-05	roles/audit	-	both	-	银行卡消费提醒\n尾号 5184 的卡支付了 9820 元。交易流水号 731820，不用回复本短信。
+zh-06	roles/audit	-	both	-	跨设备登录\n已将验证码发到以 4807 结尾的手机。本邮件仅通知发送结果。
+zh-07	roles/audit	-	both	048196	跨设备登录\n本次网页登录请输入 048196 完成验证；工单号 581204 仅用于客服查询。
+zh-08	roles/audit	-	both	X9VK2W	北辰云安全中心\n本次登录验证码为 X9VK2W。若非本人操作，请更换密码。
+zh-09	roles/audit	-	both	黄昏列车	异地登录确认\n本次口令：「黄昏列车」。回到刚刚的页面填写，十分钟后失效。
+zh-10	roles/audit	-	both	017492	确认这次付款\n交易金额：3,580 元。商户名：RKXQVMTL。支付验证码：017492。
+en-01	roles/audit	-	both	-	A new sign-in was recorded\nThe device was named “Studio 471209”. If you recognize it, you’re all set.
+en-02	roles/audit	-	both	-	Your account recovery request\nSupport case 702941 is open. Your recovery code will arrive by SMS.
+en-03	roles/audit	-	both	-	Your verification settings changed\nYou turned off one-time passwords. Key serial: XK7M29. Contact support if this wasn’t you.
+en-04	roles/audit	-	both	-	Sign-in notice\nAt 10:34, a sign-in was approved for terminal 615203. No action is required.
+en-05	roles/audit	-	both	-	Approve this sign-in\nOpen your authenticator app and type the code shown there. Request ID: 469521.
+en-06	roles/audit	-	both	-	Password reset confirmation\nYour password was reset. For support, quote ticket 687492; do not reply to this email.
+en-07	roles/audit	-	both	-	Security notification\nThe verification code 491032 has expired. To get another, return to your device.
+en-08	roles/audit	-	both	-	Settings are back online\nFrom the sign-in screen, tap “Winter Market” to view opening hours. Member ID: 804617.
+en-09	roles/audit	-	both	-	Your one-time code\nYour new code is 491…
+en-10	roles/audit	-	both	071628	Your account recovery request\nSupport case 702941 is open. The one-time passcode to enter on the recovery page is 071628.
+en-11	roles/audit	-	both	764301	Complete your purchase\nMerchant: ORBITVALE. Amount: 4,800 JPY. Your card verification code is 764301. Keep it private.
+en-12	roles/audit	-	both	PVMZKXTR	Confirm your new device\nSign-in code: PVMZKXTR. This is a one-time code, valid for five minutes.
+en-13	roles/audit	-	both	Cedar Lake	Check it’s you\nTo finish signing in, type “Cedar Lake” in the verification field. We will never ask you to say it aloud.
+en-14	roles/audit	-	both	930581	Return to the browser that requested a sign-in\n930581 is your one-time password. Your account ends in 2873.
+fr-01	roles/audit	-	both	-	Connexion à votre espace client\nL’incident est clos. Indiquez le numéro de dossier 687492 si vous contactez l’assistance.
+fr-02	roles/audit	-	both	041758	Nouvelle connexion\nVotre code de vérification est 041758. Saisissez-le pour terminer la connexion.
+de-01	roles/audit	-	both	-	Wartung für die Kontoanmeldung beendet\nDie Fallnummer 674193 ist nur für Rückfragen. Sie brauchen nichts einzugeben.
+de-02	roles/audit	-	both	030174	Anmeldung auf einem neuen Gerät\nDein Bestätigungscode ist 030174. Gib ihn im noch geöffneten Fenster ein.
+ar-01	roles/audit	-	both	-	تم استئناف خدمة تسجيل الدخول\nرقم التذكرة ٧١٦٢٠٣ للمتابعة مع الدعم فقط. لا يلزم اتخاذ أي إجراء.
+ar-02	roles/audit	-	both	071628	تأكيد الدخول\nرمز التحقق: ٠٧١٦٢٨. أدخله في نافذة تسجيل الدخول.
+es-01	roles/audit	-	both	-	Se ha reanudado el acceso a tu cuenta\nEl número de incidencia es 632145. No necesitas introducir ningún código.
+es-02	roles/audit	-	both	073816	Continúa en el dispositivo anterior\nTu código de verificación es 073816. No compartas este mensaje.
+nl-01	roles/audit	-	both	-	Aanmelden is weer mogelijk\nJe melding met nummer 742861 is afgehandeld. Je hoeft niets in te voeren.
+nl-02	roles/audit	-	both	093762	Je identiteit bevestigen\nVul 093762 in op het aanmeldscherm dat nog openstaat.
+tr-01	roles/audit	-	both	-	Giriş hizmeti yeniden açıldı\nBaşvuru numaranız 681245. Şu anda herhangi bir kod girmeniz gerekmiyor.
+tr-02	roles/audit	-	both	070852	Yeni cihazdan giriş\nDoğrulama kodunuz: 070852. Bu kodu kimseyle paylaşmayın.

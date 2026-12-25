@@ -95,10 +95,8 @@ def build(args):
     model=LogisticRegression(C=0.8,random_state=17,max_iter=1500,tol=1e-8)
     model.fit(np.stack(xs),ys,sample_weight=sample_weights)
     projected=weights @ model.coef_.reshape(VIEWS,-1).astype(np.float32).T
-    scales=np.maximum(1e-8,np.abs(projected).max(axis=0)/32760).astype("<f4")
-    quant=np.rint(projected/scales).astype("<i2")
-    # Runtime indexes UTF-8 FNV keys only; validate that the frozen vocabulary
-    # has no collisions. Keep pieces a lexical run can actually produce.
+    # Runtime indexes 48-bit bucketed FNV hashes; validate full 64-bit uniqueness.
+    # Keep only pieces a lexical run can actually produce.
     records=[]
     for idx,(text,score) in enumerate(vocab):
         core=text.removeprefix("▁")
@@ -119,8 +117,6 @@ def build(args):
     delivery = LogisticRegression(C=1,random_state=17,max_iter=1500,tol=1e-8,class_weight="balanced")
     delivery.fit(np.stack(examples),labels)
     direction = weights @ delivery.coef_[0].astype(np.float32)
-    scale = np.float32(max(1e-8,np.abs(direction).max()/32760))
-    extra = np.rint(direction/scale).astype("<i2")
     # A separate, local role reader can reject a named account, device or
     # reference without moving the original multilingual extraction boundary.
     # It gets no document-level authentication words and never proposes a code.
@@ -154,18 +150,17 @@ def build(args):
     reference=LogisticRegression(C=0.8,random_state=17,max_iter=1500,tol=1e-8,class_weight="balanced")
     reference.fit(np.stack(rx),ry,sample_weight=rw)
     role_weights=weights @ reference.coef_.reshape(3,-1).astype(np.float32).T
-    role_scales=np.maximum(1e-8,np.abs(role_weights).max(axis=0)/32760).astype("<f4")
-    role_quant=np.rint(role_weights/role_scales).astype("<i2")
-    out=bytearray(struct.pack("<4sIf4fff",b"WAC3",len(records),model.intercept_[0],*scales,delivery.intercept_[0],scale))
-    out+=struct.pack("<f3f",reference.intercept_[0],*role_scales)
     # Keep the standalone metaspace for tokenization cost; it has no semantic vote.
     space=vocab.index(next(v for v in vocab if v[0]=="▁"))
-    out+=struct.pack("<H",round(-vocab[space][1]*512))
-    for h,idx,cost in records: out+=struct.pack("<QH",h,cost)+quant[idx].tobytes()+extra[idx].tobytes()+role_quant[idx].tobytes()
-    with args.output.open("wb") as f:
-        with gzip.GzipFile(filename="",mode="wb",fileobj=f,compresslevel=9,mtime=0) as z: z.write(out)
-    print(TEACHER,len(original),"original training messages;",len(records),"subwords;",len(xs),"labelled spans;",
-          args.output.stat().st_size,"bytes; SHA-256",hashlib.sha256(args.output.read_bytes()).hexdigest())
+    space_cost=round(-vocab[space][1]*512)
+    hashes=np.array([r[0] for r in records],dtype="<u8")
+    idxs=np.array([r[1] for r in records],dtype=np.int64)
+    costs=np.array([r[2] for r in records],dtype="<u2")
+    w_real=np.column_stack([projected[idxs],direction[idxs],role_weights[idxs]]).astype(np.float32)
+    import pack_wac4
+    pack_wac4.write_wac4(args.output,hashes,costs,w_real,space_cost,
+                         float(model.intercept_[0]),float(delivery.intercept_[0]),float(reference.intercept_[0]))
+    print(TEACHER,len(original),"original training messages;",len(records),"subwords;",len(xs),"labelled spans;")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)

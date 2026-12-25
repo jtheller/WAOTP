@@ -1,0 +1,261 @@
+# Unified core detection fixtures: id<TAB>category<TAB>lang<TAB>mode<TAB>expected<TAB>text
+verify-mail/account-heading-and-caption	core/verify-mail	-	shapes:digits,wide,arab,mixed	-	Example Air\nVerify your account\n{otp}\nis your verification code.\nThis code expires in 5 minutes.\nIf you didn't request this code, change your password to keep your account secure.\n© Example Air. All rights reserved.\n22 Example Place, Calgary, AB T2E 3J1, Canada\nPrivacy policy
+verify-mail/blank-lines	core/verify-mail	-	shapes:digits	-	Verify your account\n\n{otp}\n\nis your verification code.
+verify-mail/heading-and-value-only	core/verify-mail	-	shapes:digits	-	Verify your account\n{otp}
+verify-mail/prompt-with-colon	core/verify-mail	-	shapes:digits	-	Please confirm your account:\n{otp} is your security code.
+verify-mail/joined-caption	core/verify-mail	-	shapes:digits	-	Verify your account\n{otp}is your verification code.
+verify-mail/joined-html-runs	core/verify-mail	-	shapes:digits	-	Verify your account{otp}is your verification code. This code expires in 5 minutes.
+verify-mail/noun-in-prose	core/verify-mail	-	shapes:six	-	An update about your account\n{otp}\nis your one-time password.
+verify-mail/full-and-short-reference	core/verify-mail	-	shapes:digits	-	Verify your account\nAccount number: {ref}.\n{otp} is your verification code. It expires in 5 minutes.
+verify-mail/non-english-heading	core/verify-mail	-	shapes:wide	-	验证您的账户\n{otp} 是您的验证码，5 分钟内有效。
+verify-mail/missing-value	core/verify-mail	-	shapes:none	-	Verify your account\nis your verification code. This code expires in 5 minutes.\n22 Example Place, Calgary, AB T2E 3J1, Canada
+verify-mail/explicit-account-field	core/verify-mail	-	shapes:none	-	Verify your account number: {ref}. Follow the link to confirm it.
+verify-mail/reference-not-a-code	core/verify-mail	-	shapes:none	-	Verify your account\nAccount ID: {ref}. We sent the verification code separately.
+verify-mail/account-number-in-instruction	core/verify-mail	-	shapes:none	-	Please verify your account {ref} by using the link below.
+verify-mail/account-status	core/verify-mail	-	shapes:none	-	Your account {ref} remains locked. Contact support.
+verify-mail/postposed-noncredential	core/verify-mail	-	shapes:none	-	Verify your account\n{ref}\nis your postal code.
+verify-mail/postposed-reference	core/verify-mail	-	shapes:none	-	Verify your account\n{ref}\nis your account number. We sent a code separately.
+verify-mail/footer-with-house-number	core/verify-mail	-	shapes:none	-	Verify your account\nThis code expires in 5 minutes.\n2445 Example Street, Ottawa K1A 0B1
+account-sms/apple-phone-link	core/account-sms	-	shapes:six	-	+12025550147\nYour Apple Account code is: {otp}. Do not share it with anyone.
+account-sms/preview-ends-after-code	core/account-sms	-	shapes:digits,mixed	-	Your Example Account code is: {otp}.
+account-sms/account-code-wrapped	core/account-sms	-	shapes:digits,wide	-	+12025550147\nYour North Lake account code is:\n{otp}.\nDo not share it with anyone.
+account-sms/account-code-purpose	core/account-sms	-	shapes:digits,grouped	-	Account code: {otp}. Enter it to sign in.
+account-sms/account-code-expiry	core/account-sms	-	shapes:digits	-	Account code: {otp}. It expires in 10 minutes.
+account-sms/account-code-before-ref	core/account-sms	-	shapes:digits	-	Your Meadow Account code is: {otp}. Order number: {ref}.
+account-sms/both-credentials	core/account-sms	-	shapes:none	-	Your Example account code is: 048316. Your other account code is: 671839.
+account-sms/account-id-and-otp	core/account-sms	-	shapes:digits	-	Your account ID is: {ref}. Your Example account code is: {otp}.
+account-sms/billing-code-and-otp	core/account-sms	-	shapes:digits	-	Billing account code: {ref}. Verification code: {otp}. Do not share it with anyone.
+account-sms/clipped	core/account-sms	-	shapes:none	-	+12025550147\nYour Apple Account code is: 048… Do not share it with anyone.
+account-sms/reference-only	core/account-sms	-	shapes:none	-	Account code: {ref}.
+account-sms/billing-only	core/account-sms	-	shapes:none	-	Your billing account code is: {ref}. Include it on invoices.
+account-sms/private-account-id	core/account-sms	-	shapes:none	-	Your account number is: {ref}. Do not share it with anyone.
+account-sms/private-order-code	core/account-sms	-	shapes:none	-	Your order code is: {ref}. Do not share it with anyone.
+account-sms/auth-heading	core/account-sms	-	shapes:digits	-	Verify your identity\nAccount code: {otp}.
+account-sms/account-code-letters	core/account-sms	-	shapes:letters	-	Your Meadow account code is: {otp}. Do not share it with anyone.
+account-sms/no-value	core/account-sms	-	shapes:none	-	611611\nYour Apple Account code is:
+account-sms/account-status	core/account-sms	-	shapes:none	-	Your Apple Account code is unavailable.
+account-sms/standing-code	core/account-sms	-	shapes:none	-	Your permanent account code is: {ref}. Use it on every invoice.
+account-sms/old-code	core/account-sms	-	shapes:digits	-	Your previous account code is: {ref}. Your Meadow Account code is: {otp}.
+protocol/webotp-only	core/protocol	-	shapes:lines:digits,mixed,letters	-	@login.example.test #{otp}
+protocol/webotp-embedded	core/protocol	-	shapes:lines:digits,mixed	-	Purchase with Meadow.\n@pay.example.test #{otp} @shop.example.test
+protocol/webotp-repeated	core/protocol	-	shapes:digits,mixed	-	Enter {otp} to confirm your sign-in.\n@login.example.test #{otp}
+protocol/webotp-reference	core/protocol	-	shapes:lines:digits,letters	-	Reference: {ref}\nMerchant: {merchant}\n@accounts.example.test #{otp}
+protocol/webotp-contradiction	core/protocol	-	shapes:lines:none	-	Your verification code: 073941\n@secure.example.test #364285
+protocol/webotp-not-code	core/protocol	-	shapes:none	-	@account.example.test #26
+protocol/webotp-displaced	core/protocol	-	shapes:none	-	See @account.example.test #{ref} for your ticket.
+protocol/retriever-prefix	core/protocol	-	shapes:digits,mixed	-	<#> Meadow login code: {otp}\n{apphash}
+protocol/retriever-bare-hash	core/protocol	-	shapes:none	-	<#> Check your phone for the verification code.\n{apphash}
+protocol/retriever-without-prefix	core/protocol	-	shapes:digits,mixed	-	Meadow verification code: {otp}\n{apphash}
+protocol/retriever-missing	core/protocol	-	shapes:lines:none	-	Your verification code will arrive separately.\nE4rTv36BQy8
+protocol/google-marker	core/protocol	-	shapes:six	-	G-{otp} is your verification code.
+protocol/apphash-plus	core/protocol	-	shapes:lines:none	-	<#> Use the link to verify your account: {url}\nFA+4pQX8aBz
+provider-docs/twilio-default	core/provider-docs	-	shapes:digits	-	Your Meadow verification code is: {otp}
+provider-docs/twilio-before	core/provider-docs	-	shapes:digits	-	{otp} is your Meadow verification code. Do not share it.
+provider-docs/twilio-expiry	core/provider-docs	-	shapes:digits,mixed	-	Verify your phone. Your code is {otp}. It expires in 12 minutes.
+provider-docs/cognito-verification	core/provider-docs	-	shapes:digits	-	Confirm your new account\nYour verification code is {otp}.
+provider-docs/cognito-mfa	core/provider-docs	-	shapes:digits	-	Sign in to continue.\nYour authentication code is {otp}.
+provider-docs/cognito-invite-negative	core/provider-docs	-	shapes:none	-	Invitation to Meadow\nUse this temporary password to create your account: Rain-Lake-2029.
+provider-docs/supabase-token	core/provider-docs	-	shapes:digits,letters	-	Finish signing in\nHere is your one-time password: {otp}
+provider-docs/supabase-token-subject	core/provider-docs	-	shapes:digits	-	{otp} is your verification code\nReauthenticate to continue on the original page.
+provider-docs/supabase-magic-link	core/provider-docs	-	shapes:none	-	Sign in to Meadow\nFollow this link to sign in: {url}\nIf this wasn't you, ignore this message.
+provider-docs/aliyun-register	core/provider-docs	-	shapes:digits,wide	-	【山岚】注册码：{otp}，十分钟内完成注册。请勿告知他人。
+provider-docs/aliyun-dynamic	core/provider-docs	-	shapes:digits,wide	-	【星河】本次登录的动态密码为 {otp}，有效期为五分钟。
+provider-docs/tencent-template	core/provider-docs	-	shapes:digits,wide	-	【山岚】您本次绑定手机的验证码为{otp}，请于 8 分钟内填写。
+provider-docs/tencent-change	core/provider-docs	-	shapes:digits	-	【云舟】您正在重置登录密码，校验码 {otp}，非本人操作请忽略。
+provider-docs/tencent-zh-hant	core/provider-docs	-	shapes:digits	-	【雲舟】驗證碼：{otp}，請在十分鐘內輸入。
+provider-docs/apple-bound	core/provider-docs	-	shapes:lines:digits	-	Your code for Meadow is {otp}.\n@meadow.example #{otp}
+mail/purchase-flat	core/mail	-	shapes:digits,letters,mixed	-	One-time password for your {amount} JPY purchase\nHello Robin, the payment details are below.\nPurchase: {merchant}\nAmount: {amount} JPY\nPurchase authorization password: {otp}\nThis password will be valid for ten minutes. Keep it safe.\nReference: {ref}
+mail/purchase-stacked	core/mail	-	shapes:digits,mixed	-	Verify your identity\nMerchant\n{merchant}\nAmount\n{amount} JPY\nTransaction authorisation passcode\n{otp}\nReference number: {ref}
+mail/purchase-codefirst	core/mail	-	shapes:digits,letters	-	Card payment confirmation\nPayment authorization password: {otp}\nMerchant: {merchant}\nOrder: {ref}
+mail/purchase-preamble	core/mail	-	shapes:digits,mixed	-	A purchase needs your approval\nCard ending in 4519. Amount: {amount} EUR\nPlease enter {otp} to verify your identity.\nReference: {ref}
+mail/registrar-alpha	core/mail	-	shapes:letters,mixed	-	Meadow registrar | Email Code\nA sign-in needs your approval.\nType the following: {otp}\nThis password expires in 10 minutes.
+mail/subject-standalone	core/mail	-	shapes:digits,letters	-	Your verification code: {otp}\nHello Robin, enter it on the original page.\nSupport: reader@example.test
+mail/case-and-zero	core/mail	-	shapes:mixed,digits	-	Return to your sign-in window\nYour one-time passcode is {otp}.\nIf you did not request this, ignore this email.
+mail/confirm-device	core/mail	-	shapes:digits,letters	-	Confirm your device\nEnter {otp} on the new device.\nTicket: {ref}
+mail/recovery	core/mail	-	shapes:digits,mixed	-	Account recovery\nRequested at 14:32 UTC from 192.0.2.42.\nYour recovery code is: {otp}\nThis message was sent automatically.
+mail/two-step	core/mail	-	shapes:digits,letters,blocks	-	Two-step verification\nYour security code: {otp}\nIf you didn't try to sign in, ignore this email.
+mail/code-quoted	core/mail	-	shapes:phrase,han	-	Confirm your account\nYour verification code is “{otp}”.\nNever share it.
+mail/grouped-code	core/mail	-	shapes:grouped	-	Confirm your sign-in\nYour one-time code is {otp}.\nThe spaces shown are for readability.
+mail/multiple-views	core/mail	-	shapes:digits,mixed	-	Verification code: {otp}\nAccount verification\nEnter the verification code: {otp}\nReference ID: {ref}
+mail/reset-hint	core/mail	-	shapes:digits,mixed	-	Reset your password\nUse the following code to reset your password:\n{otp}\nThis request will expire in 10 minutes.
+mail/reverse-position	core/mail	-	shapes:digits,mixed	-	{otp} is your authentication code.\nUse it to finish signing in. Order number: {ref}
+mail/service-between	core/mail	-	shapes:digits,letters	-	Account verification\nYour verification code for Meadow is {otp}.\nOnly enter this on the page that requested it.
+mail/code-inside-list	core/mail	-	shapes:digits	-	Account access\nTicket ID: {ref}\nUsername: river\nVerification code: {otp}\nCase: 492781
+mail/label-next-paragraph	core/mail	-	shapes:digits,letters,mixed	-	Your sign-in code:\n\n{otp}\n\nThis code will expire in 12 minutes.
+mail/china-payment	core/mail	-	shapes:digits,wide	-	支付确认\n商户名称：{merchant}\n交易金额：{amount} 元\n交易授权密码：{otp}\n订单号：{ref}
+mail/china-passphrase	core/mail	-	shapes:han	-	请核实登录请求\n本次口令：「{otp}」。\n客服不会向您索取口令。
+mail/email-link-and-token	core/mail	-	shapes:digits,letters	-	Confirm your email address\nOpen {url} or enter this verification code: {otp}\nOrder: {ref}
+mail/mail-sender-id	core/mail	-	shapes:digits,letters	-	VQXMTZPJ | Email Code\nWe received a new request.\nPlease enter {otp} to continue.
+mail/payment-three-ds	core/mail	-	shapes:digits	-	Meadow checkout\nAmount: {amount} USD\n3-D Secure code: {otp}\nDo not give your code to anyone.
+mail/grouped-blocks	core/mail	-	shapes:blocks	-	New device confirmation\nSecurity code: {otp}\nDevice location: Example City.
+mail/email-reply-number	core/mail	-	shapes:digits	-	Reset your sign-in\nVerification code: {otp}\nPlease do not reply to this email. Reference: {ref}
+mail/foreign-country-login	core/mail	-	shapes:digits	-	Device verification\nNew device on 2031-10-19 at 14:35 UTC.\nYour confirmation code is {otp}.\nIP: 198.51.100.22
+mail/expired-followup	core/mail	-	shapes:digits	-	Sign-in verification\nYour previous code has expired.\nYour new verification code is: {otp}.
+mail/code-before-plain	core/mail	-	shapes:digits,letters	-	{otp} is your login code.\nCall 800-555-0142 if you did not request a code.
+mail/short-word	core/mail	-	shapes:phrase	-	Verify your account\nYour code is “{otp}”.\nYour request expires in 15 minutes.
+sms/short-auth	core/sms	-	shapes:digits	-	Meadow: Use {otp} to verify your phone number. Don't share it.
+sms/for-this-login	core/sms	-	shapes:digits,mixed	-	For this sign-in, enter {otp} to verify your identity.
+sms/duration-first	core/sms	-	shapes:digits,mixed	-	Valid for 12 minutes. Your verification code: {otp}
+sms/repeat-otp	core/sms	-	shapes:digits,letters	-	OTP: {otp}. Repeat: OTP: {otp}
+sms/wide-punctuation	core/sms	-	shapes:digits,wide	-	【云舟】验证码：{otp}。有效期 8 分钟。
+sms/bank-sms-before	core/sms	-	shapes:digits	-	{otp} 是您本次交易的验证码。订单号：{ref}。
+sms/bank-sms-after	core/sms	-	shapes:digits	-	订单号：{ref}，您的验证码为{otp}，验证后完成交易。
+sms/mail-forward	core/sms	-	shapes:digits,letters	-	New message\nEmail Code: {otp}\nTicket: {ref}
+sms/short-number-leading	core/sms	-	shapes:digits	-	{otp} is your passcode. This code expires soon.
+sms/alpha-explicit	core/sms	-	shapes:letters	-	New sign-in. OTP: {otp}
+sms/reset-pin	core/sms	-	shapes:digits	-	Password reset PIN: {otp}. Never disclose it.
+sms/identity-code	core/sms	-	shapes:digits,mixed	-	Verify your identity. Please type {otp} on your other device.
+sms/embedded-unicode	core/sms	-	shapes:wide	-	您的验证码是{otp}，仅用于本次验证。
+sms/thai-phone	core/sms	-	shapes:digits	-	รหัสยืนยันของคุณคือ {otp} ใช้ได้ภายใน 5 นาที
+sms/forward-split	core/sms	-	shapes:digits	-	Message from Meadow\nYour PIN is:\n{otp}
+sms/authenticator-code	core/sms	-	shapes:digits,mixed	-	Authentication code: {otp}; reference: {ref}
+sms/payment-renamed	core/sms	-	shapes:digits	-	Merchant: {merchant}; Payment authorisation passcode: {otp}; Order: {ref}
+sms/use-quote	core/sms	-	shapes:digits	-	Your verification code is “{otp}”.
+locale/fr	core/locale	-	shapes:digits,mixed	-	Connexion à votre compte\nVotre code de vérification est : {otp}. Ne le communiquez à personne.
+locale/fr-link	core/locale	-	shapes:none	-	Vérifiez votre adresse e-mail\nCliquez sur le lien de confirmation : {url}
+locale/es	core/locale	-	shapes:digits	-	Tu código de verificación es {otp}. No lo compartas.
+locale/es-before	core/locale	-	shapes:digits	-	{otp} es tu código de acceso. Caduca en 5 minutos.
+locale/pt	core/locale	-	shapes:digits	-	Confirme sua identidade\nSeu código de verificação é {otp}. Expira em 5 minutos.
+locale/de	core/locale	-	shapes:digits	-	Ihr Bestätigungscode lautet {otp}. Bitte nicht weitergeben.
+locale/de-label	core/locale	-	shapes:digits,mixed	-	Neue Anmeldung\nSicherheitscode: {otp}\nReferenz: 58
+locale/it	core/locale	-	shapes:digits	-	Il tuo codice di verifica è {otp}. Non condividerlo.
+locale/nl	core/locale	-	shapes:digits	-	Je verificatiecode is {otp}. Deel deze met niemand.
+locale/sv	core/locale	-	shapes:digits	-	Din verifieringskod är {otp}. Dela den inte.
+locale/pl	core/locale	-	shapes:digits	-	Twój kod weryfikacyjny to {otp}. Nie udostępniaj go.
+locale/tr	core/locale	-	shapes:digits	-	Doğrulama kodunuz: {otp}. Kimseyle paylaşmayın.
+locale/cs	core/locale	-	shapes:digits	-	Váš ověřovací kód je {otp}.
+locale/ru	core/locale	-	shapes:digits	-	Ваш код подтверждения: {otp}. Никому его не сообщайте.
+locale/uk	core/locale	-	shapes:digits	-	Ваш код підтвердження: {otp}. Нікому його не повідомляйте.
+locale/el	core/locale	-	shapes:digits	-	Ο κωδικός επαλήθευσής σας είναι {otp}.
+locale/ro	core/locale	-	shapes:digits	-	Codul de verificare este {otp}. Nu îl distribuiți.
+locale/hu	core/locale	-	shapes:digits	-	Az ellenőrző kód: {otp}. Ne ossza meg.
+locale/fi	core/locale	-	shapes:digits	-	Vahvistuskoodisi on {otp}. Älä jaa sitä muille.
+locale/ja	core/locale	-	shapes:digits,wide	-	ログインの確認\n認証コード：{otp}\n有効期限は 5 分です。
+locale/ja-reverse	core/locale	-	shapes:digits	-	{otp} はログインの確認コードです。第三者に教えないでください。
+locale/ko	core/locale	-	shapes:digits	-	인증번호는 {otp}입니다. 다른 사람에게 알려 주지 마세요.
+locale/id	core/locale	-	shapes:digits	-	Kode verifikasi Anda adalah {otp}. Jangan bagikan kepada siapa pun.
+locale/vi	core/locale	-	shapes:digits	-	Mã xác minh của bạn là {otp}. Không chia sẻ mã này.
+locale/ar	core/locale	-	shapes:digits,arab	-	رمز التحقق الخاص بك هو {otp}. لا تشاركه مع أحد.
+locale/fa	core/locale	-	shapes:digits,pers	-	کد تأیید شما: {otp}. این کد را در اختیار دیگران قرار ندهید.
+locale/hi	core/locale	-	shapes:digits,deva	-	आपका सत्यापन कोड {otp} है। इसे किसी के साथ साझा न करें।
+locale/he	core/locale	-	shapes:digits	-	קוד האימות שלך הוא {otp}. אין לשתף אותו.
+locale/zh-hant	core/locale	-	shapes:digits,wide	-	付款通知\n商戶名稱：{merchant}\n交易授權密碼：{otp}\n金額：{amount}
+locale/bn	core/locale	-	shapes:digits	-	আপনার যাচাইকরণ কোড {otp}। এটি অন্য কাউকে জানাবেন না।
+noise/receipt	core/noise	-	shapes:none	-	Purchase receipt\nMerchant: {merchant}\nAmount: {amount} JPY\nReference: {ref}
+noise/empty-payment	core/noise	-	shapes:none	-	One-time password for your purchase\nMerchant: {merchant}\nAmount: {amount} USD\nPurchase authorization password:
+noise/truncated-payment	core/noise	-	shapes:none	-	One-time password for your purchase\nOrder: {ref}\nPurchase authorization password: 8301…
+noise/invisible-email-token	core/noise	-	shapes:none	-	Verify your email address\nUse the link below:\n{url}\nThis link expires in 10 minutes.
+noise/new-device-no-code	core/noise	-	shapes:none	-	New sign-in detected\nDevice: Windows\nIP: 192.0.2.61\nIf this wasn't you, visit {url}.
+noise/welcome-invite	core/noise	-	shapes:none	-	You're invited to Meadow\nAccept your invitation: {url}
+noise/registration-rejected	core/noise	-	shapes:none	-	Confirm your email\nWe couldn't find an account for this email address. Sign up first.
+noise/help-link	core/noise	-	shapes:none	-	Your login code\nRequest a new code at {url}\nDo not reply to this email.
+noise/order-ref	core/noise	-	shapes:none	-	Order confirmation\nOrder: {ref}\nTotal: {amount} USD
+noise/parcel	core/noise	-	shapes:none	-	【云舟】快递单号：{ref}，请留意派送通知。
+noise/coupon	core/noise	-	shapes:none	-	Discount code: {ref}. Use it at checkout for a discount.
+noise/postal	core/noise	-	shapes:none	-	Shipping details\nPostal code: {ref}\nCarrier reference: 811875
+noise/card-ending	core/noise	-	shapes:none	-	Account alert\nCard ending in 4519. Amount: {amount} CAD.
+noise/tracking	core/noise	-	shapes:none	-	Ticket update\nTracking number: {ref}\nView {url}
+noise/order-with-auth-topic	core/noise	-	shapes:none	-	Two-factor authentication support\nYour order number: {ref}. Request received.
+noise/phone-only	core/noise	-	shapes:none	-	Account verification\nCall +1 (202) 555-0142 to get assistance.
+noise/masked-destination	core/noise	-	shapes:none	-	Your verification code was sent to the phone ending in 4927.
+noise/old-code	core/noise	-	shapes:none	-	Your old verification code 348719 has expired. Request a new one.
+noise/no-new-code	core/noise	-	shapes:none	-	Verification code expired\nPrevious code: 490725. A replacement will arrive separately.
+noise/two-codes	core/noise	-	shapes:none	-	OTP: 048316; verification code: 984317
+noise/two-assignments	core/noise	-	shapes:none	-	Transaction authorisation password: 073451\nPayment authorisation password: 853127
+noise/time-and-address	core/noise	-	shapes:none	-	Security notification\nThe sign-in occurred at 14:32 UTC from 192.0.2.42.\nContact support if this wasn't you.
+noise/code-review	core/noise	-	shapes:none	-	Code review requested\nTicket: {ref}\nThe change is ready to review.
+noise/invoice-code	core/noise	-	shapes:none	-	Receipt available\nInvoice number: {ref}. Download {url}
+noise/update-error	core/noise	-	shapes:none	-	Application update\nError code: {ref}
+noise/newsletter	core/noise	-	shapes:none	-	Newsletter\nGet 20% off with coupon code: {ref}.
+noise/url-code-only	core/noise	-	shapes:none	-	Login code: {url}
+noise/currency-no-space	core/noise	-	shapes:none	-	Your one-time password for a JPY723100 purchase
+noise/truncated-alpha	core/noise	-	shapes:none	-	Verify your email\nYour verification code: VQXM…\nMerchant: {merchant}
+noise/same-notification-conflict	core/noise	-	shapes:none	-	Verification code: 985104\nOTP: 483176\nReference: {ref}
+noise/link-and-footer	core/noise	-	shapes:none	-	Confirm your sign-in\nOpen {url}. If necessary contact support.\nCase number: {ref}
+noise/pair-auth-removed	core/noise	-	shapes:none	-	Authorization request\nMerchant: {merchant}. Amount: {amount} USD. Order: {ref}.
+noise/no-text	core/noise	-	shapes:none	-	Meadow notifications\nOpen the app to see your message.
+noise/year	core/noise	-	shapes:none	-	Your statement for 2031 is ready.
+noise/session-no-otp	core/noise	-	shapes:none	-	Security alert: new session\nSigned in on 2031-05-30 at 13:45 UTC.\nDevice: Desktop.
+noise/billing-zip	core/noise	-	shapes:none	-	Verify your address\nZIP code: 48307
+noise/auth-ip	core/noise	-	shapes:none	-	Verify your identity\nLast IP address: 198.51.100.42\nOpen the link to continue: {url}
+noise/qr-only	core/noise	-	shapes:none	-	Scan the QR code to verify your account. Ticket: {ref}.
+challenge/webotp-reverse-conflict	core/challenge	-	shapes:lines:none	-	036572 is your verification code.\n@checkout.example.test #572841
+challenge/webotp-inline-ticket	core/challenge	-	shapes:none	-	Ticket: 802741. Customer: Meadow @account.example.test #913580
+challenge/retriever-real-eleven	core/challenge	-	shapes:lines:six	-	Your registration is ready.\nEmail code: {otp}\n{apphash}
+challenge/en-explicit-eleven	core/challenge	-	shapes:none	-	Security notice\nSign in at {url}; help is available at 202-555-0145.
+challenge/auth-redacted-footer	core/challenge	-	shapes:none	-	Two-factor verification\nYour verification code: ••••••\nUwierzytelnij
+challenge/tr-suffix	core/challenge	-	shapes:none	-	Giriş bildirimi. OTP'nizdir. Lütfen yeni bir kod isteyin.
+challenge/negative-post-fr	core/challenge	-	shapes:none	-	Confirmez votre adresse\nCode postal :\n{ref}\nSuivez ce lien : {url}
+challenge/negative-post-es	core/challenge	-	shapes:none	-	Dirección de entrega\nCódigo postal:\n{ref}
+challenge/negative-order-de	core/challenge	-	shapes:none	-	Bestelldetails\nBestellnummer:\n{ref}\nGesamtbetrag: {amount} EUR
+challenge/negative-ticket-it	core/challenge	-	shapes:none	-	Aggiornamento ordine\nNumero ordine:\n{ref}
+challenge/negative-bank-ko	core/challenge	-	shapes:none	-	주문 내역\n주문번호:\n{ref}\n결제 금액: {amount} KRW
+challenge/negative-order-ja	core/challenge	-	shapes:none	-	ご注文の確認\n注文番号：\n{ref}\n金額：{amount} JPY
+challenge/negative-promofr	core/challenge	-	shapes:none	-	Le code promo : {ref} vous offre une réduction.
+challenge/negative-promo-es	core/challenge	-	shapes:none	-	Código de descuento: {ref}. Canjéalo en la tienda.
+challenge/negative-discount-de	core/challenge	-	shapes:none	-	Gutscheincode: {ref}. Nur im Online-Shop.
+challenge/negative-ticket-ru	core/challenge	-	shapes:none	-	Ваш заказ принят\nНомер заказа:\n{ref}
+challenge/negative-ref-tr	core/challenge	-	shapes:none	-	Sipariş numarası:\n{ref}
+challenge/negative-post-nl	core/challenge	-	shapes:none	-	Uw bezorgadres\nPostcode:\n{ref}
+challenge/negative-zipcode-zh	core/challenge	-	shapes:none	-	寄送地址\n邮政编码：\n{ref}
+challenge/negative-flight	core/challenge	-	shapes:none	-	Flight details\nBooking reference:\n{ref}
+challenge/negative-card	core/challenge	-	shapes:none	-	Payment complete\nAuthorization number:\n{ref}
+challenge/negative-approval	core/challenge	-	shapes:none	-	Card receipt\nApproval code: {ref}.
+challenge/approval-and-real	core/challenge	-	shapes:digits	-	Approval code: {ref}. Your verification code is {otp}.
+challenge/fr-order-plus	core/challenge	-	shapes:digits	-	Vérification de votre compte\nNuméro de commande : {ref}.\nVotre code de vérification : {otp}.
+challenge/es-order-plus	core/challenge	-	shapes:digits	-	Número de pedido: {ref}.\nTu código de verificación es {otp}.
+challenge/de-order-plus	core/challenge	-	shapes:digits	-	Bestellnummer: {ref}.\nIhr Bestätigungscode lautet {otp}.
+challenge/ja-order-plus	core/challenge	-	shapes:digits	-	注文番号：{ref}。\n本人確認の認証コードは{otp}です。
+challenge/ko-order-plus	core/challenge	-	shapes:digits	-	주문번호: {ref}.\n인증번호: {otp}
+challenge/de-missing-code-plus	core/challenge	-	shapes:none	-	Bestätigungscode\nBestellnummer: {ref}.\nIhr Bestätigungscode lautet: ••••••.
+challenge/es-no-code-plus	core/challenge	-	shapes:none	-	Verifica tu cuenta\nNúmero de pedido: {ref}. Usa el enlace: {url}
+challenge/model-release	core/challenge	-	shapes:none	-	Release notes\nVersion 3.4.1024 is available. Read the changelog at {url}.
+challenge/subscribed	core/challenge	-	shapes:none	-	You're subscribed\nConfirmation number:\n{ref}
+challenge/negative-extension	core/challenge	-	shapes:none	-	Account support\nPlease call +44 (020) 7946 0381.
+challenge/amount-vs-code	core/challenge	-	shapes:digits	-	Amount: {amount} EUR. Verification code: {otp}. Don't share it.
+challenge/german-link	core/challenge	-	shapes:none	-	E-Mail-Adresse bestätigen\nÖffne den Link: {url}. Bestellnummer: {ref}.
+challenge/no-implicit-phone	core/challenge	-	shapes:none	-	A new phone number has been added. 348162
+challenge/no-implicit-user	core/challenge	-	shapes:none	-	Welcome to Meadow\nYour user was created. 348162) Contact us for help.
+challenge/mandarin-authorization	core/challenge	-	shapes:digits,mixed	-	确认登录活动\n如是本人操作，请使用此授权码：{otp}\n五分钟内有效。订单号：{ref}
+challenge/software-license	core/challenge	-	shapes:none	-	软件购买凭证\n软件授权码：{ref}\n请保留此收据。
+inline/domain-footer	core/protocol	en	copyonly	071934	Meadow\n@login.example.test #071934
+inline/domain-flat	core/protocol	en	copyonly	071934	OTP: 071934 @login.example.test #071934
+inline/ordinary-not-copyonly	core/protocol	en	copyonly-false	071934	OTP: 071934
+inline/domain-grouped-pad	core/protocol	en	copyonly	017358	SMS\n@login.example.test #017-358 @pay.example.test\n\n
+inline/domain-unsupported-copyonly	core/protocol	en	copyonly	071934	OTP: 071934\n@login.example.test #broken… 
+inline/porkbun-enter	core/mail	en	lines	VXQKJZMPTR	Porkbun\nporkbun.com | Email Code\nHello from Porkbun!\nEnter the following on the page: VXQKJZMPTR
+inline/porkbun-lines	core/mail	en	lines	VXQKJZMPTR	Mail\nporkbun.com | Email Code\nVXQKJZMPTR\nThis message was sent automatically.
+inline/x-leading-zero	core/mail	en	lines	X008129	Verify your account\nX008129 is your verification code.
+inline/digits-is-suffix	core/mail	en	lines	008129IS	Verify your account\n008129IS is your verification code.
+inline/solo-opaque	core/mail	en	lines	VXQKJZMPTR	VXQKJZMPTR
+inline/email-addr-decoy	core/mail	en	lines	MVQTRPKX	Porkbun\nMvQTRPKX@example.test\nTwo-step verification\nMVQTRPKX
+inline/lower-alpha	core/mail	en	lines	qvxtrmjksn	Email code: qvxtrmjksn.
+inline/mixed-long-16	core/mail	en	lines	BKSTVQ9M4ZR2JNH7	Finish signing in\nType BKSTVQ9M4ZR2JNH7 on the device.
+inline/grouped-dash-alpha	core/mail	en	lines	QZMV-RTKP-JHXS	Account verification\nQZMV-RTKP-JHXS
+inline/grouped-space-alpha	core/mail	en	lines	QZMV RTKP JHXS	Your email code: QZMV RTKP JHXS.
+inline/grouped-space-mixed	core/mail	en	lines	MX7Q 5KJH	Verify your email\nMX7Q 5KJH
+inline/alpha-10-digits	core/mail	en	lines	4086319057	Your email code: 4086319057
+inline/fullwidth-alpha	core/mail	en	lines	XTQVBDMJKP	Email Code\nＸＴＱＶＢＤＭＪＫＰ
+inline/twostep-link-only	core/noise	zh	lines	-	两步验证\n点击链接完成验证。
+inline/github-code-review	core/noise	en	lines	-	GitHub | Code review requested\nAB12CD34
+inline/username-upper	core/noise	en	lines	-	Account recovery\nYour username is PORKBUN.
+inline/too-long-digits	core/noise	en	lines	-	Email code\n012345678901234567890
+inline/payment-conflict	core/payment	en	lines	-	One-time password for your 8,400 JPY purchase\nOTP: 716054\nPurchase authorization password:   081729
+inline/otp-or-conflict	core/payment	en	lines	-	OTP: 081729 or 035894
+inline/otp-or-same	core/payment	en	lines	081729	OTP: 081729 or 081729
+inline/zero-width	core/sms	zh	lines	000042	验证码：０００​０４２
+inline/year-pin	core/sms	en	lines	2026	PIN: 2026
+inline/year-bare	core/noise	en	lines	-	2026
+inline/iso-date	core/noise	en	lines	-	2026-11-30
+inline/compact-date	core/noise	en	lines	-	20261130
+inline/phone-intl	core/noise	en	lines	-	Call +1 415-555-1212
+inline/cn-mobile	core/noise	zh	lines	-	验证码：13800138000
+inline/decimal-num	core/noise	zh	lines	-	验证码：123456.78
+inline/money-comma	core/noise	zh	lines	-	验证码：123,456.00
+inline/version-num	core/noise	zh	lines	-	系统升级\nv1.2026.1000
+inline/word-blue	core/field	en	lines	BLUE	Access code: BLUE.
+inline/word-panda	core/field	en	lines	panda	验证码：panda
+inline/word-han-unquoted	core/field	zh	lines	青山见	动态口令：青山见。
+inline/app-hash-with-code	core/protocol	en	lines	018276	Your verification code is 018276\nE4rTv36BQy8
+inline/ordinary-hello	core/noise	en	lines	-	HELLO
+inline/empty	core/noise	-	lines	-	
