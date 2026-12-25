@@ -59,12 +59,13 @@ namespace JTWorks.CodeStrip
             internal uint Id;
             internal DateTimeOffset Time;
             internal string[] Text;
+            internal string Binding;
             internal string Digest;
             internal UserNotification Item;
-            internal Snapshot(uint id, DateTimeOffset time, string[] text, UserNotification item)
+            internal Snapshot(uint id, DateTimeOffset time, string[] text, string binding, bool visualNull, UserNotification item)
             {
-                Id = id; Time = time; Text = text; Item = item;
-                Digest = HashLines(text);
+                Id = id; Time = time; Text = text; Binding = binding; Item = item;
+                Digest = (visualNull ? "visual-null:" : "") + HashLines(text);
             }
         }
         internal static int FallbackIntervalMs(double readMs)
@@ -122,25 +123,33 @@ namespace JTWorks.CodeStrip
         {
             using(var hash=SHA256.Create())return Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(text)));
         }
+        private static readonly string AppVersion = typeof(NotificationMonitor).Assembly.GetName().Version.ToString();
         private readonly Control ui;
         private readonly Action<string, bool, string, string> onCode;
         private readonly Func<string, bool> isMuted;
+        private readonly CheckLog checkLog;
         private readonly Action<Exception> onFault;
+        private readonly HashSet<string> loggedReadErrors = new HashSet<string>();
         private readonly Timer poll = new Timer();
         private UserNotificationListener listener;
         private ToastCursor cursor;
+        private DateTimeOffset sessionStart;
         private bool subscribed, reading, again;
         private volatile bool stopped;
         private int posted;
 
         internal NotificationMonitor(Control ui, Action<string, bool> onCode, Action<Exception> onFault)
-            : this(ui, (code, copyOnly, appId, appName) => onCode(code, copyOnly), null, onFault) { }
+            : this(ui, (code, copyOnly, appId, appName) => onCode(code, copyOnly), null, null, onFault) { }
 
         internal NotificationMonitor(Control ui, Action<string, bool, string, string> onCode, Func<string, bool> isMuted, Action<Exception> onFault)
+            : this(ui, onCode, isMuted, null, onFault) { }
+
+        internal NotificationMonitor(Control ui, Action<string, bool, string, string> onCode, Func<string, bool> isMuted, CheckLog checkLog, Action<Exception> onFault)
         {
             this.ui = ui;
             this.onCode = onCode;
             this.isMuted = isMuted;
+            this.checkLog = checkLog;
             this.onFault = onFault;
             poll.Tick += delegate { Refresh(); };
         }
@@ -153,7 +162,8 @@ namespace JTWorks.CodeStrip
         public async Task StartAsync()
         {
             listener = UserNotificationListener.Current;
-            cursor = new ToastCursor(DateTimeOffset.UtcNow);
+            sessionStart = DateTimeOffset.UtcNow;
+            cursor = new ToastCursor(sessionStart);
             await ReadAsync();
             if (stopped) return;
 
@@ -223,16 +233,35 @@ namespace JTWorks.CodeStrip
                 {
                     var notification = item.Notification;
                     var visual = notification == null ? null : notification.Visual;
-                    if (visual == null) continue;
+                    if (visual == null)
+                    {
+                        snapshots.Add(new Snapshot(item.Id, item.CreationTime, new string[0], "visual-null", true, item));
+                        continue;
+                    }
                     var binding = visual.GetBinding(KnownNotificationBindings.ToastGeneric);
-                    var lines = binding != null ? binding.GetTextElements().Select(t => t.Text)
-                        : visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text);
-                    snapshots.Add(new Snapshot(item.Id, item.CreationTime, lines.ToArray(), item));
+                    string bindingName;
+                    string[] lines;
+                    if (binding != null)
+                    {
+                        bindingName = "ToastGeneric";
+                        lines = binding.GetTextElements().Select(t => t.Text).ToArray();
+                    }
+                    else
+                    {
+                        var templates = visual.Bindings.Select(b => String.IsNullOrEmpty(b.Template) ? "unknown" : b.Template).ToArray();
+                        bindingName = templates.Length == 0 ? "no-bindings" : "fallback:" + String.Join(",", templates);
+                        lines = visual.Bindings.SelectMany(b => b.GetTextElements()).Select(t => t.Text).ToArray();
+                    }
+                    snapshots.Add(new Snapshot(item.Id, item.CreationTime, lines, bindingName, false, item));
                 }
                 catch (Exception ex)
                 {
                     // A dismissed or malformed toast should not stop other senders.
-                    if (ex is ArgumentException || ex is COMException || ex.HResult == unchecked((int)0x80070490)) continue;
+                    if (ex is ArgumentException || ex is COMException || ex.HResult == unchecked((int)0x80070490))
+                    {
+                        RecordReadError(item, ex);
+                        continue;
+                    }
                     throw;
                 }
             }
@@ -243,18 +272,102 @@ namespace JTWorks.CodeStrip
                 if (poll.Interval != nextInterval) poll.Interval = nextInterval;
             }
             // Capture WinRT on its owner thread, including updated bodies. Fetch
-            // expensive AppInfo metadata and run inference only for new/changed toasts.
+            // expensive AppInfo metadata, run inference, and write the rolling
+            // check log only for new/changed toasts.
             foreach (var snapshot in cursor.Advance(snapshots,n=>n.Id,n=>n.Time,n=>n.Digest).OrderBy(n=>n.Time))
             {
                 if (stopped) return;
                 string appId, appName;
                 ReadAppInfo(snapshot.Item, out appId, out appName);
-                if (isMuted != null && isMuted(appId)) continue;
-                bool copyOnly=false;
-                string code=await Task.Run(() => CodeReader.Extract(snapshot.Text,out copyOnly));
+                if (isMuted != null && isMuted(appId))
+                {
+                    RecordCheck(snapshot, appId, appName, true, "muted", null, false, null);
+                    continue;
+                }
+                if (snapshot.Text.Length == 0)
+                {
+                    RecordCheck(snapshot, appId, appName, false, "empty", null, false, null);
+                    continue;
+                }
+                string[] rawText = snapshot.Text;
+                bool copyOnly = false;
+                ExtractTrace trace = null;
+                string code;
+                if (checkLog != null)
+                {
+                    code = await Task.Run(() => {
+                        bool co;
+                        ExtractTrace t;
+                        string found = CodeReader.Extract(rawText, out co, out t);
+                        copyOnly = co;
+                        trace = t;
+                        return found;
+                    });
+                }
+                else
+                {
+                    code = await Task.Run(() => CodeReader.Extract(rawText, out copyOnly));
+                }
                 if (stopped) return;
-                if (code != null && cursor.Accept(snapshot.Id,Hash(code))) { CheckAccess(); onCode(code, copyOnly, appId, appName); }
+                bool accepted = false;
+                if (code != null)
+                {
+                    accepted = cursor.Accept(snapshot.Id, Hash(code));
+                    if (accepted) { CheckAccess(); onCode(code, copyOnly, appId, appName); }
+                }
+                RecordCheck(snapshot, appId, appName, false, code == null ? "no-code" : accepted ? "shown" : "duplicate", code, copyOnly, trace);
             }
+        }
+
+        private void RecordCheck(Snapshot snapshot, string appId, string appName, bool muted, string outcome, string code, bool copyOnly, ExtractTrace trace)
+        {
+            if (checkLog == null) return;
+            checkLog.Record(new CheckEntry
+            {
+                CheckedAt = DateTimeOffset.UtcNow,
+                Version = AppVersion,
+                NotificationId = snapshot.Id,
+                CreationTime = snapshot.Time,
+                Binding = snapshot.Binding,
+                AppId = appId,
+                AppName = appName,
+                Muted = muted,
+                Outcome = outcome,
+                Code = code,
+                CopyOnly = copyOnly,
+                Elements = snapshot.Text,
+                Trace = trace
+            });
+        }
+
+        private void RecordReadError(UserNotification item, Exception ex)
+        {
+            if (checkLog == null || item == null) return;
+            try
+            {
+                uint id = item.Id;
+                DateTimeOffset time = item.CreationTime;
+                if (time.UtcTicks < sessionStart.UtcTicks) return;
+                string key = id.ToString() + ":" + ex.HResult.ToString("X8");
+                if (loggedReadErrors.Count > 256) loggedReadErrors.Clear();
+                if (!loggedReadErrors.Add(key)) return;
+                string appId, appName;
+                ReadAppInfo(item, out appId, out appName);
+                checkLog.Record(new CheckEntry
+                {
+                    CheckedAt = DateTimeOffset.UtcNow,
+                    Version = AppVersion,
+                    NotificationId = id,
+                    CreationTime = time,
+                    Binding = "error",
+                    AppId = appId,
+                    AppName = appName,
+                    Muted = false,
+                    Outcome = "error",
+                    Error = ex.GetType().Name + ":0x" + ex.HResult.ToString("X8")
+                });
+            }
+            catch (Exception) { }
         }
 
         // The inbox compiler sees the OS's split WinMetadata files. The Framework's

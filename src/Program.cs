@@ -109,7 +109,7 @@ namespace JTWorks.CodeStrip
             }
             else
             {
-                listener = new ListenerLifetime(dispatcher, ShowCodeFromApp, mutedApps.IsMuted, ListenerChanged);
+                listener = new ListenerLifetime(dispatcher, ShowCodeFromApp, mutedApps.IsMuted, new CheckLog(CheckLog.DefaultPath), ListenerChanged);
                 dispatcher.BeginInvoke((Action)(async delegate { await listener.StartAsync(); }));
             }
             RefreshText();

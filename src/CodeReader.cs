@@ -4,6 +4,31 @@ using System.Text.RegularExpressions;
 
 namespace JTWorks.CodeStrip
 {
+    // Lightweight trace recorded for a single CodeReader.Extract call when
+    // check logging is enabled. Never alters extraction or scoring decisions.
+    internal sealed class ExtractTrace
+    {
+        internal string Stage;
+        internal string Reason;
+        internal int NormalizedLength;
+        internal string DomainCode;
+        internal bool HasAuthIntent;
+        internal bool HasDetails;
+        internal bool HasSupportingText;
+        internal bool HasVisibleNoise;
+        internal bool RequiresValue;
+        internal bool GenericOnly;
+        internal int CandidateCount;
+        internal string Fallback;
+        internal int FallbackScore;
+        internal double? GateScore;
+        internal double? GateThreshold;
+        internal string BestValue;
+        internal double? BestScore;
+        internal string SecondValue;
+        internal double? SecondScore;
+    }
+
     // Thin, unified OTP extractor over the unidirectional pipeline:
     //   Lexicon -> MessageAnalysis -> LexicalModel (WAC5: Stage A docGate +
     //   Stage B span/delivery/reference) -> arbitration below.
@@ -24,12 +49,47 @@ namespace JTWorks.CodeStrip
 
         internal static string Extract(IEnumerable<string> elements, out bool copyOnly)
         {
+            ExtractTrace unused;
+            return Extract(elements, out copyOnly, out unused, false);
+        }
+
+        internal static string Extract(IEnumerable<string> elements, out bool copyOnly, out ExtractTrace trace)
+        {
+            return Extract(elements, out copyOnly, out trace, true);
+        }
+
+        private static string Extract(IEnumerable<string> elements, out bool copyOnly, out ExtractTrace trace, bool recordTrace)
+        {
             copyOnly = false;
-            if (elements == null) return null;
+            trace = recordTrace ? new ExtractTrace() : null;
+            if (elements == null)
+            {
+                if (trace != null) { trace.Stage = "input"; trace.Reason = "null-input"; }
+                return null;
+            }
             var msg = MessageAnalysis.Analyze(elements);
-            if (msg == null) return null;
+            if (msg == null)
+            {
+                if (trace != null) { trace.Stage = "input"; trace.Reason = "invalid-text"; }
+                return null;
+            }
             copyOnly = msg.CopyOnly;
-            if (msg.Text.Length == 0 && msg.DomainCode == null) return null;
+            if (trace != null)
+            {
+                trace.NormalizedLength = msg.Text.Length;
+                trace.DomainCode = msg.DomainCode;
+                trace.HasAuthIntent = msg.HasAuthIntent;
+                trace.HasDetails = msg.HasDetails;
+                trace.HasSupportingText = msg.HasSupportingText;
+                trace.HasVisibleNoise = msg.HasVisibleNoise;
+                trace.RequiresValue = msg.RequiresValue;
+                trace.CandidateCount = msg.Candidates.Count;
+            }
+            if (msg.Text.Length == 0 && msg.DomainCode == null)
+            {
+                if (trace != null) { trace.Stage = "input"; trace.Reason = "empty"; }
+                return null;
+            }
 
             // Stage 1: Resolve structural choices (explicit fields & heuristic fallback).
             var direct = new Choice();
@@ -60,26 +120,48 @@ namespace JTWorks.CodeStrip
             // Stage 2: Origin-bound SMS protocol takes precedence unless contradicted.
             if (msg.DomainCode != null && (!msg.NeedsDomainRepeat || repeatedDomain))
             {
-                return (direct.HasOffer && direct.Value != msg.DomainCode) ||
-                    (fallbackChoice.Labelled && fallbackChoice.Value != msg.DomainCode)
-                    ? null : msg.DomainCode;
+                bool conflict = (direct.HasOffer && direct.Value != msg.DomainCode) ||
+                    (fallbackChoice.Labelled && fallbackChoice.Value != msg.DomainCode);
+                if (trace != null)
+                {
+                    trace.Stage = "domain";
+                    trace.Reason = conflict ? "domain-conflict" : "domain-bound";
+                    trace.Fallback = conflict ? null : msg.DomainCode;
+                    trace.FallbackScore = fallbackScore;
+                }
+                return conflict ? null : msg.DomainCode;
             }
 
             bool bound = direct.HasOffer;
             bool genericOnly = bound && !specificBound && !msg.HasAuthIntent;
             string fallback = bound || msg.RequiresValue ? direct.Value : fallbackChoice.Value;
+            if (trace != null)
+            {
+                trace.GenericOnly = genericOnly;
+                trace.Fallback = fallback;
+                trace.FallbackScore = fallbackScore;
+            }
 
             // Origin-bound SMS, explicit non-generic credential assignments
             // (including contradictions), and visibly redacted bodies carry
             // stronger evidence than statistical inference.
-            if (msg.CopyOnly || (bound && !genericOnly) || msg.HasRedaction) return fallback;
+            if (msg.CopyOnly || (bound && !genericOnly) || msg.HasRedaction)
+            {
+                if (trace != null)
+                {
+                    trace.Stage = "direct";
+                    trace.Reason = msg.CopyOnly ? "copy-only" : (bound && !genericOnly) ? "direct-bound" : "redacted";
+                }
+                return fallback;
+            }
 
             // Stage 3: Two-stage cross-lingual scoring (Stage A docGate + Stage B span/role).
-            return Arbitrate(msg, fallback, fallbackScore, genericOnly);
+            return Arbitrate(msg, fallback, fallbackScore, genericOnly, trace);
         }
 
-        private static string Arbitrate(MessageAnalysis msg, string fallback, int fallbackScore, bool genericOnly)
+        private static string Arbitrate(MessageAnalysis msg, string fallback, int fallbackScore, bool genericOnly, ExtractTrace trace)
         {
+            if (trace != null) trace.Stage = "arbitrate";
             var pool = new List<Candidate>(msg.Candidates.Count);
             foreach (var c in msg.Candidates)
             {
@@ -88,7 +170,11 @@ namespace JTWorks.CodeStrip
                 if (msg.IsQuantity(c.Start, c.End)) continue;
                 pool.Add(c);
             }
-            if (pool.Count == 0 || msg.Candidates.Count >= 96) return genericOnly ? null : fallback;
+            if (pool.Count == 0 || msg.Candidates.Count >= 96)
+            {
+                if (trace != null) trace.Reason = pool.Count == 0 ? "no-pool" : "too-many-candidates";
+                return genericOnly ? null : fallback;
+            }
 
             var doc = msg.Document();
             // Stage A: Whole-document OTP delivery gate suppresses non-OTP desktop,
@@ -97,7 +183,12 @@ namespace JTWorks.CodeStrip
             // bypass a closed gate.
             double gateScore = doc.GateScore();
             bool gateOpen = gateScore >= GateThreshold;
-            if (!gateOpen && (genericOnly || fallback == null || fallbackScore < 110)) return null;
+            if (trace != null) { trace.GateScore = gateScore; trace.GateThreshold = GateThreshold; }
+            if (!gateOpen && (genericOnly || fallback == null || fallbackScore < 110))
+            {
+                if (trace != null) trace.Reason = "gate-closed";
+                return null;
+            }
 
             // Apply the local reference-role reader uniformly to both inferred and fallback spans.
             var active = new List<Candidate>(pool.Count);
@@ -135,8 +226,16 @@ namespace JTWorks.CodeStrip
                 active.Add(c);
             }
 
-            if (active.Count == 0) return fallback;
-            if (!msg.RequiresValue && HasAdjacentAlternatives(msg.Text, active)) return null;
+            if (active.Count == 0)
+            {
+                if (trace != null) { trace.Fallback = fallback; trace.Reason = "no-active"; }
+                return fallback;
+            }
+            if (!msg.RequiresValue && HasAdjacentAlternatives(msg.Text, active))
+            {
+                if (trace != null) trace.Reason = "adjacent-alternatives";
+                return null;
+            }
 
             Candidate best = null;
             double prior = Double.NegativeInfinity;
@@ -145,28 +244,63 @@ namespace JTWorks.CodeStrip
                 if (c.Value == fallback) prior = Math.Max(prior, c.SemanticScore);
                 if (best == null || c.SemanticScore > best.SemanticScore) best = c;
             }
-            if (best == null) return fallback;
+            if (best == null)
+            {
+                if (trace != null) { trace.Fallback = fallback; trace.Reason = "no-best"; }
+                return fallback;
+            }
 
             Candidate second = null;
             foreach (var c in active)
                 if (c.Value != best.Value && c.SemanticScore > Double.NegativeInfinity && (second == null || c.SemanticScore > second.SemanticScore))
                     second = c;
 
-            if (fallback == null && second != null && IsCredible(best, 1.25) && IsCredible(second, 1.25)) return null;
+            if (trace != null)
+            {
+                trace.Fallback = fallback;
+                trace.BestValue = best.Value;
+                if (!Double.IsNegativeInfinity(best.SemanticScore) && !Double.IsPositiveInfinity(best.SemanticScore))
+                    trace.BestScore = best.SemanticScore;
+                if (second != null)
+                {
+                    trace.SecondValue = second.Value;
+                    if (!Double.IsNegativeInfinity(second.SemanticScore) && !Double.IsPositiveInfinity(second.SemanticScore))
+                        trace.SecondScore = second.SemanticScore;
+                }
+            }
+
+            if (fallback == null && second != null && IsCredible(best, 1.25) && IsCredible(second, 1.25))
+            {
+                if (trace != null) trace.Reason = "ambiguous";
+                return null;
+            }
             if (best.Value == fallback)
             {
                 double floor = fallbackScore <= 78 ? (msg.HasSupportingText && gateOpen ? -4.5 : -1.5) : -6.5;
-                if (best.SemanticScore > floor) return fallback;
+                if (best.SemanticScore > floor)
+                {
+                    if (trace != null) trace.Reason = "fallback-kept";
+                    return fallback;
+                }
                 // A sole value directly after a localized credential label (e.g., "…:")
                 // must not be vetoed by unrelated footer/boilerplate outside that field.
                 if (second == null && !best.IsDateLike && IsDirectCredentialPrompt(msg.Text, best.Start))
+                {
+                    if (trace != null) trace.Reason = "fallback-direct-prompt";
                     return fallback;
+                }
+                if (trace != null) trace.Reason = "fallback-vetoed";
                 return null;
             }
             if (IsCredible(best, 1.65) && (second == null || best.SemanticScore - second.SemanticScore >= 1.8) &&
                 (fallback == null || (!Double.IsNegativeInfinity(prior) && prior <= -2.0 && best.SemanticScore >= 3.5)))
+            {
+                if (trace != null) trace.Reason = "semantic-accepted";
                 return best.Value;
-            return gateOpen || (!genericOnly && fallbackScore >= 110) ? fallback : null;
+            }
+            string finalValue = gateOpen || (!genericOnly && fallbackScore >= 110) ? fallback : null;
+            if (trace != null) trace.Reason = finalValue != null ? "fallback-after-reject" : "semantic-rejected";
+            return finalValue;
         }
 
         private static bool IsCredible(Candidate c, double numericThreshold)

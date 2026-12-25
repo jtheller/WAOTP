@@ -74,7 +74,7 @@ WAOTP 会把同一条通知的标题和正文预览一起判断。像「Email Co
 
 没有验证提示时，独占一行、看起来像随机串的长大写字母也能识别。链接、邮箱和标成订单号或工单号的值不会作为候选；若两个不同的值同样可信，则不弹条。Windows 预览只显示链接或把码截断时，仍需打开原消息。
 
-WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。WAOTP 不记录通知或验证码，也不会随更新请求上传。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。
+WAOTP 使用 Windows 的 [通知监听 API](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/notification-listener)。WAOTP 不会把通知或验证码发送到网络。为方便在出错设备上排查漏认或误认，WAOTP 会在本机 `%LOCALAPPDATA%\JTWorks\WAOTP\recent-checks.jsonl` 滚动保留最近 **20** 次新增或变更通知的检查记录（原文、应用 ID/名称、绑定类型及判定原因），超出后自动淘汰旧记录，也可随时手动删除。更新器只匿名读取本项目的 GitHub Releases 及其官方下载节点，不读取剪贴板。
 
 只有点击横幅或按其提示的 **F11** 才复制。**Ctrl+V** 会粘贴验证码；如果你已启用 **Win+V** 历史，验证码会作为一条新的本机记录出现，之前复制的文字仍可单独选择并粘贴。WAOTP [仅对这一次复制禁用跨设备同步](https://learn.microsoft.com/en-us/windows/win32/dataxchg/clipboard-formats#cloud-clipboard-and-clipboard-history-formats)，不更改 Windows 设置，也不读取、删除或重写已有的历史项。
 

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
+using System.Text;
 
 namespace JTWorks.CodeStrip
 {
@@ -53,6 +55,105 @@ namespace JTWorks.CodeStrip
                 NotificationMonitor.FallbackIntervalMs(331) == 2000 &&
                 NotificationMonitor.FallbackIntervalMs(2000) == 4000,
                 "fallback poll interval scales smoothly between 1s and 4s");
+
+            // CodeReader trace parity and branch reporting.
+            ExtractTrace trace;
+            bool traceCopyOnly;
+            Check(CodeReader.Extract(null, out traceCopyOnly, out trace) == null &&
+                !traceCopyOnly && trace != null && trace.Stage == "input" && trace.Reason == "null-input",
+                "trace records null input without changing result");
+            Check(CodeReader.Extract(new[] { "   " }, out traceCopyOnly, out trace) == null &&
+                trace.Stage == "input" && trace.Reason == "empty",
+                "trace records empty input");
+            Check(CodeReader.Extract(new[] { "Your verification code is: 048316." }, out traceCopyOnly, out trace) == "048316" &&
+                !traceCopyOnly && trace.Stage == "direct" && trace.Reason == "direct-bound" && trace.Fallback == "048316",
+                "trace records direct bound credential");
+            Check(CodeReader.Extract(new[] { "@login.example.test #071934" }, out traceCopyOnly, out trace) == "071934" &&
+                traceCopyOnly && trace.Stage == "domain" && trace.Reason == "domain-bound",
+                "trace records domain-bound SMS");
+            Check(CodeReader.Extract(new[] { "Build #412 succeeded with SHA-256 checksum 4b5fef17." }, out traceCopyOnly, out trace) == null &&
+                trace.Stage == "arbitrate" && trace.GateScore.HasValue && trace.GateThreshold.HasValue,
+                "trace records statistical gate decision on quiet desktop text");
+
+            // Rolling local check log: retains last 20 checks across reloads, escapes
+            // invisible chars visibly, truncates oversized payloads, skips corrupt lines.
+            string tempDir = Path.Combine(Path.GetTempPath(), "WAOTP-checklog-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                string logPath = Path.Combine(tempDir, "recent-checks.jsonl");
+                var log = new CheckLog(logPath);
+                for (int i = 1; i <= 25; i++)
+                {
+                    log.Record(new CheckEntry
+                    {
+                        CheckedAt = DateTimeOffset.UtcNow,
+                        Version = "2.5.2.0",
+                        NotificationId = (uint)i,
+                        CreationTime = DateTimeOffset.UtcNow,
+                        Binding = "ToastGeneric",
+                        AppId = "com.example.app",
+                        AppName = "Example",
+                        Outcome = i == 25 ? "no-code" : "shown",
+                        Code = i == 25 ? null : i.ToString("D6"),
+                        Elements = i == 25
+                            ? new[] { "Line\u00AD1\u034F\u200B\u2028\"quoted\"\\end", "验证码 😊" }
+                            : new[] { "Check " + i }
+                    });
+                }
+                string[] written = File.ReadAllLines(logPath, Encoding.UTF8);
+                Check(written.Length == CheckLog.MaxEntries &&
+                    written[0].Contains("\"id\":6,") &&
+                    written[written.Length - 1].Contains("\"id\":25,") &&
+                    written[written.Length - 1].Contains("\\u00ad") &&
+                    written[written.Length - 1].Contains("\\u034f") &&
+                    written[written.Length - 1].Contains("\\u200b") &&
+                    written[written.Length - 1].Contains("\\u2028") &&
+                    written[written.Length - 1].Contains("\\\"quoted\\\"\\\\end") &&
+                    written[written.Length - 1].Contains("验证码 😊"),
+                    "check log keeps last 20 entries and escapes invisible characters visibly");
+
+                // Reload after corrupt line appended, then verify eviction keeps 20 valid lines.
+                File.AppendAllText(logPath, "not-json\n", Encoding.UTF8);
+                var reloaded = new CheckLog(logPath);
+                var longText = new string('x', CheckLog.MaxElementChars + 10);
+                reloaded.Record(new CheckEntry
+                {
+                    CheckedAt = DateTimeOffset.UtcNow,
+                    Version = "2.5.2.0",
+                    NotificationId = 26u,
+                    CreationTime = DateTimeOffset.UtcNow,
+                    Binding = "ToastGeneric",
+                    Outcome = "no-code",
+                    Elements = new[] { longText, "lone-\ud800-surrogate" }
+                });
+                string[] afterReload = File.ReadAllLines(logPath, Encoding.UTF8);
+                Check(afterReload.Length == CheckLog.MaxEntries &&
+                    afterReload[0].Contains("\"id\":7,") &&
+                    afterReload[afterReload.Length - 1].Contains("\"id\":26,") &&
+                    afterReload[afterReload.Length - 1].Contains("\"truncated\":true") &&
+                    afterReload[afterReload.Length - 1].Contains("\\ud800"),
+                    "check log reloads across restarts, ignores corrupt lines, truncates oversized text, and escapes lone surrogates");
+
+                var manyElements = Enumerable.Range(0, CheckLog.MaxElements + 5).Select(n => "e" + n).ToArray();
+                string manyLine = CheckLog.FormatEntry(new CheckEntry
+                {
+                    CheckedAt = DateTimeOffset.UtcNow,
+                    Version = "2.5.2.0",
+                    NotificationId = 27u,
+                    CreationTime = DateTimeOffset.UtcNow,
+                    Binding = "ToastGeneric",
+                    Outcome = "no-code",
+                    Elements = manyElements
+                });
+                Check(manyLine.Contains("\"truncated\":true") && manyLine.Contains("\"elementCount\":37") &&
+                    !manyLine.Contains("\"e36\""),
+                    "check log caps element count and reports original elementCount");
+            }
+            finally
+            {
+                try { if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true); }
+                catch (IOException) { }
+            }
 
             // Per-app mute store (keyed by AppUserModelId, case-insensitive).
             var store = new MutedAppStore(new[] { "com.example.chat\tChat App", "bad-empty\t", "" });

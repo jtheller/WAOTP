@@ -28,8 +28,11 @@ namespace JTWorks.CodeStrip
                 NotificationMonitor.RequestAccessAsync, fault => new NotificationMonitor(ui, onCode, fault), report) { }
 
         internal ListenerLifetime(Control ui, Action<string, bool, string, string> onCode, Func<string, bool> isMuted, Action<Exception> report)
+            : this(ui, onCode, isMuted, null, report) { }
+
+        internal ListenerLifetime(Control ui, Action<string, bool, string, string> onCode, Func<string, bool> isMuted, CheckLog checkLog, Action<Exception> report)
             : this(new Timer { Interval = 15000 }, () => UserNotificationListener.Current.GetAccessStatus(),
-                NotificationMonitor.RequestAccessAsync, fault => new NotificationMonitor(ui, onCode, isMuted, fault), report) { }
+                NotificationMonitor.RequestAccessAsync, fault => new NotificationMonitor(ui, onCode, isMuted, checkLog, fault), report) { }
 
         internal ListenerLifetime(Timer retry, Func<UserNotificationListenerAccessStatus> access,
             Func<Task<UserNotificationListenerAccessStatus>> request, Func<Action<Exception>, INotificationSession> open,
